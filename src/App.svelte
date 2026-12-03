@@ -3,14 +3,27 @@
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
   import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
   import { playSfx } from "./audio/sfx";
-  import { ALL_MISSIONS, type MissionDefinition, type SandboxPreset } from "./campaign";
+  import {
+    ALL_MISSIONS,
+    calculateParRating,
+    getMissionById,
+    type MissionDefinition,
+    type SandboxPreset,
+  } from "./campaign";
+  import {
+    loadCampaignProgress,
+    mergeChapterRecord,
+    saveCampaignProgress,
+  } from "./campaign/progress";
   import ChapterDrawer, { type ChapterRecord } from "./components/ChapterDrawer.svelte";
+  import CommsBriefingPanel from "./components/CommsBriefingPanel.svelte";
   import ConflictResolverDialog from "./components/ConflictResolverDialog.svelte";
   import DagVisualizer from "./components/DagVisualizer.svelte";
   import FieldManualDialog from "./components/FieldManualDialog.svelte";
   import PatchStagerDialog from "./components/PatchStagerDialog.svelte";
   import RebaseEditorDialog from "./components/RebaseEditorDialog.svelte";
   import TerminalConsole, { type TerminalEntry } from "./components/TerminalConsole.svelte";
+  import VictoryDialog from "./components/VictoryDialog.svelte";
   import WorkspaceInspector from "./components/WorkspaceInspector.svelte";
   import {
     applyConflictResolution,
@@ -36,17 +49,19 @@
   }
 
   const firstMission: MissionDefinition = ALL_MISSIONS[0] as MissionDefinition;
+  const savedProgress = loadCampaignProgress(firstMission.id);
+  const initialMission = getMissionById(savedProgress.activeMissionId) ?? firstMission;
 
   let blueprintEnabled = $state(
     safeReadStorage(THEME_STORAGE_KEY, isThemeMode, "war-room") === "blueprint",
   );
   let audioEnabled = $state(safeReadStorage(AUDIO_STORAGE_KEY, isBoolean, true));
-  let unlockAll = $state(true);
-  let completed = $state<Record<string, ChapterRecord>>({});
+  let unlockAll = $state(savedProgress.unlockAll);
+  let completed = $state<Record<string, ChapterRecord>>(savedProgress.completed);
 
-  let activeMissionId = $state(firstMission.id);
+  let activeMissionId = $state(initialMission.id);
   let activeSandbox = $state<SandboxPreset | null>(null);
-  let repo = $state.raw<RepoState>(firstMission.setup());
+  let repo = $state.raw<RepoState>(initialMission.setup());
   let undoStack = $state.raw<RepoState[]>([]);
   let terminalEntries = $state<TerminalEntry[]>([]);
   let commandHistory = $state<string[]>([]);
@@ -66,9 +81,15 @@
   let rebaseItems = $state<RebaseTodoItem[]>([]);
   let rebaseAutosquash = $state(false);
 
+  let victoryOpen = $state(false);
+  let celebratedMissionRun = $state(false);
+
   const activeTheme = $derived<ThemeMode>(blueprintEnabled ? "blueprint" : "war-room");
   const currentMission = $derived(
     ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission,
+  );
+  const nextMission = $derived(
+    ALL_MISSIONS.find((m) => m.chapterNumber === currentMission.chapterNumber + 1) ?? null,
   );
   const validation = $derived(
     activeSandbox ? null : currentMission.validate(repo, commandHistory),
@@ -83,6 +104,32 @@
     safeWriteStorage(AUDIO_STORAGE_KEY, audioEnabled);
   });
 
+  $effect(() => {
+    saveCampaignProgress({
+      activeMissionId,
+      unlockAll,
+      completed,
+    });
+  });
+
+  function checkVictoryAfterMutation() {
+    if (activeSandbox || celebratedMissionRun) return;
+    const status = currentMission.validate(repo, commandHistory);
+    if (!status.complete) return;
+    celebratedMissionRun = true;
+    const rating = calculateParRating(Math.max(1, commandHistory.length), currentMission.par);
+    completed = {
+      ...completed,
+      [currentMission.id]: mergeChapterRecord(
+        completed[currentMission.id],
+        rating.stars,
+        Math.max(1, commandHistory.length),
+      ),
+    };
+    victoryOpen = true;
+    playSfx("victory", audioEnabled);
+  }
+
   function loadMission(mission: MissionDefinition) {
     activeSandbox = null;
     activeMissionId = mission.id;
@@ -93,6 +140,8 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
+    victoryOpen = false;
+    celebratedMissionRun = false;
   }
 
   function loadSandbox(preset: SandboxPreset) {
@@ -104,6 +153,8 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
+    victoryOpen = false;
+    celebratedMissionRun = false;
   }
 
   function currentPrompt(): string {
@@ -173,6 +224,8 @@
     } else {
       playSfx("step", audioEnabled);
     }
+
+    checkVictoryAfterMutation();
   }
 
   function handlePatchApply(selectedIds: string[]) {
@@ -182,6 +235,7 @@
     repo = res.nextState;
     pushTerminalEntry(prompt, `[patch-stage ${patchPath}]`, res.lines);
     playSfx("step", audioEnabled);
+    checkVictoryAfterMutation();
     terminalRef?.focusInput();
   }
 
@@ -192,6 +246,7 @@
     repo = res.nextState;
     pushTerminalEntry(prompt, `[resolve ${path}]`, res.lines);
     playSfx("step", audioEnabled);
+    checkVictoryAfterMutation();
     terminalRef?.focusInput();
   }
 
@@ -215,6 +270,7 @@
     } else {
       playSfx(res.exitCode === 0 ? "commit" : "error", audioEnabled);
     }
+    checkVictoryAfterMutation();
     terminalRef?.focusInput();
   }
 
@@ -371,76 +427,13 @@
     <div
       class="lg:col-span-4 min-h-0 flex-col gap-2.5 overflow-hidden {mobilePane === 'briefing' ? 'flex' : 'hidden lg:flex'}"
     >
-      <section
-        class="flex flex-col flex-1 min-h-0 rounded-lg border overflow-hidden"
-        style="background: var(--surface-panel); border-color: var(--border-hairline);"
-        aria-label="Incident Comms and Objectives"
-      >
-        <div
-          class="px-3 py-2 border-b shrink-0"
-          style="background: var(--surface-elevated); border-color: var(--border-hairline);"
-        >
-          {#if activeSandbox}
-            <div class="font-mono text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">
-              Free-Play Sandbox
-            </div>
-            <h2 class="text-sm font-semibold m-0 mt-0.5">{activeSandbox.name}</h2>
-          {:else}
-            <div class="font-mono text-[10px] uppercase tracking-widest" style="color: var(--accent-amber);">
-              {currentMission.actTitle}
-            </div>
-            <h2 class="text-sm font-semibold m-0 mt-0.5">
-              Ch. {currentMission.chapterNumber}: {currentMission.title}
-            </h2>
-          {/if}
-        </div>
-
-        <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 text-xs leading-relaxed">
-          {#if activeSandbox}
-            <p class="m-0" style="color: var(--text-secondary);">{activeSandbox.description}</p>
-            <p class="m-0 font-mono text-[11px]" style="color: var(--text-muted);">
-              Run any Git command or flag combination freely. Use the Field Manual to explore flags, or switch presets in the Chapters drawer.
-            </p>
-          {:else}
-            {#each currentMission.comms as msg, idx (`${msg.speaker}-${idx}`)}
-              <article
-                class="rounded border p-2.5 space-y-1"
-                style="background: var(--surface-desk); border-color: var(--border-hairline);"
-              >
-                <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
-                  <span class="font-semibold" style="color: var(--accent-cyan);">{msg.name}</span>
-                  <span style="color: var(--text-muted);">{msg.role} - {msg.timestamp}</span>
-                </div>
-                <p class="m-0" style="color: var(--text-secondary);">{msg.text}</p>
-              </article>
-            {/each}
-
-            {#if validation}
-              <div class="space-y-1.5 pt-1">
-                <div class="font-mono text-[11px] uppercase tracking-wider" style="color: var(--text-muted);">
-                  Objectives ({validation.objectives.filter((o) => o.passed).length}/{validation.objectives.length})
-                </div>
-                {#each validation.objectives as obj (obj.id)}
-                  <div
-                    class="flex items-start gap-2 px-2.5 py-1.5 rounded border text-xs"
-                    style="background: var(--surface-desk); border-color: {obj.passed ? 'var(--accent-signal)' : 'var(--border-hairline)'};"
-                  >
-                    <span
-                      class="font-mono font-bold shrink-0"
-                      style="color: {obj.passed ? 'var(--accent-signal)' : 'var(--text-muted)'};"
-                    >
-                      {obj.passed ? "[OK]" : "[  ]"}
-                    </span>
-                    <span style="color: {obj.passed ? 'var(--text-primary)' : 'var(--text-secondary)'};">
-                      {obj.label}
-                    </span>
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          {/if}
-        </div>
-      </section>
+      <CommsBriefingPanel
+        mission={currentMission}
+        {validation}
+        sandbox={activeSandbox}
+        onRunSample={handleExecute}
+        onOpenVictory={() => (victoryOpen = true)}
+      />
 
       <div class="h-56 lg:h-64 min-h-0 shrink-0">
         <WorkspaceInspector {repo} onOpenConflict={handleOpenConflicts} />
@@ -489,5 +482,18 @@
     autosquash={rebaseAutosquash}
     onApply={handleRebaseApply}
     onAbort={handleRebaseAbort}
+  />
+
+  <VictoryDialog
+    bind:open={victoryOpen}
+    mission={currentMission}
+    commandCount={Math.max(1, commandHistory.length)}
+    hasNext={nextMission !== null}
+    completedCount={Object.keys(completed).length}
+    totalMissions={ALL_MISSIONS.length}
+    onReplay={handleReset}
+    onNext={() => {
+      if (nextMission) loadMission(nextMission);
+    }}
   />
 </div>
