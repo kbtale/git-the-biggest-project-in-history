@@ -2,6 +2,7 @@ import { VN_SCRIPTS_ACT_1_2 } from "./scripts-act1-2";
 import { computeCampaignEnding, VN_SCRIPTS_ACT_3_4 } from "./scripts-act3-4";
 import type { ChapterVnScript, PlayerStats } from "./types";
 
+export * from "./guided-steps";
 export * from "./types";
 export { computeCampaignEnding };
 

@@ -29,14 +29,6 @@
     class="w-full max-w-2xl flex flex-col gap-3 pointer-events-auto vn-panel-enter border-0 p-0 m-0"
   >
     <legend class="sr-only">{step.prompt}</legend>
-    <div class="text-center mb-1">
-      <span
-        class="inline-block font-mono text-xs uppercase tracking-[0.18em] px-3 py-1 rounded-full border backdrop-blur-md"
-        style="background: rgba(10, 15, 24, 0.9); border-color: rgba(245, 185, 66, 0.55); color: #fde68a;"
-      >
-        DECISION // CHOOSE YOUR RESPONSE
-      </span>
-    </div>
 
     {#each step.options as option, idx (option.id)}
       <button

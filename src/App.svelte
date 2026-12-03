@@ -492,9 +492,6 @@
     <StartScreen
       {hasSave}
       continueMission={currentMission}
-      {completedCount}
-      totalMissions={ALL_MISSIONS.length}
-      {totalStars}
       onNewGame={handleNewGame}
       onContinue={handleContinue}
       onOpenChapters={() => (chaptersOpen = true)}
@@ -534,7 +531,7 @@
             class="px-2.5 py-1 rounded border backdrop-blur-sm"
             style="background: rgba(10, 14, 22, 0.78); border-color: rgba(245, 185, 66, 0.45); color: #fde68a;"
           >
-            ACT {currentMission.act} // CH {currentMission.chapterNumber}: {currentMission.title}
+            Act {currentMission.act}, Ch. {currentMission.chapterNumber}: {currentMission.title}
           </span>
         </div>
 

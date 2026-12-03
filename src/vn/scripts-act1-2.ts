@@ -110,7 +110,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "SUB-BASEMENT B WORKSTATION // PATCH STAGING",
+      title: "Patch Staging: alignment.ts",
       investigationBrief:
         "alignment.ts has two separate changed hunks: THRESHOLD = 0.94 (must be committed) and your printer-toner coffee note (must stay unstaged in your working tree).",
       commandGuidance:
@@ -215,7 +215,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "COMPLIANCE LOCKDOWN // BRANCH, CLEAN, & SIGNOFF",
+      title: "Branch, Clean, and Signoff",
       investigationBrief:
         "main is protected and Legal requires Signed-off-by (-s). Create branch 'fix/ethics-banner', purge untracked temp files (keynote_draft.tmp, scratch.bak), stage banner.ts, and commit with -s.",
       commandGuidance:
@@ -304,7 +304,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "BOARDROOM TERMINAL // --no-ff MERGE & ANNOTATED TAG",
+      title: "No-Fast-Forward Merge & Annotated Tag",
       investigationBrief:
         "Switch to main, merge fix/ethics-banner with --no-ff so a 2-parent merge commit is recorded, delete fix/ethics-banner with -d, and create annotated tag v0.1-alpha.",
       commandGuidance:
@@ -412,7 +412,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "STANDOFF IN SUB-BASEMENT B // 3-WAY MERGE CONFLICT",
+      title: "3-Way Merge Conflict: pricing.ts",
       investigationBrief:
         "Merge feat/sovereign-tier into main, resolve the pricing.ts conflict keeping BOTH SOVEREIGN_PRICE = 9900 and AUDIT_LOG = true, stage with git add, and commit.",
       commandGuidance:
@@ -507,7 +507,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "EMERGENCY CONTEXT SWITCH // STASH -u & SWITCH -",
+      title: "Emergency Stash & Branch Switch",
       investigationBrief:
         "Stash both memory.ts and untracked schema.sql, switch to main, commit README.md saying 'inevitable', return to feat/memory-core, and pop your stash.",
       commandGuidance:
@@ -596,7 +596,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "SERVER VAULT 4 // PICKAXE SEARCH & CHERRY-PICK -x",
+      title: "Pickaxe Search & Cherry-Pick",
       investigationBrief:
         "Find the commit on exp/sentience-v2 that added OOM_GUARD using log -S, and cherry-pick -x ONLY that commit onto main without bringing the sarcasm commits.",
       commandGuidance: 'Type: git log --all -S "OOM_GUARD" --oneline -> git cherry-pick -x <hash>',
@@ -686,7 +686,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "KEYNOTE BACKSTAGE // REVERTING A PUBLIC MERGE (-m 1)",
+      title: "Reverting a Public Merge (-m 1)",
       investigationBrief:
         "Safely undo Trevor's public merge commit on main without rewriting shared history, restoring COLLECT_KEYSTROKES = false, and push to origin/main.",
       commandGuidance: "Type: git log --oneline --merges -> git revert -m 1 HEAD -> git push",
@@ -773,7 +773,7 @@ export const VN_SCRIPTS_ACT_1_2: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "LATE NIGHT WORKSTATION // RESET --soft & RM --cached",
+      title: "Soft Reset & Untracking Secrets",
       investigationBrief:
         "Rewind the 2 messy local commits on feat/auth into 1 clean commit containing auth.ts (passkey), remove debug.ts, and untrack .env.local while keeping it on disk.",
       commandGuidance:

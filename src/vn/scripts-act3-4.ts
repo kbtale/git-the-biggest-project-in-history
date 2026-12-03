@@ -74,7 +74,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "AUDIT SWEEP // FETCH --prune & REBASE --autostash",
+      title: "Fetch Prune & Autostash Rebase",
       investigationBrief:
         "Fetch latest origin/main while pruning stale origin/feat/clippy-reborn, and rebase feat/billing linearly onto origin/main while preserving uncommitted notes.md.",
       commandGuidance: "Type: git fetch --prune -> git rebase --autostash origin/main",
@@ -161,7 +161,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "PRE-REVIEW CONFESSIONAL // REBASE -i --autosquash",
+      title: "Interactive Rebase Autosquash",
       investigationBrief:
         "Distill feat/checkout into exactly 2 clean commits ahead of main: fold the tax fixup commit into feat: tax engine, keep invoice formatter, and drop the DO NOT MERGE debug commit.",
       commandGuidance:
@@ -260,7 +260,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "32-COMMIT LATENCY MYSTERY // GIT BISECT RUN",
+      title: "32-Commit Latency Bisect",
       investigationBrief:
         "Pinpoint the exact first bad commit between v0.9 and HEAD using git bisect, reset cleanly back to main, and tag that culprit commit as 'culprit'.",
       commandGuidance:
@@ -358,7 +358,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "DISASTER RECOVERY // REFLOG & --force-with-lease",
+      title: "Reflog Disaster Recovery",
       investigationBrief:
         "Recover Gavin's hard-reset kill-switch commits from git reflog onto feat/ethics-engine, then push safely to origin using --force-with-lease.",
       commandGuidance:
@@ -450,7 +450,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "THE METAVERSE FUNERAL // REBASE --onto",
+      title: "Surgical Rebase --onto",
       investigationBrief:
         "Transplant ONLY feat/neural-cache's 2 commits directly onto main, leaving all feat/abandoned-metaverse commits and vr_avatars.ts behind.",
       commandGuidance: "Type: git rebase --onto main feat/abandoned-metaverse feat/neural-cache",
@@ -537,7 +537,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "PARALLEL CHECKOUT // GIT WORKTREE",
+      title: "Linked Git Worktree",
       investigationBrief:
         "Create a linked worktree at ../hotfix on new branch hotfix/ssl off main, commit CERT_YEAR=2027 in ssl.conf, return to /repo/providence-365, and remove ../hotfix without stashing or touching model.bin.",
       commandGuidance:
@@ -624,7 +624,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "MIDNIGHT INTEGRATION // GIT RERERE",
+      title: "Recording Conflicts with Rerere",
       investigationBrief:
         "Enable rerere.enabled = true, merge feat/alignment-v2 into main, resolve policy.ts cleanly, stage it so rerere records the resolution, and complete the merge commit.",
       commandGuidance:
@@ -762,7 +762,7 @@ export const VN_SCRIPTS_ACT_3_4: ChapterVnScript[] = [
       },
     ],
     terminal: {
-      title: "FINAL BOSS // SCORCHED EARTH (GIT FILTER-REPO)",
+      title: "Scorched Earth: git filter-repo",
       investigationBrief:
         "Purge training_data_leaked_keys.csv and LIVE_HEAVIG_MASTER_KEY from every commit in history using git filter-repo, keep providence.ts intact, and push rewritten main with --force-with-lease.",
       commandGuidance:
