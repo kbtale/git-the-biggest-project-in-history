@@ -4,18 +4,22 @@
 :root,
 [data-theme="war-room"] {
   color-scheme: dark;
-  --surface-desk: #0f1217;
-  --surface-panel: #171c24;
-  --surface-elevated: #1f2631;
-  --border-hairline: #2d3646;
+  --surface-desk: #0d1016;
+  --surface-panel: #141922;
+  --surface-elevated: #1c2330;
+  --surface-terminal: #0a0d12;
+  --border-hairline: #293345;
+  --border-strong: #3a475e;
   --border-focus: #f5b942;
-  --text-primary: #f1f4f8;
-  --text-secondary: #a7b3c6;
-  --text-muted: #7c899e;
+  --text-primary: #f1f5f9;
+  --text-secondary: #b4c0d2;
+  --text-muted: #8a97ac;
   --accent-signal: #34d399;
   --accent-amber: #f5b942;
   --accent-cyan: #38bdf8;
-  --accent-danger: #f43f5e;
+  --accent-danger: #fb7185;
+  --accent-violet: #a78bfa;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --font-mono:
     ui-monospace, "Cascadia Code", "IBM Plex Mono", "JetBrains Mono", Consolas, monospace;
   --font-sans: "Space Grotesk", "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -23,10 +27,12 @@
 
 [data-theme="blueprint"] {
   color-scheme: light;
-  --surface-desk: #f4f6fa;
+  --surface-desk: #edf1f7;
   --surface-panel: #ffffff;
-  --surface-elevated: #e9eef6;
-  --border-hairline: #c4cfdf;
+  --surface-elevated: #e2e8f2;
+  --surface-terminal: #f8fafc;
+  --border-hairline: #bcc7d8;
+  --border-strong: #8d9db5;
   --border-focus: #1d4ed8;
   --text-primary: #0f172a;
   --text-secondary: #334155;
@@ -35,6 +41,7 @@
   --accent-amber: #b45309;
   --accent-cyan: #0369a1;
   --accent-danger: #be123c;
+  --accent-violet: #6d28d9;
 }
 
 * {
@@ -62,6 +69,38 @@ kbd,
 :focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+.dag-node-enter {
+  animation: dagNodePop 220ms var(--ease-out) both;
+}
+
+.dag-edge-enter {
+  transition:
+    stroke-dashoffset 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.tactile-btn {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes dagNodePop {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
