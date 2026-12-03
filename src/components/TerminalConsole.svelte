@@ -1,0 +1,285 @@
+<script lang="ts">
+  import { getAutocompleteSuggestions } from "../engine/executor";
+  import { dissectCommand } from "../engine/parser";
+  import { getActiveWorktree } from "../engine/repo-helpers";
+  import type { RepoState, TerminalLine } from "../engine/types";
+
+  export interface TerminalEntry {
+    id: number;
+    prompt: string;
+    command: string;
+    lines: TerminalLine[];
+    coachTip?: string;
+  }
+
+  interface Props {
+    repo: RepoState;
+    entries: TerminalEntry[];
+    commandHistory: string[];
+    onExecute: (command: string) => void;
+    onClear: () => void;
+  }
+
+  let { repo, entries, commandHistory, onExecute, onClear }: Props = $props();
+
+  let input = $state("");
+  let historyIndex = $state(-1);
+  let showSuggestions = $state(false);
+  let selectedSuggestion = $state(0);
+  let inputEl: HTMLInputElement | undefined = $state();
+  let scrollEl: HTMLDivElement | undefined = $state();
+
+  const activeWt = $derived(getActiveWorktree(repo));
+  const promptBranch = $derived(
+    activeWt.head.type === "branch" ? activeWt.head.name : `detached:${activeWt.head.commit}`,
+  );
+  const worktreeShort = $derived(activeWt.path.split("/").pop() ?? "providence-365");
+  const promptText = $derived(`intern@${worktreeShort} (${promptBranch})$`);
+  const dissected = $derived(input.trim().length > 0 ? dissectCommand(input) : []);
+  const suggestions = $derived(showSuggestions ? getAutocompleteSuggestions(repo, input) : []);
+
+  $effect(() => {
+    if (entries.length >= 0 && scrollEl) {
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    }
+  });
+
+  export function focusInput() {
+    inputEl?.focus();
+  }
+
+  function toneColor(tone: TerminalLine["tone"]): string {
+    switch (tone) {
+      case "success":
+      case "diff-add":
+        return "var(--accent-signal)";
+      case "error":
+      case "diff-del":
+        return "var(--accent-danger)";
+      case "warning":
+      case "tip":
+        return "var(--accent-amber)";
+      case "accent":
+      case "diff-hunk":
+        return "var(--accent-cyan)";
+      case "muted":
+        return "var(--text-muted)";
+      default:
+        return "var(--text-primary)";
+    }
+  }
+
+  function applySuggestion(value: string) {
+    const endsWithSpace = /\s$/.test(input);
+    if (endsWithSpace) {
+      input = `${input}${value} `;
+    } else {
+      const parts = input.split(/\s+/);
+      parts[parts.length - 1] = value;
+      input = `${parts.join(" ")} `;
+    }
+    showSuggestions = false;
+    selectedSuggestion = 0;
+    inputEl?.focus();
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    showSuggestions = false;
+    historyIndex = -1;
+    input = "";
+    onExecute(trimmed);
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.ctrlKey && event.key.toLowerCase() === "l") {
+      event.preventDefault();
+      onClear();
+      return;
+    }
+
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const list = getAutocompleteSuggestions(repo, input);
+      if (list.length === 1 && list[0]) {
+        applySuggestion(list[0].value);
+        return;
+      }
+      if (list.length > 1) {
+        const picked = list[selectedSuggestion];
+        if (showSuggestions && picked) {
+          applySuggestion(picked.value);
+        } else {
+          showSuggestions = true;
+          selectedSuggestion = 0;
+        }
+      }
+      return;
+    }
+
+    if (event.key === "Escape") {
+      showSuggestions = false;
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (showSuggestions && suggestions.length > 0) {
+        selectedSuggestion = (selectedSuggestion - 1 + suggestions.length) % suggestions.length;
+        return;
+      }
+      if (commandHistory.length === 0) return;
+      const nextIdx = Math.min(commandHistory.length - 1, historyIndex + 1);
+      historyIndex = nextIdx;
+      input = commandHistory[commandHistory.length - 1 - nextIdx] ?? "";
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (showSuggestions && suggestions.length > 0) {
+        selectedSuggestion = (selectedSuggestion + 1) % suggestions.length;
+        return;
+      }
+      if (historyIndex <= 0) {
+        historyIndex = -1;
+        input = "";
+        return;
+      }
+      historyIndex -= 1;
+      input = commandHistory[commandHistory.length - 1 - historyIndex] ?? "";
+    }
+  }
+</script>
+
+<section
+  class="flex flex-col h-full min-h-0 rounded-lg border overflow-hidden font-mono"
+  style="background: var(--surface-terminal); border-color: var(--border-hairline);"
+  aria-label="Interactive Git Terminal"
+>
+  <div
+    class="px-3 py-1.5 border-b flex items-center justify-between text-[11px] shrink-0"
+    style="background: var(--surface-elevated); border-color: var(--border-hairline); color: var(--text-muted);"
+  >
+    <span>SUB-BASEMENT B SHELL - {activeWt.path}</span>
+    <span>Tab: autocomplete | Up/Down: history | git &lt;cmd&gt; --help</span>
+  </div>
+
+  <div
+    bind:this={scrollEl}
+    class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 text-xs leading-relaxed"
+    role="log"
+    aria-live="polite"
+  >
+    {#if entries.length === 0}
+      <p class="m-0" style="color: var(--text-muted);">
+        Type a real Git command below (try <code style="color: var(--accent-cyan);">git status -sb</code> or <code style="color: var(--accent-cyan);">help</code>).
+      </p>
+    {/if}
+
+    {#each entries as entry (entry.id)}
+      <div class="space-y-0.5">
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span style="color: var(--accent-signal);">{entry.prompt}</span>
+          <span class="font-semibold" style="color: var(--text-primary);">{entry.command}</span>
+        </div>
+        {#each entry.lines as l, idx (`${entry.id}-${idx}`)}
+          <pre
+            class="m-0 whitespace-pre-wrap break-words font-mono text-xs"
+            style="color: {toneColor(l.tone)};"
+          >{l.text}</pre>
+        {/each}
+        {#if entry.coachTip}
+          <div
+            class="mt-1 px-2.5 py-1.5 rounded border text-[11px]"
+            style="background: var(--surface-panel); border-color: var(--accent-amber); color: var(--accent-amber);"
+          >
+            Maren: {entry.coachTip}
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </div>
+
+  {#if dissected.length > 0}
+    <section
+      class="px-3 py-1.5 border-t flex items-center gap-1.5 overflow-x-auto text-[11px] shrink-0"
+      style="background: var(--surface-panel); border-color: var(--border-hairline);"
+      aria-label="Live command and flag dissector"
+    >
+      <span class="uppercase tracking-wider text-[10px] shrink-0" style="color: var(--text-muted);">
+        Dissector:
+      </span>
+      {#each dissected as tok, idx (`${tok.raw}-${idx}`)}
+        <span
+          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border shrink-0"
+          style="background: var(--surface-desk); border-color: {tok.kind === 'flag' ? 'var(--accent-cyan)' : tok.kind === 'unknown' ? 'var(--accent-danger)' : 'var(--border-hairline)'};"
+          title={tok.summary}
+        >
+          <span
+            class="font-semibold"
+            style="color: {tok.kind === 'flag' ? 'var(--accent-cyan)' : tok.kind === 'subcommand' ? 'var(--accent-signal)' : tok.kind === 'unknown' ? 'var(--accent-danger)' : 'var(--accent-amber)'};"
+          >
+            {tok.raw}
+          </span>
+          <span style="color: var(--text-muted);">{tok.summary}</span>
+        </span>
+      {/each}
+    </section>
+  {/if}
+
+  {#if showSuggestions && suggestions.length > 0}
+    <section
+      class="px-2 py-1.5 border-t max-h-36 overflow-y-auto space-y-0.5 text-xs shrink-0"
+      style="background: var(--surface-elevated); border-color: var(--border-strong);"
+      aria-label="Autocomplete suggestions"
+    >
+      {#each suggestions as item, idx (`${item.kind}-${item.value}`)}
+        <button
+          type="button"
+          class="w-full text-left px-2 py-1 rounded flex items-center justify-between gap-3 cursor-pointer"
+          style="background: {idx === selectedSuggestion ? 'var(--surface-panel)' : 'transparent'}; color: var(--text-primary);"
+          onclick={() => applySuggestion(item.value)}
+        >
+          <span class="font-semibold" style="color: var(--accent-cyan);">{item.value}</span>
+          <span class="truncate text-[11px]" style="color: var(--text-muted);">{item.description}</span>
+        </button>
+      {/each}
+    </section>
+  {/if}
+
+  <form
+    onsubmit={handleSubmit}
+    class="px-3 py-2 border-t flex items-center gap-2 shrink-0"
+    style="background: var(--surface-terminal); border-color: var(--border-strong);"
+  >
+    <label for="git-terminal-input" class="text-xs font-semibold shrink-0" style="color: var(--accent-signal);">
+      {promptText}
+    </label>
+    <input
+      id="git-terminal-input"
+      bind:this={inputEl}
+      bind:value={input}
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      placeholder="Enter a git command (Tab to complete)..."
+      onkeydown={handleKeyDown}
+      oninput={() => {
+        showSuggestions = false;
+      }}
+      class="flex-1 bg-transparent border-0 outline-none text-xs font-mono"
+      style="color: var(--text-primary);"
+    />
+    <button
+      type="submit"
+      class="tactile-btn px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
+      style="background: var(--accent-signal); color: #0d1016;"
+    >
+      Run
+    </button>
+  </form>
+</section>
