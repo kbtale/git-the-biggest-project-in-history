@@ -1,3 +1,4 @@
+import { runBisect, runFilterRepo, runRerere, runWorktree } from "./commands/advanced";
 import {
   runBranch,
   runCherryPick,
@@ -6,6 +7,7 @@ import {
   runSwitchOrCheckout,
   runTag,
 } from "./commands/branching";
+import { applyInteractiveRebasePlan, runRebase, runReflog, runReset } from "./commands/history";
 import {
   runBlame,
   runCatFile,
@@ -17,6 +19,7 @@ import {
   runShow,
   runStatus,
 } from "./commands/inspect";
+import { runConfig, runFetch, runPull, runPush, runRemote } from "./commands/remotes";
 import { applyConflictResolution, runShellCommand } from "./commands/shell";
 import {
   applyPatchHunkSelection,
@@ -140,6 +143,30 @@ export function executeCommand(state: RepoState, rawInput: string): ExecutionRes
       return runCherryPick(state, parsed);
     case "revert":
       return runRevert(state, parsed);
+    case "reset":
+      return runReset(state, parsed);
+    case "rebase":
+      return runRebase(state, parsed);
+    case "reflog":
+      return runReflog(state, parsed);
+    case "bisect":
+      return runBisect(state, parsed);
+    case "worktree":
+      return runWorktree(state, parsed);
+    case "rerere":
+      return runRerere(state, parsed);
+    case "filter-repo":
+      return runFilterRepo(state, parsed);
+    case "remote":
+      return runRemote(state, parsed);
+    case "fetch":
+      return runFetch(state, parsed);
+    case "pull":
+      return runPull(state, parsed);
+    case "push":
+      return runPush(state, parsed);
+    case "config":
+      return runConfig(state, parsed);
     default: {
       const advanced = advancedHandlers.get(parsed.subcommand);
       if (advanced) {
@@ -280,4 +307,4 @@ export function getAutocompleteSuggestions(
     .map((f) => ({ value: f, description: "Workspace file", kind: "file" }));
 }
 
-export { applyConflictResolution, applyPatchHunkSelection };
+export { applyConflictResolution, applyInteractiveRebasePlan, applyPatchHunkSelection };
