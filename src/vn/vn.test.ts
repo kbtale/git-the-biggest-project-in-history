@@ -3,6 +3,7 @@ import { ALL_MISSIONS } from "../campaign";
 import {
   ALL_VN_SCRIPTS,
   applyStatDelta,
+  CHAPTER_GUIDED_STEPS,
   computeCampaignEnding,
   DEFAULT_PLAYER_STATS,
   getVnScriptByMissionId,
@@ -37,9 +38,13 @@ describe("visual novel campaign scripts", () => {
     }
   });
 
-  it("contains zero em dashes across all VN dialogue and choices", () => {
+  it("contains zero em dashes or double-slash separators and provides guided steps for every chapter", () => {
     const serialized = JSON.stringify(ALL_VN_SCRIPTS);
     expect(serialized.includes("\u2014")).toBe(false);
+    expect(serialized.includes(" // ")).toBe(false);
+    for (const mission of ALL_MISSIONS) {
+      expect(CHAPTER_GUIDED_STEPS[mission.id]?.length ?? 0).toBeGreaterThan(0);
+    }
   });
 
   it("clamps player stats safely and resolves all three campaign endings", () => {

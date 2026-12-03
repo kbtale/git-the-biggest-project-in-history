@@ -5,9 +5,10 @@
     backdrop: BackdropId;
     mood: MoodId;
     dimmed?: boolean;
+    showLocation?: boolean;
   }
 
-  let { backdrop, mood, dimmed = false }: Props = $props();
+  let { backdrop, mood, dimmed = false, showLocation = true }: Props = $props();
 
   const moodTint = $derived.by(() => {
     switch (mood) {
@@ -27,21 +28,21 @@
   const sceneLabel = $derived.by(() => {
     switch (backdrop) {
       case "lobby":
-        return "ONE HEAVIG WAY // ATRIUM LOBBY";
+        return "One Heavig Way, Atrium Lobby";
       case "sub-basement":
-        return "SUB-BASEMENT B // TERMINAL BAY 04";
+        return "Sub-Basement B, Terminal Bay 04";
       case "boardroom":
-        return "FLOOR 42 // SYNERGY BOARDROOM";
+        return "Floor 42, Boardroom";
       case "server-vault":
-        return "COLD VAULT 07 // PROVIDENCE CORE";
+        return "Cold Vault 07";
       case "keynote-stage":
-        return "AUDITORIUM ALPHA // Q4 KEYNOTE";
+        return "Auditorium Alpha";
       case "airport-feed":
-        return "REMOTE UPLINK // AIRPORT GATE B14";
+        return "Airport Gate B14";
       case "rooftop-rain":
-        return "OBSERVATION DECK // 23:19 STORM";
+        return "Observation Deck, 23:19";
       case "senate-chamber":
-        return "CAPITOL HEARING // OVERSIGHT ROOM 216";
+        return "Capitol Oversight Room 216";
     }
   });
 </script>
@@ -133,7 +134,7 @@
         font-size="14"
         letter-spacing="3"
       >
-        PROJECT PROVIDENCE // DEFINING MANKIND BY Q4
+        PROJECT PROVIDENCE: DEFINING MANKIND BY Q4
       </text>
       <rect x="380" y="572" width="680" height="86" rx="4" fill="#142030" stroke="#334863" stroke-width="2" />
       <line x1="380" y1="598" x2="1060" y2="598" stroke="#38bdf8" stroke-width="2" opacity="0.55" />
@@ -172,7 +173,7 @@
       </g>
       <rect x="370" y="210" width="700" height="265" rx="6" fill="#0d1521" stroke="#2f4159" stroke-width="2" />
       <text x="720" y="256" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="14" letter-spacing="3">
-        HEAVIG INTERNAL NOTICE // SUB-BASEMENT B
+        HEAVIG INTERNAL NOTICE: SUB-BASEMENT B
       </text>
       <text x="720" y="294" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="22" font-weight="700">
         DAYS WITHOUT A FORCE PUSH TO MAIN: 00
@@ -255,7 +256,7 @@
         "ONE REPO TO RULE THE HUMAN CONDITION"
       </text>
       <text x="720" y="365" text-anchor="middle" fill="#f5b942" font-family="monospace" font-size="16" letter-spacing="3">
-        LIVE INVESTOR DEMO // DO NOT BREAK MAIN
+        LIVE INVESTOR DEMO (DO NOT BREAK MAIN)
       </text>
       <polygon points="0,580 1440,580 1440,900 0,900" fill="#0d1624" />
       <line x1="0" y1="582" x2="1440" y2="582" stroke="#38bdf8" stroke-width="3" opacity="0.6" />
@@ -264,13 +265,13 @@
       <rect x="110" y="75" width="1220" height="580" rx="8" fill="#121226" stroke="#a78bfa" stroke-width="3" stroke-dasharray="10 6" />
       <rect x="150" y="115" width="440" height="86" rx="4" fill="#1b1838" stroke="#a78bfa" stroke-width="1.5" />
       <text x="174" y="150" fill="#a78bfa" font-family="monospace" font-size="16" font-weight="700">
-        DEPARTURE GATE B14 // BOARDING
+        DEPARTURE GATE B14 - BOARDING
       </text>
       <text x="174" y="180" fill="#f5b942" font-family="monospace" font-size="14">
         FLIGHT NV-404 -> BLACK ROCK DESERT [ON TIME]
       </text>
       <text x="1280" y="148" text-anchor="end" fill="#fb7185" font-family="monospace" font-size="16" font-weight="700" class="vn-flicker">
-        REC ● 144p // PACKET LOSS 68%
+        REC 144p (PACKET LOSS 68%)
       </text>
       <g stroke="#a78bfa" opacity="0.16" stroke-width="2">
         {#each [220, 290, 360, 430, 500, 570] as y}
@@ -308,7 +309,7 @@
         SENATE AI OVERSIGHT HEARING
       </text>
       <text x="720" y="198" text-anchor="middle" fill="#fb7185" font-family="monospace" font-size="14" letter-spacing="3">
-        PUBLIC REPOSITORY TRANSPARENCY DECREE // 23:54
+        PUBLIC REPOSITORY TRANSPARENCY DECREE, 23:54
       </text>
       <polygon points="100,590 1340,590 1420,900 20,900" fill="#160f19" stroke="#472d44" stroke-width="3" />
     {/if}
@@ -316,10 +317,12 @@
 
   <div class="absolute inset-0 transition-all duration-500" style="background: {moodTint};"></div>
 
-  <div
-    class="absolute top-3 left-4 font-mono text-[11px] uppercase tracking-[0.2em] px-2.5 py-1 rounded border backdrop-blur-sm"
-    style="background: rgba(10, 14, 22, 0.72); border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1;"
-  >
-    {sceneLabel}
-  </div>
+  {#if showLocation}
+    <div
+      class="absolute top-3 left-4 font-mono text-[11px] tracking-wide px-2.5 py-1 rounded border backdrop-blur-sm"
+      style="background: rgba(10, 14, 22, 0.72); border-color: rgba(148, 163, 184, 0.24); color: #cbd5e1;"
+    >
+      {sceneLabel}
+    </div>
+  {/if}
 </div>

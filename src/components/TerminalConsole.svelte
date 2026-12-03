@@ -160,22 +160,14 @@
   aria-label="Interactive Git Terminal"
 >
   <div
-    class="px-3 py-1.5 border-b flex items-center justify-between text-[11px] shrink-0"
-    style="background: var(--surface-elevated); border-color: var(--border-hairline); color: var(--text-muted);"
-  >
-    <span>SUB-BASEMENT B SHELL - {activeWt.path}</span>
-    <span>Tab: autocomplete | Up/Down: history | git &lt;cmd&gt; --help</span>
-  </div>
-
-  <div
     bind:this={scrollEl}
-    class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 text-xs leading-relaxed"
+    class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 text-xs leading-relaxed"
     role="log"
     aria-live="polite"
   >
     {#if entries.length === 0}
       <p class="m-0" style="color: var(--text-muted);">
-        Type a real Git command below (try <code style="color: var(--accent-cyan);">git status -sb</code> or <code style="color: var(--accent-cyan);">help</code>).
+        Type the command above and press Enter. Press <code style="color: var(--accent-cyan);">Tab</code> to autocomplete or type <code style="color: var(--accent-cyan);">help</code>.
       </p>
     {/if}
 

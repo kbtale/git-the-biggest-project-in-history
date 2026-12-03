@@ -164,7 +164,7 @@
 
       <div class="flex items-center justify-between gap-2 pt-3 font-mono text-[11px]">
         <span style="color: #94a3b8;">
-          {chapterLabel} // {phaseLabel}
+          {chapterLabel} ({phaseLabel})
         </span>
         <span
           class="font-semibold uppercase tracking-widest {isTyping ? '' : 'vn-pulse'}"

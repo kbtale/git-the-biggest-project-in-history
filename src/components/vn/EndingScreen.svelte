@@ -30,13 +30,7 @@
     style="background: rgba(10, 15, 24, 0.92); border-color: rgba(245, 185, 66, 0.55);"
   >
     <div>
-      <span
-        class="font-mono text-[11px] font-bold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded border"
-        style="border-color: #34d399; color: #34d399;"
-      >
-        EPILOGUE // ONE HEAVIG WAY
-      </span>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 mb-1 text-white">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0 mb-1 text-white">
         {ending.title}
       </h1>
       <p class="font-mono text-xs m-0" style="color: #f5b942;">

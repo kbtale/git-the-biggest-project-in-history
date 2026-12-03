@@ -64,7 +64,7 @@
       style="background: var(--surface-elevated); border-color: var(--border-hairline);"
     >
       <div class="font-mono text-[11px] font-semibold uppercase tracking-widest" style="color: var(--accent-signal);">
-        {isFinalBoss ? "CAMPAIGN COMPLETE // STAFF OFFER ISSUED" : "INCIDENT RESOLVED // PIPELINE GREEN"}
+        {isFinalBoss ? "Campaign Complete" : "Incident Resolved"}
       </div>
       <DialogTitle class="text-lg font-semibold m-0">
         Ch. {mission.chapterNumber}: {mission.title}

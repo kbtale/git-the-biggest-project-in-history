@@ -9,7 +9,7 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
     localStorage.setItem("heavig.providence.instantText", "true");
   });
 
-  it("opens on the Title Screen, plays Chapter 1 VN dialogue & choice, solves Git crisis, and enters aftermath", async () => {
+  it("opens on the Title Screen, plays Chapter 1 VN dialogue & choice, guides Step 1 -> Step 2, and enters aftermath", async () => {
     const user = userEvent.setup();
     render(App);
 
@@ -17,19 +17,17 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
       screen.getByRole("heading", { name: "GIT: THE BIGGEST PROJECT IN HISTORY" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /New Game/i }));
+    await user.click(screen.getByRole("button", { name: /^New Game$/i }));
 
-    expect(
-      await screen.findByText(/ACT 1 \/\/ CH 1: Day One at One Heavig Way/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeInTheDocument();
 
     for (let i = 0; i < 6; i++) {
-      const choiceGroup = screen.queryByText(/DECISION \/\/ CHOOSE YOUR RESPONSE/);
-      if (choiceGroup) break;
+      if (screen.queryByRole("button", { name: /Does Sovereign tier include basic healthcare/i })) {
+        break;
+      }
       await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
     }
 
-    expect(screen.getByText(/DECISION \/\/ CHOOSE YOUR RESPONSE/)).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: /Does Sovereign tier include basic healthcare/i }),
     );
@@ -39,25 +37,27 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
       await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
     }
 
+    expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
     const input = await screen.findByLabelText(/intern@providence-365/);
     await user.type(input, "git add -p alignment.ts{Enter}");
 
     expect(await screen.findByText(/Interactive Patch Staging/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Stage Selected Hunks" }));
 
+    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
     await user.type(input, 'git commit -m "feat: calibrate threshold"{Enter}');
 
     expect(await screen.findByText(/Aftermath/)).toBeInTheDocument();
 
     for (let i = 0; i < 5; i++) {
-      if (screen.queryByText(/INCIDENT RESOLVED/)) break;
+      if (screen.queryByText(/Incident Resolved/i)) break;
       await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
     }
 
-    expect(await screen.findByText(/INCIDENT RESOLVED/)).toBeInTheDocument();
+    expect(await screen.findByText(/Incident Resolved/i)).toBeInTheDocument();
     expect(screen.getByText("Git Wizard")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next Chapter ->" }));
-    expect(await screen.findByText(/ACT 1 \/\/ CH 2: The Sacred Trunk/)).toBeInTheDocument();
+    expect(await screen.findByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeInTheDocument();
   });
 });
