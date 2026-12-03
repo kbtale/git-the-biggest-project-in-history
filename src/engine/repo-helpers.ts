@@ -39,6 +39,46 @@ export function cloneIndexRecord(source: Record<string, IndexEntry>): Record<str
   return copy;
 }
 
+function cloneOperationState(op: RepoState["operation"]): RepoState["operation"] {
+  switch (op.type) {
+    case "idle":
+      return { type: "idle" };
+    case "merging":
+      return { ...op };
+    case "cherry-picking":
+      return { ...op, queue: [...op.queue] };
+    case "reverting":
+      return { ...op, queue: [...op.queue] };
+    case "rebasing":
+      return {
+        type: "rebasing",
+        runtime: {
+          ...op.runtime,
+          remaining: op.runtime.remaining.map((item) => ({ ...item })),
+          currentItem: op.runtime.currentItem ? { ...op.runtime.currentItem } : null,
+          ...(op.runtime.squashBuffer ? { squashBuffer: [...op.runtime.squashBuffer] } : {}),
+        },
+      };
+    case "interactive-rebase-plan":
+      return {
+        ...op,
+        items: op.items.map((item) => ({ ...item })),
+      };
+  }
+}
+
+function cloneBisectState(bisect: RepoState["bisect"]): RepoState["bisect"] {
+  if (!bisect) return null;
+  return {
+    ...bisect,
+    good: [...bisect.good],
+    skipped: [...bisect.skipped],
+    candidates: [...bisect.candidates],
+    origHead: { ...bisect.origHead },
+    log: [...bisect.log],
+  };
+}
+
 export function cloneRepoState(state: RepoState): RepoState {
   const commits = createSafeRecord<CommitNode>();
   for (const hash of Object.keys(state.commits)) {
@@ -111,8 +151,8 @@ export function cloneRepoState(state: RepoState): RepoState {
       index: cloneIndexRecord(s.index),
       untracked: cloneStringRecord(s.untracked),
     })),
-    operation: structuredClone(state.operation),
-    bisect: state.bisect ? structuredClone(state.bisect) : null,
+    operation: cloneOperationState(state.operation),
+    bisect: cloneBisectState(state.bisect),
     rerere,
     origHead: state.origHead,
     mergeHead: state.mergeHead,

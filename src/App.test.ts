@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App.svelte";
 
-describe("Mission Desk UI", () => {
-  it("renders the mission desk, executes git commands in terminal, and toggles theme", async () => {
+describe("Mission Desk UI and Interactive Resolvers", () => {
+  it("runs git add -p patch stager dialog and opens the Field Manual", async () => {
     const user = userEvent.setup();
     render(App);
 
@@ -19,8 +19,16 @@ describe("Mission Desk UI", () => {
     expect(document.documentElement.dataset.theme).toBe("blueprint");
 
     const input = screen.getByLabelText(/intern@providence-365/);
-    await user.type(input, "git status -sb{Enter}");
+    await user.type(input, "git add -p alignment.ts{Enter}");
 
-    expect(await screen.findByText(/M alignment\.ts/)).toBeInTheDocument();
+    expect(await screen.findByText(/Interactive Patch Staging/)).toBeInTheDocument();
+    const stageBtn = screen.getByRole("button", { name: "Stage Selected Hunks" });
+    await user.click(stageBtn);
+
+    expect(await screen.findByText(/Staged 1 hunk\(s\)/)).toBeInTheDocument();
+
+    const manualBtn = screen.getByRole("button", { name: "Field Manual" });
+    await user.click(manualBtn);
+    expect(await screen.findByText(/Heavig Corp Git Command/)).toBeInTheDocument();
   });
 });
