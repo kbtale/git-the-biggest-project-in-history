@@ -1,0 +1,42 @@
+{
+  "name": "git-the-biggest-project-in-history",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "audit": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/svelte": "0.1.0-beta.23",
+    "svelte": "5.60.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.65.2",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/svelte": "5.4.2",
+    "@testing-library/user-event": "14.6.14",
+    "@tsconfig/svelte": "5.0.9",
+    "@types/node": "24.19.4",
+    "jsdom": "31.0.1",
+    "svelte-check": "4.7.9",
+    "tailwindcss": "4.3.5",
+    "tslib": "2.9.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
