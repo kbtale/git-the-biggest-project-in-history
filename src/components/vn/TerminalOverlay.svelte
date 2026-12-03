@@ -138,9 +138,9 @@
     </div>
   </div>
 {:else}
-  <div class="relative z-20 flex-1 min-h-0 flex flex-col justify-end px-3 sm:px-6 pb-4 pt-14 overflow-hidden">
+  <div class="relative z-20 w-full px-3 sm:px-6 pb-4 sm:pb-6">
     <div
-      class="w-full max-w-3xl mx-auto h-[min(78vh,620px)] flex flex-col rounded-xl border shadow-2xl overflow-hidden backdrop-blur-md vn-panel-enter"
+      class="w-full max-w-4xl mx-auto flex flex-col rounded-xl border shadow-2xl overflow-hidden backdrop-blur-md vn-panel-enter"
       style="background: rgba(10, 15, 24, 0.94); border-color: rgba(148, 163, 184, 0.34); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);"
     >
       <header
@@ -224,12 +224,13 @@
         </div>
       {/if}
 
-      <div class="flex-1 min-h-0 p-2.5 overflow-hidden flex flex-col">
+      <div class="p-3">
         <TerminalConsole
           bind:this={terminalRef}
           {repo}
           {entries}
           {commandHistory}
+          compact={true}
           {onExecute}
           {onClear}
         />

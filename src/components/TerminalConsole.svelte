@@ -16,11 +16,12 @@
     repo: RepoState;
     entries: TerminalEntry[];
     commandHistory: string[];
+    compact?: boolean;
     onExecute: (command: string) => void;
     onClear: () => void;
   }
 
-  let { repo, entries, commandHistory, onExecute, onClear }: Props = $props();
+  let { repo, entries, commandHistory, compact = false, onExecute, onClear }: Props = $props();
 
   let input = $state("");
   let historyIndex = $state(-1);
@@ -155,45 +156,47 @@
 </script>
 
 <section
-  class="flex flex-col h-full min-h-0 rounded-lg border overflow-hidden font-mono"
+  class="flex flex-col {compact ? '' : 'h-full min-h-0'} rounded-lg border overflow-hidden font-mono"
   style="background: var(--surface-terminal); border-color: var(--border-hairline);"
   aria-label="Interactive Git Terminal"
 >
-  <div
-    bind:this={scrollEl}
-    class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 text-xs leading-relaxed"
-    role="log"
-    aria-live="polite"
-  >
-    {#if entries.length === 0}
-      <p class="m-0" style="color: var(--text-muted);">
-        Type the command above and press Enter. Press <code style="color: var(--accent-cyan);">Tab</code> to autocomplete or type <code style="color: var(--accent-cyan);">help</code>.
-      </p>
-    {/if}
+  {#if entries.length > 0 || !compact}
+    <div
+      bind:this={scrollEl}
+      class="{compact ? 'max-h-48' : 'flex-1 min-h-0'} overflow-y-auto p-3.5 space-y-2.5 text-xs leading-relaxed"
+      role="log"
+      aria-live="polite"
+    >
+      {#if entries.length === 0}
+        <p class="m-0" style="color: var(--text-muted);">
+          Type a Git command below and press Enter. Press <code style="color: var(--accent-cyan);">Tab</code> to autocomplete or type <code style="color: var(--accent-cyan);">help</code>.
+        </p>
+      {/if}
 
-    {#each entries as entry (entry.id)}
-      <div class="space-y-0.5">
-        <div class="flex items-baseline gap-2 flex-wrap">
-          <span style="color: var(--accent-signal);">{entry.prompt}</span>
-          <span class="font-semibold" style="color: var(--text-primary);">{entry.command}</span>
-        </div>
-        {#each entry.lines as l, idx (`${entry.id}-${idx}`)}
-          <pre
-            class="m-0 whitespace-pre-wrap break-words font-mono text-xs"
-            style="color: {toneColor(l.tone)};"
-          >{l.text}</pre>
-        {/each}
-        {#if entry.coachTip}
-          <div
-            class="mt-1 px-2.5 py-1.5 rounded border text-[11px]"
-            style="background: var(--surface-panel); border-color: var(--accent-amber); color: var(--accent-amber);"
-          >
-            Maren: {entry.coachTip}
+      {#each entries as entry (entry.id)}
+        <div class="space-y-0.5">
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span style="color: var(--accent-signal);">{entry.prompt}</span>
+            <span class="font-semibold" style="color: var(--text-primary);">{entry.command}</span>
           </div>
-        {/if}
-      </div>
-    {/each}
-  </div>
+          {#each entry.lines as l, idx (`${entry.id}-${idx}`)}
+            <pre
+              class="m-0 whitespace-pre-wrap break-words font-mono text-xs"
+              style="color: {toneColor(l.tone)};"
+            >{l.text}</pre>
+          {/each}
+          {#if entry.coachTip}
+            <div
+              class="mt-1 px-2.5 py-1.5 rounded border text-[11px]"
+              style="background: var(--surface-panel); border-color: var(--accent-amber); color: var(--accent-amber);"
+            >
+              Maren: {entry.coachTip}
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   {#if dissected.length > 0}
     <section
@@ -244,10 +247,10 @@
 
   <form
     onsubmit={handleSubmit}
-    class="px-3 py-2 border-t flex items-center gap-2 shrink-0"
+    class="px-3.5 {compact ? 'py-3' : 'py-2'} {entries.length > 0 || !compact ? 'border-t' : ''} flex items-center gap-2.5 shrink-0"
     style="background: var(--surface-terminal); border-color: var(--border-strong);"
   >
-    <label for="git-terminal-input" class="text-xs font-semibold shrink-0" style="color: var(--accent-signal);">
+    <label for="git-terminal-input" class="{compact ? 'text-sm' : 'text-xs'} font-semibold shrink-0" style="color: var(--accent-signal);">
       {promptText}
     </label>
     <input
@@ -258,17 +261,17 @@
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
-      placeholder="Enter a git command (Tab to complete)..."
+      placeholder={compact ? "Type the command here and press Enter..." : "Enter a git command (Tab to complete)..."}
       onkeydown={handleKeyDown}
       oninput={() => {
         showSuggestions = false;
       }}
-      class="flex-1 bg-transparent border-0 outline-none text-xs font-mono"
+      class="flex-1 bg-transparent border-0 outline-none {compact ? 'text-sm' : 'text-xs'} font-mono"
       style="color: var(--text-primary);"
     />
     <button
       type="submit"
-      class="tactile-btn px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer"
+      class="tactile-btn px-3.5 {compact ? 'py-1.5 text-xs' : 'py-1 text-[11px]'} rounded font-semibold cursor-pointer"
       style="background: var(--accent-signal); color: #0d1016;"
     >
       Run

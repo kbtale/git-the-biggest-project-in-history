@@ -513,13 +513,13 @@
       <SceneBackdrop
         backdrop={activeBackdrop}
         mood={activeMood}
-        dimmed={screen === "vn-terminal" || screen === "sandbox"}
+        dimmed={screen === "sandbox"}
       />
 
       {#each activeStage as character (`${character.id}-${character.position}`)}
         <CharacterSilhouette
           {character}
-          dimmed={screen === "vn-terminal" || screen === "sandbox"}
+          dimmed={screen === "sandbox"}
         />
       {/each}
 
