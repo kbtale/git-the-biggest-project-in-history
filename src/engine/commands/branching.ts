@@ -412,20 +412,37 @@ export function runSwitchOrCheckout(
     };
   }
 
-  if (!force && isWorkingTreeDirty(state, false)) {
-    return err(
-      state,
-      "error: Your local changes to tracked files would be overwritten by checkout/switch.\nPlease commit your changes or stash them before you switch branches.",
-      "Use 'git stash push -u' to shelve your work cleanly, or commit before switching.",
-    );
-  }
-
   const createBranch = isSwitch ? getFlagString(parsed, "create") : getFlagString(parsed, "branch");
   const forceCreateBranch = isSwitch
     ? getFlagString(parsed, "force-create")
     : getFlagString(parsed, "force-branch");
   const orphanBranch = getFlagString(parsed, "orphan");
   const detachFlag = isSwitch && getFlagBool(parsed, "detach");
+
+  const currentHash = getHeadCommitHash(state);
+  const resolvedTargetForDirtyCheck = (() => {
+    if (orphanBranch) return null;
+    if (createBranch || forceCreateBranch) {
+      return resolveRevision(state, parsed.args[0] ?? "HEAD");
+    }
+    const rawTarget = parsed.args[0];
+    if (!rawTarget) return null;
+    if (rawTarget === "-") {
+      return state.previousBranch ? (state.branches[state.previousBranch] ?? null) : null;
+    }
+    return state.branches[rawTarget] ?? resolveRevision(state, rawTarget);
+  })();
+
+  const switchingCommits =
+    resolvedTargetForDirtyCheck !== null && resolvedTargetForDirtyCheck !== currentHash;
+
+  if (!force && switchingCommits && isWorkingTreeDirty(state, false)) {
+    return err(
+      state,
+      "error: Your local changes to tracked files would be overwritten by checkout/switch.\nPlease commit your changes or stash them before you switch branches.",
+      "Use 'git stash push -u' to shelve your work cleanly, or commit before switching.",
+    );
+  }
 
   const next = cloneRepoState(state);
   const wt = getActiveWorktree(next);
@@ -467,7 +484,9 @@ export function runSwitchOrCheckout(
     }
     if (prevBranch) next.previousBranch = prevBranch;
     wt.head = { type: "branch", name: newBranchName };
-    applyWorktreeCheckout(next, next.commits[startHash]?.tree ?? {});
+    if (startHash !== prevHash) {
+      applyWorktreeCheckout(next, next.commits[startHash]?.tree ?? {});
+    }
     recordReflog(
       next,
       startHash,

@@ -172,9 +172,9 @@ export function parseCommandLine(raw: string): ParsedCommand | null {
       const rawName = token.slice(2);
       const spec = cmdSpec ? findFlagSpec(cmdSpec, `--${rawName}`) : undefined;
       const canonical = spec?.canonical ?? rawName;
-      if (spec?.takesValue) {
+      if (spec?.takesValue && !spec.optionalValue) {
         const nextVal = tokens[idx + 1];
-        if (nextVal !== undefined && (!nextVal.startsWith("-") || spec.optionalValue !== true)) {
+        if (nextVal !== undefined) {
           recordFlag(flags, canonical, nextVal);
           idx += 2;
           continue;
