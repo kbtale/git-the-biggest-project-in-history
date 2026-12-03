@@ -92,6 +92,145 @@ kbd,
   transform: scale(0.97);
 }
 
+.vn-panel-enter {
+  animation: vnPanelIn 220ms var(--ease-out) both;
+}
+
+.vn-choice-bar {
+  transition:
+    transform 130ms var(--ease-out),
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.vn-choice-bar:hover,
+.vn-choice-bar:focus-visible {
+  transform: translateX(4px);
+  border-color: #f5b942;
+  background-color: rgba(18, 28, 44, 0.96);
+  box-shadow: 0 0 24px rgba(245, 185, 66, 0.24);
+}
+
+.vn-pulse {
+  animation: vnPulse 2.4s ease-in-out infinite;
+}
+
+.vn-flicker {
+  animation: vnFlicker 4.5s steps(2, end) infinite;
+}
+
+.vn-rain {
+  animation: vnRain 1.2s linear infinite;
+}
+
+.vn-char-float {
+  animation: vnFloat 3.6s ease-in-out infinite;
+}
+
+.vn-char-shake {
+  animation: vnShake 0.45s ease-in-out 2;
+}
+
+.vn-char-glitch {
+  animation: vnGlitch 2.8s steps(3, end) infinite;
+}
+
+.crt-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+@keyframes vnPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vnPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes vnFlicker {
+  0%,
+  92%,
+  100% {
+    opacity: 0.78;
+  }
+  94% {
+    opacity: 0.32;
+  }
+  96% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes vnRain {
+  from {
+    transform: translate(0, -18px);
+  }
+  to {
+    transform: translate(-18px, 36px);
+  }
+}
+
+@keyframes vnFloat {
+  0%,
+  100% {
+    margin-bottom: 0;
+  }
+  50% {
+    margin-bottom: 10px;
+  }
+}
+
+@keyframes vnShake {
+  0%,
+  100% {
+    margin-left: 0;
+  }
+  25% {
+    margin-left: -4px;
+  }
+  75% {
+    margin-left: 4px;
+  }
+}
+
+@keyframes vnGlitch {
+  0%,
+  90%,
+  100% {
+    filter: drop-shadow(0 0 14px rgba(167, 139, 250, 0.35));
+  }
+  93% {
+    filter: drop-shadow(4px 0 0 rgba(56, 189, 248, 0.55))
+      drop-shadow(-4px 0 0 rgba(251, 113, 133, 0.55));
+  }
+}
+
 @keyframes dagNodePop {
   from {
     opacity: 0;

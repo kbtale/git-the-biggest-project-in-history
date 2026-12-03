@@ -1,5 +1,6 @@
 import { isForbiddenKey } from "../security/safe-keys";
 import { safeReadStorage, safeWriteStorage } from "../security/safe-storage";
+import type { PlayerStats } from "../vn/types";
 
 export interface SavedChapterRecord {
   stars: 1 | 2 | 3;
@@ -10,9 +11,20 @@ export interface CampaignProgress {
   activeMissionId: string;
   unlockAll: boolean;
   completed: Record<string, SavedChapterRecord>;
+  stats?: PlayerStats;
 }
 
 const PROGRESS_KEY = "heavig.providence.progress.v1";
+
+function isBoundedStat(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 99;
+}
+
+function isPlayerStats(value: unknown): value is PlayerStats {
+  if (typeof value !== "object" || value === null) return false;
+  const obj = value as Record<string, unknown>;
+  return isBoundedStat(obj.sanity) && isBoundedStat(obj.cynicism) && isBoundedStat(obj.corporate);
+}
 
 function isSavedRecord(value: unknown): value is SavedChapterRecord {
   if (typeof value !== "object" || value === null) return false;
@@ -31,6 +43,7 @@ function isCampaignProgress(value: unknown): value is CampaignProgress {
   const obj = value as Record<string, unknown>;
   if (typeof obj.activeMissionId !== "string" || typeof obj.unlockAll !== "boolean") return false;
   if (typeof obj.completed !== "object" || obj.completed === null) return false;
+  if (obj.stats !== undefined && !isPlayerStats(obj.stats)) return false;
   const comp = obj.completed as Record<string, unknown>;
   for (const key of Object.keys(comp)) {
     if (isForbiddenKey(key)) return false;

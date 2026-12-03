@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { Button } from "@ui-sdk/svelte/button";
-  import { Field, FieldLabel } from "@ui-sdk/svelte/field";
-  import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
+  import { tick } from "svelte";
   import { playSfx } from "./audio/sfx";
   import {
     ALL_MISSIONS,
     calculateParRating,
     getMissionById,
     type MissionDefinition,
+    SANDBOX_PRESETS,
     type SandboxPreset,
   } from "./campaign";
   import {
@@ -16,15 +15,23 @@
     saveCampaignProgress,
   } from "./campaign/progress";
   import ChapterDrawer, { type ChapterRecord } from "./components/ChapterDrawer.svelte";
-  import CommsBriefingPanel from "./components/CommsBriefingPanel.svelte";
   import ConflictResolverDialog from "./components/ConflictResolverDialog.svelte";
-  import DagVisualizer from "./components/DagVisualizer.svelte";
   import FieldManualDialog from "./components/FieldManualDialog.svelte";
   import PatchStagerDialog from "./components/PatchStagerDialog.svelte";
   import RebaseEditorDialog from "./components/RebaseEditorDialog.svelte";
-  import TerminalConsole, { type TerminalEntry } from "./components/TerminalConsole.svelte";
+  import type { TerminalEntry } from "./components/TerminalConsole.svelte";
   import VictoryDialog from "./components/VictoryDialog.svelte";
-  import WorkspaceInspector from "./components/WorkspaceInspector.svelte";
+  import CharacterSilhouette from "./components/vn/CharacterSilhouette.svelte";
+  import ChoiceOverlay from "./components/vn/ChoiceOverlay.svelte";
+  import DialogueBox from "./components/vn/DialogueBox.svelte";
+  import DialogueHistoryDialog, {
+    type DialogueLogEntry,
+  } from "./components/vn/DialogueHistoryDialog.svelte";
+  import EndingScreen from "./components/vn/EndingScreen.svelte";
+  import SceneBackdrop from "./components/vn/SceneBackdrop.svelte";
+  import SettingsDialog from "./components/vn/SettingsDialog.svelte";
+  import StartScreen from "./components/vn/StartScreen.svelte";
+  import TerminalOverlay from "./components/vn/TerminalOverlay.svelte";
   import {
     applyConflictResolution,
     applyInteractiveRebasePlan,
@@ -34,11 +41,28 @@
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState } from "./engine/types";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
+  import {
+    ALL_VN_SCRIPTS,
+    applyStatDelta,
+    type BackdropId,
+    type ChapterVnScript,
+    computeCampaignEnding,
+    DEFAULT_PLAYER_STATS,
+    getVnScriptByMissionId,
+    type MoodId,
+    type PlayerStats,
+    type StageCharacter,
+    type VnChoiceOption,
+    type VnStep,
+  } from "./vn";
 
   type ThemeMode = "war-room" | "blueprint";
+  type GameScreen = "title" | "vn-intro" | "vn-terminal" | "vn-outro" | "ending" | "sandbox";
 
   const THEME_STORAGE_KEY = "heavig.providence.theme";
   const AUDIO_STORAGE_KEY = "heavig.providence.audio";
+  const CRT_STORAGE_KEY = "heavig.providence.crt";
+  const INSTANT_TEXT_STORAGE_KEY = "heavig.providence.instantText";
 
   function isThemeMode(value: unknown): value is ThemeMode {
     return value === "war-room" || value === "blueprint";
@@ -49,15 +73,23 @@
   }
 
   const firstMission: MissionDefinition = ALL_MISSIONS[0] as MissionDefinition;
+  const firstSandbox: SandboxPreset = SANDBOX_PRESETS[0] as SandboxPreset;
+  const firstVnScript: ChapterVnScript = ALL_VN_SCRIPTS[0] as ChapterVnScript;
   const savedProgress = loadCampaignProgress(firstMission.id);
   const initialMission = getMissionById(savedProgress.activeMissionId) ?? firstMission;
 
+  let screen = $state<GameScreen>("title");
   let blueprintEnabled = $state(
     safeReadStorage(THEME_STORAGE_KEY, isThemeMode, "war-room") === "blueprint",
   );
   let audioEnabled = $state(safeReadStorage(AUDIO_STORAGE_KEY, isBoolean, true));
+  let crtEnabled = $state(safeReadStorage(CRT_STORAGE_KEY, isBoolean, true));
+  let instantText = $state(safeReadStorage(INSTANT_TEXT_STORAGE_KEY, isBoolean, false));
+  let autoAdvance = $state(false);
+
   let unlockAll = $state(savedProgress.unlockAll);
   let completed = $state<Record<string, ChapterRecord>>(savedProgress.completed);
+  let stats = $state<PlayerStats>(savedProgress.stats ?? { ...DEFAULT_PLAYER_STATS });
 
   let activeMissionId = $state(initialMission.id);
   let activeSandbox = $state<SandboxPreset | null>(null);
@@ -66,8 +98,19 @@
   let terminalEntries = $state<TerminalEntry[]>([]);
   let commandHistory = $state<string[]>([]);
   let entryCounter = $state(0);
-  let mobilePane = $state<"console" | "briefing">("console");
-  let terminalRef: TerminalConsole | undefined = $state();
+
+  let stepQueue = $state<VnStep[]>([]);
+  let stepIndex = $state(0);
+  let dialogueLog = $state<DialogueLogEntry[]>([]);
+  let logCounter = $state(0);
+  let activeBackdrop = $state<BackdropId>("sub-basement");
+  let activeMood = $state<MoodId>("normal");
+  let activeStage = $state<StageCharacter[]>([]);
+
+  let chaptersOpen = $state(false);
+  let manualOpen = $state(false);
+  let settingsOpen = $state(false);
+  let historyOpen = $state(false);
 
   let patchOpen = $state(false);
   let patchPath = $state("");
@@ -83,17 +126,26 @@
 
   let victoryOpen = $state(false);
   let celebratedMissionRun = $state(false);
+  let terminalOverlayRef: TerminalOverlay | undefined = $state();
 
   const activeTheme = $derived<ThemeMode>(blueprintEnabled ? "blueprint" : "war-room");
   const currentMission = $derived(
     ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission,
   );
+  const currentVnScript = $derived(getVnScriptByMissionId(currentMission.id) ?? firstVnScript);
   const nextMission = $derived(
     ALL_MISSIONS.find((m) => m.chapterNumber === currentMission.chapterNumber + 1) ?? null,
   );
   const validation = $derived(
     activeSandbox ? null : currentMission.validate(repo, commandHistory),
   );
+  const currentStep = $derived<VnStep | undefined>(stepQueue[stepIndex]);
+  const completedCount = $derived(Object.keys(completed).length);
+  const totalStars = $derived(
+    Object.values(completed).reduce((sum, rec) => sum + rec.stars, 0),
+  );
+  const hasSave = $derived(completedCount > 0 || activeMissionId !== firstMission.id);
+  const campaignEnding = $derived(computeCampaignEnding(stats));
 
   $effect(() => {
     document.documentElement.dataset.theme = activeTheme;
@@ -105,12 +157,152 @@
   });
 
   $effect(() => {
+    safeWriteStorage(CRT_STORAGE_KEY, crtEnabled);
+  });
+
+  $effect(() => {
+    safeWriteStorage(INSTANT_TEXT_STORAGE_KEY, instantText);
+  });
+
+  $effect(() => {
     saveCampaignProgress({
       activeMissionId,
       unlockAll,
       completed,
+      stats,
     });
   });
+
+  function appendLog(speaker: string, text: string, role?: string, isChoice?: boolean) {
+    logCounter += 1;
+    dialogueLog = [
+      ...dialogueLog,
+      {
+        id: logCounter,
+        speaker,
+        text,
+        ...(role ? { role } : {}),
+        ...(isChoice ? { isChoice } : {}),
+      },
+    ];
+  }
+
+  function applyStageForStep(step: VnStep | undefined) {
+    if (!step) return;
+    if (step.backdrop) activeBackdrop = step.backdrop;
+    if (step.mood) activeMood = step.mood;
+    if (step.stage) activeStage = step.stage;
+    if (step.kind === "dialogue") {
+      appendLog(step.speaker, step.text, step.role);
+      if (step.sfx === "alert") {
+        playSfx("conflict", audioEnabled);
+      } else if (step.sfx === "glitch") {
+        playSfx("error", audioEnabled);
+      } else {
+        playSfx("step", audioEnabled);
+      }
+    }
+  }
+
+  function startChapter(mission: MissionDefinition) {
+    const script = getVnScriptByMissionId(mission.id) ?? firstVnScript;
+    activeSandbox = null;
+    activeMissionId = mission.id;
+    repo = mission.setup();
+    undoStack = [];
+    terminalEntries = [];
+    commandHistory = [];
+    patchOpen = false;
+    conflictOpen = false;
+    rebaseOpen = false;
+    victoryOpen = false;
+    celebratedMissionRun = false;
+    autoAdvance = false;
+
+    dialogueLog = [];
+    activeBackdrop = script.initialBackdrop;
+    activeMood = script.initialMood;
+    activeStage = script.initialStage;
+    stepQueue = [...script.intro];
+    stepIndex = 0;
+    screen = "vn-intro";
+    applyStageForStep(stepQueue[0]);
+  }
+
+  function handleNewGame() {
+    stats = { ...DEFAULT_PLAYER_STATS };
+    startChapter(firstMission);
+  }
+
+  function handleContinue() {
+    startChapter(currentMission);
+  }
+
+  function enterTerminalPhase() {
+    const term = currentVnScript.terminal;
+    if (term.backdrop) activeBackdrop = term.backdrop;
+    if (term.mood) activeMood = term.mood;
+    if (term.stage) activeStage = term.stage;
+    autoAdvance = false;
+    screen = "vn-terminal";
+    void tick().then(() => {
+      terminalOverlayRef?.focusTerminal();
+    });
+  }
+
+  function startOutroPhase() {
+    const script = currentVnScript;
+    autoAdvance = false;
+    stepQueue = [...script.outro];
+    stepIndex = 0;
+    screen = "vn-outro";
+    applyStageForStep(stepQueue[0]);
+  }
+
+  function loadSandbox(preset: SandboxPreset) {
+    activeSandbox = preset;
+    repo = preset.setup();
+    undoStack = [];
+    terminalEntries = [];
+    commandHistory = [];
+    patchOpen = false;
+    conflictOpen = false;
+    rebaseOpen = false;
+    victoryOpen = false;
+    celebratedMissionRun = false;
+    activeBackdrop = "sub-basement";
+    activeMood = "normal";
+    activeStage = [{ id: "maren", position: "left", pose: "calm" }];
+    screen = "sandbox";
+    void tick().then(() => {
+      terminalOverlayRef?.focusTerminal();
+    });
+  }
+
+  function handleNextStep() {
+    if (stepIndex + 1 < stepQueue.length) {
+      stepIndex += 1;
+      applyStageForStep(stepQueue[stepIndex]);
+      return;
+    }
+    if (screen === "vn-intro") {
+      enterTerminalPhase();
+    } else if (screen === "vn-outro") {
+      victoryOpen = true;
+    }
+  }
+
+  function handleSelectChoice(option: VnChoiceOption) {
+    stats = applyStatDelta(stats, option.effects);
+    appendLog("Intern (You)", option.label, undefined, true);
+    playSfx("step", audioEnabled);
+
+    const before = stepQueue.slice(0, stepIndex + 1);
+    const after = stepQueue.slice(stepIndex + 1);
+    stepQueue = [...before, ...option.reply, ...after];
+    stepIndex += 1;
+    applyStageForStep(stepQueue[stepIndex]);
+  }
 
   function checkVictoryAfterMutation() {
     if (activeSandbox || celebratedMissionRun) return;
@@ -126,35 +318,8 @@
         Math.max(1, commandHistory.length),
       ),
     };
-    victoryOpen = true;
     playSfx("victory", audioEnabled);
-  }
-
-  function loadMission(mission: MissionDefinition) {
-    activeSandbox = null;
-    activeMissionId = mission.id;
-    repo = mission.setup();
-    undoStack = [];
-    terminalEntries = [];
-    commandHistory = [];
-    patchOpen = false;
-    conflictOpen = false;
-    rebaseOpen = false;
-    victoryOpen = false;
-    celebratedMissionRun = false;
-  }
-
-  function loadSandbox(preset: SandboxPreset) {
-    activeSandbox = preset;
-    repo = preset.setup();
-    undoStack = [];
-    terminalEntries = [];
-    commandHistory = [];
-    patchOpen = false;
-    conflictOpen = false;
-    rebaseOpen = false;
-    victoryOpen = false;
-    celebratedMissionRun = false;
+    startOutroPhase();
   }
 
   function currentPrompt(): string {
@@ -236,7 +401,7 @@
     pushTerminalEntry(prompt, `[patch-stage ${patchPath}]`, res.lines);
     playSfx("step", audioEnabled);
     checkVictoryAfterMutation();
-    terminalRef?.focusInput();
+    terminalOverlayRef?.focusTerminal();
   }
 
   function handleConflictResolve(path: string, content: string) {
@@ -247,7 +412,7 @@
     pushTerminalEntry(prompt, `[resolve ${path}]`, res.lines);
     playSfx("step", audioEnabled);
     checkVictoryAfterMutation();
-    terminalRef?.focusInput();
+    terminalOverlayRef?.focusTerminal();
   }
 
   function handleOpenConflicts(specificPath?: string) {
@@ -271,7 +436,7 @@
       playSfx(res.exitCode === 0 ? "commit" : "error", audioEnabled);
     }
     checkVictoryAfterMutation();
-    terminalRef?.focusInput();
+    terminalOverlayRef?.focusTerminal();
   }
 
   function handleRebaseAbort() {
@@ -289,175 +454,176 @@
     commandHistory = commandHistory.slice(0, -1);
   }
 
-  function handleReset() {
+  function handleResetTerminal() {
     if (activeSandbox) {
       loadSandbox(activeSandbox);
-    } else {
-      loadMission(currentMission);
+      return;
     }
+    repo = currentMission.setup();
+    undoStack = [];
+    terminalEntries = [];
+    commandHistory = [];
+    patchOpen = false;
+    conflictOpen = false;
+    rebaseOpen = false;
+    victoryOpen = false;
+    celebratedMissionRun = false;
   }
 
   function handleGlobalKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (
+      (screen === "vn-terminal" || screen === "sandbox") &&
       event.key === "/" &&
       target?.tagName !== "INPUT" &&
       target?.tagName !== "TEXTAREA" &&
       target?.tagName !== "SELECT"
     ) {
       event.preventDefault();
-      terminalRef?.focusInput();
+      terminalOverlayRef?.focusTerminal();
     }
   }
 </script>
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<div
-  class="h-screen flex flex-col overflow-hidden"
-  style="background: var(--surface-desk); color: var(--text-primary);"
->
-  <header
-    class="h-12 px-3 flex items-center justify-between gap-2 border-b shrink-0"
-    style="background: var(--surface-panel); border-color: var(--border-hairline);"
-  >
-    <div class="flex items-center gap-2 min-w-0">
-      <span
-        class="font-mono text-[11px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded border shrink-0"
-        style="border-color: var(--accent-amber); color: var(--accent-amber);"
-      >
-        HEAVIG CORP
-      </span>
-      <h1 class="text-sm font-semibold tracking-tight truncate m-0">
-        Git: The Biggest Project in History
-      </h1>
-      <ChapterDrawer
-        {activeMissionId}
-        activeSandboxId={activeSandbox?.id ?? null}
-        {completed}
-        bind:unlockAll
-        onSelectMission={loadMission}
-        onSelectSandbox={loadSandbox}
+<div class="relative h-screen w-screen overflow-hidden" style="background: #070b11;">
+  {#if screen === "title"}
+    <StartScreen
+      {hasSave}
+      continueMission={currentMission}
+      {completedCount}
+      totalMissions={ALL_MISSIONS.length}
+      {totalStars}
+      onNewGame={handleNewGame}
+      onContinue={handleContinue}
+      onOpenChapters={() => (chaptersOpen = true)}
+      onOpenSandbox={() => loadSandbox(firstSandbox)}
+      onOpenManual={() => (manualOpen = true)}
+      onOpenSettings={() => (settingsOpen = true)}
+    />
+  {:else if screen === "ending"}
+    <EndingScreen
+      ending={campaignEnding}
+      {stats}
+      {totalStars}
+      maxStars={ALL_MISSIONS.length * 3}
+      onPlayAgain={handleNewGame}
+      onReturnTitle={() => (screen = "title")}
+    />
+  {:else}
+    <main class="relative h-screen w-screen overflow-hidden flex flex-col justify-end">
+      <SceneBackdrop
+        backdrop={activeBackdrop}
+        mood={activeMood}
+        dimmed={screen === "vn-terminal" || screen === "sandbox"}
       />
-      <FieldManualDialog />
-    </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      {#if !activeSandbox}
-        <span
-          class="hidden sm:inline-flex font-mono text-xs px-2 py-0.5 rounded border"
-          style="background: var(--surface-desk); border-color: var(--border-hairline); color: var(--text-secondary);"
+      {#each activeStage as character (`${character.id}-${character.position}`)}
+        <CharacterSilhouette
+          {character}
+          dimmed={screen === "vn-terminal" || screen === "sandbox"}
+        />
+      {/each}
+
+      {#if screen === "vn-intro" || screen === "vn-outro"}
+        <div
+          class="absolute top-3 right-4 z-20 flex items-center gap-2 font-mono text-[11px]"
         >
-          Cmds: {commandHistory.length} / Par {currentMission.par}
-        </span>
-      {:else}
-        <span
-          class="hidden sm:inline-flex font-mono text-xs px-2 py-0.5 rounded border"
-          style="border-color: var(--accent-cyan); color: var(--accent-cyan);"
-        >
-          SANDBOX: {activeSandbox.name}
-        </span>
-      {/if}
+          <span
+            class="px-2.5 py-1 rounded border backdrop-blur-sm"
+            style="background: rgba(10, 14, 22, 0.78); border-color: rgba(245, 185, 66, 0.45); color: #fde68a;"
+          >
+            ACT {currentMission.act} // CH {currentMission.chapterNumber}: {currentMission.title}
+          </span>
+        </div>
 
-      <Button
-        disabled={undoStack.length === 0}
-        class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer disabled:opacity-40"
-        style="border-color: var(--border-strong); color: var(--text-primary);"
-        onclick={handleUndo}
-      >
-        Undo
-      </Button>
-
-      <Button
-        class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-        style="border-color: var(--border-strong); color: var(--text-primary);"
-        onclick={handleReset}
-      >
-        Reset
-      </Button>
-
-      <Button
-        aria-label="Toggle sound effects"
-        class="tactile-btn font-mono text-xs px-2 py-1 rounded border cursor-pointer"
-        style="border-color: var(--border-hairline); color: {audioEnabled ? 'var(--accent-signal)' : 'var(--text-muted)'};"
-        onclick={() => (audioEnabled = !audioEnabled)}
-      >
-        {audioEnabled ? "SFX:ON" : "SFX:OFF"}
-      </Button>
-
-      <Field class="hidden md:inline-flex items-center gap-2 text-xs font-mono cursor-pointer select-none">
-        <FieldLabel style="color: var(--text-secondary);">Blueprint Light</FieldLabel>
-        <Switch
-          bind:checked={blueprintEnabled}
-          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent-cyan)] data-unchecked:bg-[var(--surface-elevated)]"
-          style="border-color: var(--border-hairline);"
-        >
-          <SwitchThumb
-            class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
-            style="background: var(--text-primary);"
+        {#if currentStep?.kind === "choice"}
+          <ChoiceOverlay step={currentStep} onSelect={handleSelectChoice} />
+          <div class="relative z-20 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-4">
+            <div
+              class="rounded-xl border px-5 py-4 backdrop-blur-md shadow-xl"
+              style="background: rgba(10, 15, 24, 0.9); border-color: rgba(245, 185, 66, 0.45); color: #f8fafc;"
+            >
+              <p class="m-0 text-sm sm:text-base font-medium leading-relaxed">
+                {currentStep.prompt}
+              </p>
+              <p class="m-0 mt-1.5 font-mono text-[11px]" style="color: #94a3b8;">
+                Click a choice above or press keys 1-{currentStep.options.length}
+              </p>
+            </div>
+          </div>
+        {:else if currentStep?.kind === "dialogue"}
+          <DialogueBox
+            step={currentStep}
+            chapterLabel="Ch {currentMission.chapterNumber}: {currentMission.title}"
+            phaseLabel={screen === "vn-outro" ? "Aftermath" : `Act ${currentMission.act}`}
+            {stats}
+            {autoAdvance}
+            {instantText}
+            canSkipToTerminal={screen === "vn-intro"}
+            onNext={handleNextStep}
+            onOpenHistory={() => (historyOpen = true)}
+            onToggleAuto={() => (autoAdvance = !autoAdvance)}
+            onSkipToTerminal={enterTerminalPhase}
+            onOpenManual={() => (manualOpen = true)}
+            onOpenChapters={() => (chaptersOpen = true)}
+            onOpenSettings={() => (settingsOpen = true)}
+            onReturnTitle={() => (screen = "title")}
           />
-        </Switch>
-      </Field>
-    </div>
-  </header>
-
-  <div
-    class="lg:hidden flex border-b text-xs font-mono shrink-0"
-    style="background: var(--surface-elevated); border-color: var(--border-hairline);"
-  >
-    <button
-      type="button"
-      class="flex-1 py-2 font-semibold cursor-pointer border-b-2"
-      style="border-color: {mobilePane === 'console' ? 'var(--accent-amber)' : 'transparent'}; color: {mobilePane === 'console' ? 'var(--text-primary)' : 'var(--text-muted)'};"
-      onclick={() => (mobilePane = "console")}
-    >
-      Graph + Terminal
-    </button>
-    <button
-      type="button"
-      class="flex-1 py-2 font-semibold cursor-pointer border-b-2"
-      style="border-color: {mobilePane === 'briefing' ? 'var(--accent-amber)' : 'transparent'}; color: {mobilePane === 'briefing' ? 'var(--text-primary)' : 'var(--text-muted)'};"
-      onclick={() => (mobilePane = "briefing")}
-    >
-      Briefing + Files
-    </button>
-  </div>
-
-  <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-2.5 overflow-hidden">
-    <div
-      class="lg:col-span-4 min-h-0 flex-col gap-2.5 overflow-hidden {mobilePane === 'briefing' ? 'flex' : 'hidden lg:flex'}"
-    >
-      <CommsBriefingPanel
-        mission={currentMission}
-        {validation}
-        sandbox={activeSandbox}
-        onRunSample={handleExecute}
-        onOpenVictory={() => (victoryOpen = true)}
-      />
-
-      <div class="h-56 lg:h-64 min-h-0 shrink-0">
-        <WorkspaceInspector {repo} onOpenConflict={handleOpenConflicts} />
-      </div>
-    </div>
-
-    <div
-      class="lg:col-span-8 min-h-0 flex-col gap-2.5 overflow-hidden {mobilePane === 'console' ? 'flex' : 'hidden lg:flex'}"
-    >
-      <div class="flex-[56] min-h-0">
-        <DagVisualizer {repo} onOpenConflicts={() => handleOpenConflicts()} />
-      </div>
-      <div class="flex-[44] min-h-0">
-        <TerminalConsole
-          bind:this={terminalRef}
+        {/if}
+      {:else if screen === "vn-terminal" || screen === "sandbox"}
+        <TerminalOverlay
+          bind:this={terminalOverlayRef}
+          mission={currentMission}
+          terminalStep={currentVnScript.terminal}
+          sandbox={activeSandbox}
           {repo}
+          {validation}
           entries={terminalEntries}
           {commandHistory}
+          canUndo={undoStack.length > 0}
           onExecute={handleExecute}
           onClear={() => (terminalEntries = [])}
+          onUndo={handleUndo}
+          onReset={handleResetTerminal}
+          onOpenConflicts={handleOpenConflicts}
+          onOpenManual={() => (manualOpen = true)}
+          onOpenChapters={() => (chaptersOpen = true)}
+          onOpenSettings={() => (settingsOpen = true)}
+          onReplayScene={() => startChapter(currentMission)}
+          onReturnTitle={() => (screen = "title")}
         />
-      </div>
-    </div>
-  </main>
+      {/if}
+    </main>
+  {/if}
+
+  {#if crtEnabled}
+    <div class="crt-overlay" aria-hidden="true"></div>
+  {/if}
+
+  <ChapterDrawer
+    bind:open={chaptersOpen}
+    hideTrigger={true}
+    {activeMissionId}
+    activeSandboxId={activeSandbox?.id ?? null}
+    {completed}
+    bind:unlockAll
+    onSelectMission={startChapter}
+    onSelectSandbox={loadSandbox}
+  />
+
+  <FieldManualDialog bind:open={manualOpen} hideTrigger={true} />
+
+  <DialogueHistoryDialog bind:open={historyOpen} entries={dialogueLog} />
+
+  <SettingsDialog
+    bind:open={settingsOpen}
+    bind:audioEnabled
+    bind:crtEnabled
+    bind:instantText
+    bind:blueprintEnabled
+  />
 
   <PatchStagerDialog
     bind:open={patchOpen}
@@ -489,11 +655,14 @@
     mission={currentMission}
     commandCount={Math.max(1, commandHistory.length)}
     hasNext={nextMission !== null}
-    completedCount={Object.keys(completed).length}
+    {completedCount}
     totalMissions={ALL_MISSIONS.length}
-    onReplay={handleReset}
+    onReplay={() => startChapter(currentMission)}
     onNext={() => {
-      if (nextMission) loadMission(nextMission);
+      if (nextMission) startChapter(nextMission);
+    }}
+    onFinishCampaign={() => {
+      screen = "ending";
     }}
   />
 </div>
