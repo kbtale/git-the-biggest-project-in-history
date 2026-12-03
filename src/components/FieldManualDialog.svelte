@@ -24,6 +24,13 @@
     { value: "advanced", label: "Advanced" },
   ];
 
+  interface Props {
+    open?: boolean;
+    hideTrigger?: boolean;
+  }
+
+  let { open = $bindable(false), hideTrigger = false }: Props = $props();
+
   let query = $state("");
   let category = $state<CategoryFilter>("all");
 
@@ -45,16 +52,18 @@
   const totalFlags = GIT_COMMAND_CATALOG.reduce((sum, cmd) => sum + cmd.flags.length, 0);
 </script>
 
-<Dialog>
-  <DialogTrigger
-    class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-    style="border-color: var(--border-strong); color: var(--accent-cyan);"
-  >
-    Field Manual
-  </DialogTrigger>
-  <DialogBackdrop class="fixed inset-0 bg-black/70" />
+<Dialog bind:open>
+  {#if !hideTrigger}
+    <DialogTrigger
+      class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
+      style="border-color: var(--border-strong); color: var(--accent-cyan);"
+    >
+      Field Manual
+    </DialogTrigger>
+  {/if}
+  <DialogBackdrop class="fixed inset-0 bg-black/75 z-50" />
   <DialogContent
-    class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(95vw,920px)] h-[min(88vh,760px)] flex flex-col rounded-lg border shadow-2xl overflow-hidden"
+    class="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(95vw,920px)] h-[min(88vh,760px)] flex flex-col rounded-lg border shadow-2xl overflow-hidden"
     style="background: var(--surface-panel); border-color: var(--border-strong); color: var(--text-primary);"
   >
     <div

@@ -50,9 +50,9 @@
     if (!nextOpen) onClose();
   }}
 >
-  <DialogBackdrop class="fixed inset-0 bg-black/70" />
+  <DialogBackdrop class="fixed inset-0 bg-black/75 z-50" />
   <DialogContent
-    class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,720px)] max-h-[85vh] flex flex-col rounded-lg border shadow-2xl overflow-hidden"
+    class="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,720px)] max-h-[85vh] flex flex-col rounded-lg border shadow-2xl overflow-hidden"
     style="background: var(--surface-panel); border-color: var(--border-strong); color: var(--text-primary);"
   >
     <div

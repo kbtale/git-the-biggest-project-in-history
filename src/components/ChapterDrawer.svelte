@@ -18,6 +18,8 @@
   }
 
   interface Props {
+    open?: boolean;
+    hideTrigger?: boolean;
     activeMissionId: string;
     activeSandboxId: string | null;
     completed: Record<string, ChapterRecord>;
@@ -27,6 +29,8 @@
   }
 
   let {
+    open = $bindable(false),
+    hideTrigger = false,
     activeMissionId,
     activeSandboxId,
     completed,
@@ -34,8 +38,6 @@
     onSelectMission,
     onSelectSandbox,
   }: Props = $props();
-
-  let open = $state(false);
 
   const acts = [1, 2, 3, 4] as const;
 
@@ -66,15 +68,17 @@
 </script>
 
 <Drawer bind:open side="left">
-  <DrawerTrigger
-    class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-    style="border-color: var(--border-strong); color: var(--accent-amber);"
-  >
-    Chapters ({Object.keys(completed).length}/{ALL_MISSIONS.length})
-  </DrawerTrigger>
-  <DrawerBackdrop class="fixed inset-0 bg-black/70" />
+  {#if !hideTrigger}
+    <DrawerTrigger
+      class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
+      style="border-color: var(--border-strong); color: var(--accent-amber);"
+    >
+      Chapters ({Object.keys(completed).length}/{ALL_MISSIONS.length})
+    </DrawerTrigger>
+  {/if}
+  <DrawerBackdrop class="fixed inset-0 bg-black/75 z-50" />
   <DrawerContent
-    class="fixed inset-y-0 left-0 w-[min(92vw,420px)] flex flex-col border-r shadow-2xl overflow-hidden"
+    class="fixed inset-y-0 left-0 z-50 w-[min(92vw,420px)] flex flex-col border-r shadow-2xl overflow-hidden"
     style="background: var(--surface-panel); border-color: var(--border-strong); color: var(--text-primary);"
   >
     <div
