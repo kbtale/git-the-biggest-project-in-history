@@ -174,16 +174,17 @@
         {/each}
 
         {#each layout.nodes as node (node.hash)}
-          <g transform="translate({node.x}, {node.y})" class="dag-node-enter" data-commit-node={node.hash}>
-            <a
-              href={`#commit-${node.hash}`}
-              class="cursor-pointer outline-none"
-              aria-label="Commit {node.hash}: {node.subject}"
-              onclick={(e) => {
-                e.preventDefault();
-                selectedHash = selectedHash === node.hash ? null : node.hash;
-              }}
-            >
+          <g transform="translate({node.x}, {node.y})" data-commit-node={node.hash}>
+            <g class="dag-node-enter">
+              <a
+                href={`#commit-${node.hash}`}
+                class="cursor-pointer outline-none"
+                aria-label="Commit {node.hash}: {node.subject}"
+                onclick={(e) => {
+                  e.preventDefault();
+                  selectedHash = selectedHash === node.hash ? null : node.hash;
+                }}
+              >
             {#if node.bisectRole === "suspect" || node.bisectRole === "current"}
               <circle
                 r={layout.compact ? 14 : 19}
@@ -261,7 +262,8 @@
                 </text>
               </g>
             {/each}
-            </a>
+              </a>
+            </g>
           </g>
         {/each}
       </g>

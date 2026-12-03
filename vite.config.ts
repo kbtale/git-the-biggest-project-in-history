@@ -16,6 +16,19 @@ export default defineConfig({
   resolve: {
     conditions: ["browser"],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "ui-sdk", test: /node_modules\/@ui-sdk/ },
+            { name: "git-engine", test: /src\/engine/ },
+            { name: "campaign", test: /src\/campaign/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     headers: securityHeaders,
   },

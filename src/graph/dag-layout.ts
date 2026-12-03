@@ -63,10 +63,10 @@ export function computeDagLayout(state: RepoState, includeOrphans: boolean): Dag
 
   const visibleCommits = allCommits.filter((c) => includeOrphans || reachable.has(c.hash));
   const compact = visibleCommits.length > 14;
-  const colGap = compact ? 54 : 112;
-  const laneGap = compact ? 56 : 74;
-  const padX = 64;
-  const padY = 64;
+  const colGap = compact ? 58 : 136;
+  const laneGap = compact ? 64 : 86;
+  const padX = 96;
+  const padY = 86;
 
   const branchOrder = Object.keys(state.branches).sort((a, b) => {
     if (a === "main") return -1;
@@ -153,10 +153,35 @@ export function computeDagLayout(state: RepoState, includeOrphans: boolean): Dag
     if (tag) addBadge(tag.target, { label: `tag:${tagName}`, kind: "tag" });
   }
 
+  const depthMemo = new Map<string, number>();
+  const getDepth = (hash: string, visiting = new Set<string>()): number => {
+    const cached = depthMemo.get(hash);
+    if (cached !== undefined) return cached;
+    if (visiting.has(hash)) return 0;
+    visiting.add(hash);
+    const node = state.commits[hash];
+    if (!node || node.parents.length === 0) {
+      depthMemo.set(hash, 0);
+      return 0;
+    }
+    let maxParentDepth = 0;
+    for (const p of node.parents) {
+      maxParentDepth = Math.max(maxParentDepth, getDepth(p, visiting) + 1);
+    }
+    depthMemo.set(hash, maxParentDepth);
+    return maxParentDepth;
+  };
+
+  const occupiedCells = new Set<string>();
   const nodeByHash = new Map<string, DagLayoutNode>();
-  const nodes: DagLayoutNode[] = visibleCommits.map((commit, index) => {
+  const nodes: DagLayoutNode[] = visibleCommits.map((commit) => {
     const lane = commitLane.get(commit.hash) ?? 0;
-    const x = padX + index * colGap;
+    let col = getDepth(commit.hash);
+    while (occupiedCells.has(`${col}:${lane}`)) {
+      col += 1;
+    }
+    occupiedCells.add(`${col}:${lane}`);
+    const x = padX + col * colGap;
     const y = padY + lane * laneGap;
     const orphaned = !reachable.has(commit.hash);
 

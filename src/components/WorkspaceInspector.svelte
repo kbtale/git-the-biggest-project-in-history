@@ -36,28 +36,28 @@
     >
       <TabsTab
         value="files"
-        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold"
+        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold data-selected:bg-[var(--surface-panel)] data-selected:text-[var(--text-primary)]"
         style="color: var(--text-secondary);"
       >
         Files ({allFiles.length})
       </TabsTab>
       <TabsTab
         value="stash"
-        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold"
+        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold data-selected:bg-[var(--surface-panel)] data-selected:text-[var(--text-primary)]"
         style="color: var(--text-secondary);"
       >
         Stash ({repo.stash.length})
       </TabsTab>
       <TabsTab
         value="reflog"
-        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold"
+        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold data-selected:bg-[var(--surface-panel)] data-selected:text-[var(--text-primary)]"
         style="color: var(--text-secondary);"
       >
         Reflog ({repo.reflog.length})
       </TabsTab>
       <TabsTab
         value="worktrees"
-        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold"
+        class="px-2.5 py-1 rounded cursor-pointer transition-colors data-selected:font-semibold data-selected:bg-[var(--surface-panel)] data-selected:text-[var(--text-primary)]"
         style="color: var(--text-secondary);"
       >
         Worktrees ({worktreeList.length})
