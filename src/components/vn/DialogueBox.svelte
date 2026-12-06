@@ -8,13 +8,9 @@
     stats: PlayerStats;
     autoAdvance: boolean;
     instantText: boolean;
-    canSkipToTerminal: boolean;
     onNext: () => void;
     onOpenHistory: () => void;
     onToggleAuto: () => void;
-    onSkipToTerminal: () => void;
-    onOpenManual: () => void;
-    onOpenChapters: () => void;
     onOpenSettings: () => void;
     onReturnTitle: () => void;
   }
@@ -26,13 +22,9 @@
     stats,
     autoAdvance,
     instantText,
-    canSkipToTerminal,
     onNext,
     onOpenHistory,
     onToggleAuto,
-    onSkipToTerminal,
-    onOpenManual,
-    onOpenChapters,
     onOpenSettings,
     onReturnTitle,
   }: Props = $props();
@@ -176,16 +168,6 @@
         >
           History
         </button>
-        {#if canSkipToTerminal}
-          <button
-            type="button"
-            class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-            style="color: var(--accent);"
-            onclick={onSkipToTerminal}
-          >
-            Skip to Terminal
-          </button>
-        {/if}
         <button
           type="button"
           class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
@@ -193,22 +175,6 @@
           onclick={onToggleAuto}
         >
           Auto: {autoAdvance ? "ON" : "OFF"}
-        </button>
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: var(--teal);"
-          onclick={onOpenManual}
-        >
-          Manual
-        </button>
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: var(--ink-soft);"
-          onclick={onOpenChapters}
-        >
-          Chapters
         </button>
         <button
           type="button"

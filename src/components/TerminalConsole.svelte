@@ -163,7 +163,7 @@
   {#if entries.length > 0 || !compact}
     <div
       bind:this={scrollEl}
-      class="{compact ? 'max-h-48' : 'flex-1 min-h-0'} overflow-y-auto p-3.5 space-y-2.5 text-xs leading-relaxed"
+      class="{compact ? 'max-h-48' : 'flex-1 min-h-0'} overflow-y-auto overflow-x-hidden p-3.5 space-y-2.5 text-xs leading-relaxed"
       role="log"
       aria-live="polite"
     >
@@ -200,16 +200,16 @@
 
   {#if dissected.length > 0}
     <section
-      class="px-3 py-1.5 border-t flex items-center gap-1.5 overflow-x-auto text-[11px] shrink-0"
+      class="px-3 py-1.5 border-t flex flex-wrap items-center gap-1.5 text-[11px] shrink-0"
       style="background: var(--surface-panel); border-color: var(--border-hairline);"
       aria-label="Live command and flag dissector"
     >
-      <span class="uppercase tracking-wider text-[10px] shrink-0" style="color: var(--text-muted);">
+      <span class="uppercase tracking-wider text-[10px]" style="color: var(--text-muted);">
         Dissector:
       </span>
       {#each dissected as tok, idx (`${tok.raw}-${idx}`)}
         <span
-          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border shrink-0"
+          class="inline-flex flex-wrap items-baseline gap-1 px-1.5 py-0.5 rounded border max-w-full"
           style="background: var(--surface-desk); border-color: {tok.kind === 'flag' ? 'var(--accent-cyan)' : tok.kind === 'unknown' ? 'var(--accent-danger)' : 'var(--border-hairline)'};"
           title={tok.summary}
         >
@@ -219,7 +219,7 @@
           >
             {tok.raw}
           </span>
-          <span style="color: var(--text-muted);">{tok.summary}</span>
+          <span class="break-words" style="color: var(--text-muted);">{tok.summary}</span>
         </span>
       {/each}
     </section>
@@ -266,7 +266,7 @@
       oninput={() => {
         showSuggestions = false;
       }}
-      class="flex-1 bg-transparent border-0 outline-none {compact ? 'text-sm' : 'text-xs'} font-mono"
+      class="flex-1 min-w-0 bg-transparent border-0 outline-none {compact ? 'text-sm' : 'text-xs'} font-mono"
       style="color: var(--text-primary);"
     />
     <button

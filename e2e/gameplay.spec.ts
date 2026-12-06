@@ -23,6 +23,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
 
     await page.getByRole("button", { name: /^New Game$/i }).click();
     await expect(page.getByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip to Terminal" })).toHaveCount(0);
 
     await page.getByRole("button", { name: /Continue dialogue/i }).click();
     await page.waitForTimeout(950);
@@ -53,6 +54,12 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.screenshot({ path: "test-results/vn-04-crt-terminal.png" });
 
     await terminalInput.fill("git add -p alignment.ts");
+    const dissectorOverflow = await page.evaluate(() => {
+      const el = document.querySelector('[aria-label="Live command and flag dissector"]');
+      return el ? el.scrollWidth > el.clientWidth : false;
+    });
+    expect(dissectorOverflow).toBe(false);
+    await page.screenshot({ path: "test-results/vn-04-crt-terminal.png" });
     await terminalInput.press("Enter");
     await expect(page.getByText(/Interactive Patch Staging/)).toBeVisible();
     await page.getByRole("button", { name: "Stage Selected Hunks" }).click();
@@ -64,17 +71,26 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await expect(page.getByText(/Aftermath/)).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05-aftermath.png" });
 
-    for (let i = 0; i < 5; i++) {
-      if (await page.getByText(/Incident Resolved/i).isVisible()) break;
+    for (let i = 0; i < 6; i++) {
+      if (await page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/).isVisible()) break;
       await page.getByRole("button", { name: /Continue dialogue/i }).click();
     }
-    await expect(page.getByText(/Incident Resolved/i)).toBeVisible();
-    await page.getByRole("button", { name: "Next Chapter ->" }).click();
     await expect(page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeVisible();
+    await expect(page.getByText(/Incident Resolved/i)).toHaveCount(0);
 
+    await page.getByRole("button", { name: "Title", exact: true }).click();
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
     await page.getByRole("button", { name: /04\. Conflicting Visions of Humanity/ }).click();
-    await page.getByRole("button", { name: "Skip to Terminal" }).click();
+
+    for (let i = 0; i < 14; i++) {
+      if (await terminalInput.isVisible()) break;
+      const choiceBtn4 = page.locator("button.paper-choice-slip").first();
+      if (await choiceBtn4.isVisible()) {
+        await choiceBtn4.click();
+      } else {
+        await page.getByRole("button", { name: /Continue dialogue/i }).click();
+      }
+    }
 
     await terminalInput.fill("git merge feat/sovereign-tier");
     await terminalInput.press("Enter");
@@ -82,17 +98,17 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.getByRole("button", { name: "Keep Both" }).click();
     await page.getByRole("button", { name: "Save Resolved File" }).click();
 
+    await page.getByRole("button", { name: "Manual", exact: true }).click();
+    await page.getByPlaceholder(/Search e\.g\./).fill("filter-repo");
+    await expect(page.getByText("git filter-repo", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+
     await terminalInput.fill("git add pricing.ts");
     await terminalInput.press("Enter");
     await terminalInput.fill('git commit -m "merge: sovereign tier + audit"');
     await terminalInput.press("Enter");
 
     await expect(page.getByText(/Aftermath/)).toBeVisible();
-
-    await page.getByRole("button", { name: "Manual", exact: true }).click();
-    await page.getByPlaceholder(/Search e\.g\./).fill("filter-repo");
-    await expect(page.getByText("git filter-repo", { exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
 
     expect(errors).toEqual([]);
   });
@@ -110,8 +126,22 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.screenshot({ path: "test-results/vn-06-pane-960-title.png" });
 
     await page.getByRole("button", { name: /^New Game$/i }).click();
-    await page.getByRole("button", { name: "Skip to Terminal" }).click();
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator("#git-terminal-input").isVisible()) break;
+      const choiceBtn960 = page.locator("button.paper-choice-slip").first();
+      if (await choiceBtn960.isVisible()) {
+        await choiceBtn960.click();
+      } else {
+        await page.getByRole("button", { name: /Continue dialogue/i }).click();
+      }
+    }
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
+    await page.locator("#git-terminal-input").fill("git add -p alignment.ts");
+    const dissectorOverflow960 = await page.evaluate(() => {
+      const el = document.querySelector('[aria-label="Live command and flag dissector"]');
+      return el ? el.scrollWidth > el.clientWidth : false;
+    });
+    expect(dissectorOverflow960).toBe(false);
     await page.screenshot({ path: "test-results/vn-07-pane-960-terminal.png" });
 
     const overflow960 = await page.evaluate(

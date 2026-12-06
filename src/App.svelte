@@ -20,7 +20,6 @@
   import PatchStagerDialog from "./components/PatchStagerDialog.svelte";
   import RebaseEditorDialog from "./components/RebaseEditorDialog.svelte";
   import type { TerminalEntry } from "./components/TerminalConsole.svelte";
-  import VictoryDialog from "./components/VictoryDialog.svelte";
   import ChoiceOverlay from "./components/vn/ChoiceOverlay.svelte";
   import DialogueBox from "./components/vn/DialogueBox.svelte";
   import DialogueHistoryDialog, {
@@ -126,7 +125,6 @@
   let rebaseItems = $state<RebaseTodoItem[]>([]);
   let rebaseAutosquash = $state(false);
 
-  let victoryOpen = $state(false);
   let celebratedMissionRun = $state(false);
   let terminalOverlayRef: TerminalOverlay | undefined = $state();
 
@@ -270,7 +268,6 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
-    victoryOpen = false;
     celebratedMissionRun = false;
     autoAdvance = false;
 
@@ -324,7 +321,6 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
-    victoryOpen = false;
     celebratedMissionRun = false;
     activeBackdrop = "sub-basement";
     activeMood = "normal";
@@ -345,7 +341,11 @@
     if (screen === "vn-intro") {
       enterTerminalPhase();
     } else if (screen === "vn-outro") {
-      victoryOpen = true;
+      if (nextMission) {
+        startChapter(nextMission);
+      } else {
+        screen = "ending";
+      }
     }
   }
 
@@ -521,7 +521,6 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
-    victoryOpen = false;
     celebratedMissionRun = false;
   }
 
@@ -600,13 +599,9 @@
             {stats}
             {autoAdvance}
             {instantText}
-            canSkipToTerminal={screen === "vn-intro"}
             onNext={handleNextStep}
             onOpenHistory={() => (historyOpen = true)}
             onToggleAuto={() => (autoAdvance = !autoAdvance)}
-            onSkipToTerminal={enterTerminalPhase}
-            onOpenManual={() => (manualOpen = true)}
-            onOpenChapters={() => (chaptersOpen = true)}
             onOpenSettings={() => (settingsOpen = true)}
             onReturnTitle={() => (screen = "title")}
           />
@@ -682,21 +677,5 @@
     autosquash={rebaseAutosquash}
     onApply={handleRebaseApply}
     onAbort={handleRebaseAbort}
-  />
-
-  <VictoryDialog
-    bind:open={victoryOpen}
-    mission={currentMission}
-    commandCount={Math.max(1, commandHistory.length)}
-    hasNext={nextMission !== null}
-    {completedCount}
-    totalMissions={ALL_MISSIONS.length}
-    onReplay={() => startChapter(currentMission)}
-    onNext={() => {
-      if (nextMission) startChapter(nextMission);
-    }}
-    onFinishCampaign={() => {
-      screen = "ending";
-    }}
   />
 </div>
