@@ -34,10 +34,7 @@
     onReset: () => void;
     onOpenConflicts: (path?: string) => void;
     onOpenManual: () => void;
-    onOpenChapters: () => void;
-    onOpenSettings: () => void;
-    onReplayScene: () => void;
-    onReturnTitle: () => void;
+    onOpenMenu: () => void;
   }
 
   let {
@@ -53,7 +50,7 @@
     onReset,
     onOpenConflicts,
     onOpenManual,
-    onReturnTitle,
+    onOpenMenu,
   }: Props = $props();
 
   let graphOpen = $state(false);
@@ -89,8 +86,8 @@
           <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenManual}>
             Manual
           </Button>
-          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReturnTitle}>
-            Title
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenMenu}>
+            Menu
           </Button>
         </div>
       </header>
@@ -141,8 +138,8 @@
           <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenManual}>
             Manual
           </Button>
-          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReturnTitle}>
-            Title
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenMenu}>
+            Menu
           </Button>
         </div>
       </header>

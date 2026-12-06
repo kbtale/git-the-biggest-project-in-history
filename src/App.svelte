@@ -26,6 +26,7 @@
     type DialogueLogEntry,
   } from "./components/vn/DialogueHistoryDialog.svelte";
   import EndingScreen from "./components/vn/EndingScreen.svelte";
+  import GameMenuDialog from "./components/vn/GameMenuDialog.svelte";
   import PapercraftStage from "./components/vn/PapercraftStage.svelte";
   import SettingsDialog from "./components/vn/SettingsDialog.svelte";
   import StartScreen from "./components/vn/StartScreen.svelte";
@@ -39,7 +40,7 @@
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState } from "./engine/types";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
-  import { playPaperFlap, unlockPaperAudio } from "./papercraft/paper-audio";
+  import { playPaperClick, unlockPaperAudio } from "./papercraft/paper-audio";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
   import {
     ALL_VN_SCRIPTS,
@@ -83,7 +84,6 @@
   );
   let audioEnabled = $state(safeReadStorage(AUDIO_STORAGE_KEY, isBoolean, true));
   let instantText = $state(safeReadStorage(INSTANT_TEXT_STORAGE_KEY, isBoolean, false));
-  let autoAdvance = $state(false);
 
   let unlockAll = $state(savedProgress.unlockAll);
   let completed = $state<Record<string, ChapterRecord>>(savedProgress.completed);
@@ -108,6 +108,7 @@
     { id: "gate", position: "right", pose: "ominous" },
   ]);
 
+  let menuOpen = $state(false);
   let chaptersOpen = $state(false);
   let manualOpen = $state(false);
   let settingsOpen = $state(false);
@@ -146,6 +147,15 @@
   );
   const hasSave = $derived(completedCount > 0 || activeMissionId !== firstMission.id);
   const campaignEnding = $derived(computeCampaignEnding(stats));
+  const anySubDialogOpen = $derived(
+    chaptersOpen ||
+      manualOpen ||
+      settingsOpen ||
+      historyOpen ||
+      patchOpen ||
+      conflictOpen ||
+      rebaseOpen,
+  );
 
   const stageBackdrop = $derived<BackdropId>(
     screen === "title"
@@ -250,9 +260,9 @@
     if (step.kind === "dialogue") {
       appendLog(step.speaker, step.text, step.role);
       if (step.sfx === "alert") {
-        playPaperFlap(audioEnabled, { size: 0.65, up: true, key: `alert-${logCounter}` });
+        playPaperClick(audioEnabled, { pitch: 0.82, gain: 0.075 });
       } else {
-        playPaperFlap(audioEnabled, { size: 0.28, up: true, key: `line-${logCounter}` });
+        playPaperClick(audioEnabled, { pitch: 1.0, gain: 0.055 });
       }
     }
   }
@@ -268,8 +278,8 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
+    menuOpen = false;
     celebratedMissionRun = false;
-    autoAdvance = false;
 
     dialogueLog = [];
     activeBackdrop = script.initialBackdrop;
@@ -295,9 +305,8 @@
     if (term.backdrop) activeBackdrop = term.backdrop;
     if (term.mood) activeMood = term.mood;
     if (term.stage) activeStage = term.stage;
-    autoAdvance = false;
     screen = "vn-terminal";
-    playPaperFlap(audioEnabled, { size: 0.5, up: true, key: `term-${currentMission.id}` });
+    playPaperClick(audioEnabled, { pitch: 1.08, gain: 0.065 });
     void tick().then(() => {
       terminalOverlayRef?.focusTerminal();
     });
@@ -305,7 +314,6 @@
 
   function startOutroPhase() {
     const script = currentVnScript;
-    autoAdvance = false;
     stepQueue = [...script.outro];
     stepIndex = 0;
     screen = "vn-outro";
@@ -321,12 +329,13 @@
     patchOpen = false;
     conflictOpen = false;
     rebaseOpen = false;
+    menuOpen = false;
     celebratedMissionRun = false;
     activeBackdrop = "sub-basement";
     activeMood = "normal";
     activeStage = [{ id: "maren", position: "left", pose: "calm" }];
     screen = "sandbox";
-    playPaperFlap(audioEnabled, { size: 0.55, up: true, key: `sandbox-${preset.id}` });
+    playPaperClick(audioEnabled, { pitch: 1.06, gain: 0.06 });
     void tick().then(() => {
       terminalOverlayRef?.focusTerminal();
     });
@@ -352,7 +361,7 @@
   function handleSelectChoice(option: VnChoiceOption) {
     stats = applyStatDelta(stats, option.effects);
     appendLog("Intern (You)", option.label, undefined, true);
-    playPaperFlap(audioEnabled, { size: 0.4, up: true, key: `choice-${option.id}` });
+    playPaperClick(audioEnabled, { pitch: 1.14, gain: 0.065 });
 
     const before = stepQueue.slice(0, stepIndex + 1);
     const after = stepQueue.slice(stepIndex + 1);
@@ -442,7 +451,7 @@
         audioEnabled,
       );
     } else {
-      playPaperFlap(audioEnabled, { size: 0.32, up: true, key: `cmd-${entryCounter}` });
+      playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.06 });
     }
 
     checkVictoryAfterMutation();
@@ -454,7 +463,7 @@
     undoStack = [...undoStack, repo];
     repo = res.nextState;
     pushTerminalEntry(prompt, `[patch-stage ${patchPath}]`, res.lines);
-    playPaperFlap(audioEnabled, { size: 0.35, up: true, key: `patch-${entryCounter}` });
+    playPaperClick(audioEnabled, { pitch: 1.12, gain: 0.065 });
     checkVictoryAfterMutation();
     terminalOverlayRef?.focusTerminal();
   }
@@ -465,7 +474,7 @@
     undoStack = [...undoStack, repo];
     repo = res.nextState;
     pushTerminalEntry(prompt, `[resolve ${path}]`, res.lines);
-    playPaperFlap(audioEnabled, { size: 0.35, up: true, key: `resolve-${entryCounter}` });
+    playPaperClick(audioEnabled, { pitch: 1.12, gain: 0.065 });
     checkVictoryAfterMutation();
     terminalOverlayRef?.focusTerminal();
   }
@@ -488,7 +497,7 @@
       conflictOpen = true;
       playSfx("conflict", audioEnabled);
     } else {
-      playPaperFlap(audioEnabled, { size: 0.45, up: true, key: `rebase-${entryCounter}` });
+      playPaperClick(audioEnabled, { pitch: 1.1, gain: 0.065 });
     }
     checkVictoryAfterMutation();
     terminalOverlayRef?.focusTerminal();
@@ -524,11 +533,30 @@
     celebratedMissionRun = false;
   }
 
+  function handleGlobalKeydownCapture(event: KeyboardEvent) {
+    if (event.key !== "Escape") return;
+    if (screen === "title" || screen === "ending") return;
+    if (
+      menuOpen ||
+      anySubDialogOpen ||
+      document.querySelector('[role="dialog"]') ||
+      document.querySelector('[aria-label="Autocomplete suggestions"]')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    menuOpen = true;
+    playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+  }
+
   function handleGlobalKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (
       (screen === "vn-terminal" || screen === "sandbox") &&
       event.key === "/" &&
+      !menuOpen &&
+      !anySubDialogOpen &&
       target?.tagName !== "INPUT" &&
       target?.tagName !== "TEXTAREA" &&
       target?.tagName !== "SELECT"
@@ -539,7 +567,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleGlobalKeydown} />
+<svelte:window onkeydowncapture={handleGlobalKeydownCapture} onkeydown={handleGlobalKeydown} />
 
 <div class="relative h-screen w-screen overflow-hidden" style="background: var(--surround);">
   <PapercraftStage
@@ -577,6 +605,17 @@
           <span class="paper-tag px-3 py-1 font-semibold">
             Act {currentMission.act}, Ch. {currentMission.chapterNumber}: {currentMission.title}
           </span>
+          <button
+            type="button"
+            class="paper-btn px-2.5 py-1 text-[11px]"
+            aria-label="Open Menu (Esc)"
+            onclick={() => {
+              menuOpen = true;
+              playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+            }}
+          >
+            Menu
+          </button>
         </div>
 
         {#if currentStep?.kind === "choice"}
@@ -597,13 +636,8 @@
             chapterLabel="Ch {currentMission.chapterNumber}: {currentMission.title}"
             phaseLabel={screen === "vn-outro" ? "Aftermath" : `Act ${currentMission.act}`}
             {stats}
-            {autoAdvance}
             {instantText}
             onNext={handleNextStep}
-            onOpenHistory={() => (historyOpen = true)}
-            onToggleAuto={() => (autoAdvance = !autoAdvance)}
-            onOpenSettings={() => (settingsOpen = true)}
-            onReturnTitle={() => (screen = "title")}
           />
         {/if}
       {:else if screen === "vn-terminal" || screen === "sandbox"}
@@ -623,14 +657,24 @@
           onReset={handleResetTerminal}
           onOpenConflicts={handleOpenConflicts}
           onOpenManual={() => (manualOpen = true)}
-          onOpenChapters={() => (chaptersOpen = true)}
-          onOpenSettings={() => (settingsOpen = true)}
-          onReplayScene={() => startChapter(currentMission)}
-          onReturnTitle={() => (screen = "title")}
+          onOpenMenu={() => {
+            menuOpen = true;
+            playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+          }}
         />
       {/if}
     </main>
   {/if}
+
+  <GameMenuDialog
+    bind:open={menuOpen}
+    canOpenHistory={dialogueLog.length > 0 && screen !== "sandbox"}
+    onOpenHistory={() => (historyOpen = true)}
+    onOpenChapters={() => (chaptersOpen = true)}
+    onOpenManual={() => (manualOpen = true)}
+    onOpenSettings={() => (settingsOpen = true)}
+    onReturnTitle={() => (screen = "title")}
+  />
 
   <ChapterDrawer
     bind:open={chaptersOpen}
