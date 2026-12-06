@@ -18,13 +18,14 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await expect(
       page.getByRole("heading", { name: "GIT: THE BIGGEST PROJECT IN HISTORY" }),
     ).toBeVisible();
+    await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/vn-01-title-screen.png" });
 
     await page.getByRole("button", { name: /^New Game$/i }).click();
     await expect(page.getByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeVisible();
 
     await page.getByRole("button", { name: /Continue dialogue/i }).click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/vn-02-dialogue-stage.png" });
 
     const choiceBtn = page.getByRole("button", {
@@ -48,7 +49,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     const terminalInput = page.locator("#git-terminal-input");
     await expect(terminalInput).toBeVisible();
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/vn-04-crt-terminal.png" });
 
     await terminalInput.fill("git add -p alignment.ts");

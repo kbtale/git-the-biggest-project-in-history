@@ -45,17 +45,17 @@
   const speakerAccent = $derived.by(() => {
     switch (step.speakerId) {
       case "maren":
-        return "#34d399";
+        return "var(--moss)";
       case "trevor":
-        return "#38bdf8";
+        return "var(--teal)";
       case "gavin":
-        return "#a78bfa";
+        return "var(--plum)";
       case "gate":
-        return "#f5b942";
+        return "var(--amber)";
       case "senator":
-        return "#fb7185";
+        return "var(--accent)";
       default:
-        return "#e2e8f0";
+        return "var(--ink)";
     }
   });
 
@@ -106,84 +106,72 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="relative z-30 w-full max-w-5xl mx-auto px-3 sm:px-6 pb-3 sm:pb-5">
+<div class="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-3 sm:pb-5 vn-panel-enter">
   <div class="flex flex-wrap items-end justify-between gap-2 mb-1.5 px-1">
     <div class="flex items-center gap-2">
       <span
-        class="font-mono text-xs sm:text-sm font-bold tracking-wide px-3.5 py-1 rounded-t-md border border-b-0"
-        style="background: rgba(11, 16, 26, 0.95); border-color: {speakerAccent}; color: {speakerAccent};"
+        class="paper-tag text-xs sm:text-sm font-bold tracking-wide px-3.5 py-1"
+        style="color: {speakerAccent};"
       >
         {step.speaker}
       </span>
       {#if step.role}
         <span
-          class="hidden sm:inline font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 rounded border"
-          style="background: rgba(11, 16, 26, 0.85); border-color: rgba(148, 163, 184, 0.25); color: #cbd5e1;"
+          class="hidden sm:inline paper-tag text-[11px] uppercase tracking-wider px-2.5 py-0.5"
+          style="color: var(--ink-soft);"
         >
           {step.role}
         </span>
       {/if}
     </div>
 
-    <div class="hidden md:flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider">
-      <span
-        class="px-2 py-0.5 rounded border"
-        style="background: rgba(11, 16, 26, 0.85); border-color: rgba(52, 211, 153, 0.35); color: #34d399;"
-      >
-        Sanity {stats.sanity}
+    <div class="hidden md:flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+      <span class="paper-tag px-2.5 py-0.5" style="color: var(--moss);">
+        Sanity <em class="font-normal">{stats.sanity}</em>
       </span>
-      <span
-        class="px-2 py-0.5 rounded border"
-        style="background: rgba(11, 16, 26, 0.85); border-color: rgba(167, 139, 250, 0.35); color: #c4b5fd;"
-      >
-        Cynicism {stats.cynicism}
+      <span class="paper-tag px-2.5 py-0.5" style="color: var(--plum);">
+        Cynicism <em class="font-normal">{stats.cynicism}</em>
       </span>
-      <span
-        class="px-2 py-0.5 rounded border"
-        style="background: rgba(11, 16, 26, 0.85); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc;"
-      >
-        Corporate {stats.corporate}
+      <span class="paper-tag px-2.5 py-0.5" style="color: var(--teal);">
+        Corporate <em class="font-normal">{stats.corporate}</em>
       </span>
     </div>
   </div>
 
-  <div
-    class="rounded-xl rounded-tl-none border shadow-2xl backdrop-blur-md overflow-hidden"
-    style="background: rgba(10, 15, 24, 0.93); border-color: rgba(148, 163, 184, 0.36); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);"
-  >
+  <div class="paper-panel overflow-hidden">
     <button
       type="button"
       class="w-full text-left px-5 sm:px-6 pt-4 pb-4 min-h-[112px] sm:min-h-[124px] flex flex-col justify-between cursor-pointer bg-transparent border-0"
-      style="color: #f8fafc;"
+      style="color: var(--ink);"
       onclick={handleAdvance}
       aria-label={isTyping ? "Reveal full dialogue line" : "Continue dialogue"}
     >
-      <p class="m-0 text-base sm:text-[17px] leading-relaxed font-normal tracking-[0.005em]">
+      <p class="m-0 text-base sm:text-[17px] leading-relaxed font-normal">
         {visibleText}
       </p>
 
-      <div class="flex items-center justify-between gap-2 pt-3 font-mono text-[11px]">
-        <span style="color: #94a3b8;">
+      <div class="flex items-center justify-between gap-2 pt-3 text-xs">
+        <span style="color: var(--ink-muted);">
           {chapterLabel} ({phaseLabel})
         </span>
         <span
           class="font-semibold uppercase tracking-widest {isTyping ? '' : 'vn-pulse'}"
           style="color: {speakerAccent};"
         >
-          {isTyping ? "Click / Space to reveal" : "Click / Space to continue >"}
+          {isTyping ? "Click / Space to reveal" : "Continue >"}
         </span>
       </div>
     </button>
 
     <div
-      class="px-4 py-2 border-t flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1.5 font-mono text-[11px]"
-      style="background: rgba(7, 10, 16, 0.92); border-color: rgba(148, 163, 184, 0.22); color: #cbd5e1;"
+      class="px-5 py-2 border-t flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1.5 text-xs"
+      style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline); color: var(--ink-soft);"
     >
-      <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: #cbd5e1;"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: var(--ink-soft);"
           onclick={onOpenHistory}
         >
           History
@@ -191,8 +179,8 @@
         {#if canSkipToTerminal}
           <button
             type="button"
-            class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-            style="color: #f5b942;"
+            class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+            style="color: var(--accent);"
             onclick={onSkipToTerminal}
           >
             Skip to Terminal
@@ -200,40 +188,40 @@
         {/if}
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: {autoAdvance ? '#34d399' : '#cbd5e1'};"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: {autoAdvance ? 'var(--moss)' : 'var(--ink-soft)'};"
           onclick={onToggleAuto}
         >
           Auto: {autoAdvance ? "ON" : "OFF"}
         </button>
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: #38bdf8;"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: var(--teal);"
           onclick={onOpenManual}
         >
           Manual
         </button>
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: #cbd5e1;"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: var(--ink-soft);"
           onclick={onOpenChapters}
         >
           Chapters
         </button>
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: #cbd5e1;"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: var(--ink-soft);"
           onclick={onOpenSettings}
         >
           Settings
         </button>
         <button
           type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-mono text-[11px]"
-          style="color: #94a3b8;"
+          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
+          style="color: var(--ink-muted);"
           onclick={onReturnTitle}
         >
           Title

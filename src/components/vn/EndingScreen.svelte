@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Button } from "@ui-sdk/svelte/button";
   import type { EndingSummary, PlayerStats } from "../../vn/types";
-  import SceneBackdrop from "./SceneBackdrop.svelte";
 
   interface Props {
     ending: EndingSummary;
@@ -17,67 +16,71 @@
 
 <section
   aria-label="Campaign ending"
-  class="relative h-screen w-screen overflow-hidden flex items-center justify-center px-4"
-  style="background: #070b11; color: #f8fafc;"
+  class="relative z-20 h-screen w-screen flex items-center justify-center px-4"
 >
-  <SceneBackdrop
-    backdrop={ending.id === "vp-alignment" ? "boardroom" : "rooftop-rain"}
-    mood={ending.id === "vp-alignment" ? "keynote-glare" : "noir"}
-  />
-
-  <div
-    class="relative z-20 w-full max-w-2xl rounded-xl border p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-5 vn-panel-enter"
-    style="background: rgba(10, 15, 24, 0.92); border-color: rgba(245, 185, 66, 0.55);"
-  >
-    <div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0 mb-1 text-white">
-        {ending.title}
-      </h1>
-      <p class="font-mono text-xs m-0" style="color: #f5b942;">
-        {ending.subtitle}
-      </p>
-    </div>
-
-    <div class="space-y-3 text-sm sm:text-base leading-relaxed" style="color: #e2e8f0;">
-      {#each ending.paragraphs as para (para)}
-        <p class="m-0">{para}</p>
-      {/each}
-    </div>
-
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
-      <div class="p-3 rounded-lg border" style="background: rgba(15, 23, 38, 0.85); border-color: rgba(52, 211, 153, 0.35);">
-        <div class="text-[10px] uppercase" style="color: #94a3b8;">Stars</div>
-        <div class="text-base font-bold mt-0.5" style="color: #f5b942;">{totalStars} / {maxStars}</div>
+  <div class="paper-panel w-full max-w-2xl p-6 sm:p-8 space-y-5 vn-panel-enter">
+    <div class="paper-neatline p-5 sm:p-6 space-y-5">
+      <div>
+        <h1
+          class="text-2xl sm:text-3xl font-bold tracking-tight mt-0 mb-1"
+          style="color: var(--ink);"
+        >
+          {ending.title}
+        </h1>
+        <p class="text-sm italic m-0" style="color: var(--accent);">
+          {ending.subtitle}
+        </p>
       </div>
-      <div class="p-3 rounded-lg border" style="background: rgba(15, 23, 38, 0.85); border-color: rgba(52, 211, 153, 0.35);">
-        <div class="text-[10px] uppercase" style="color: #94a3b8;">Sanity</div>
-        <div class="text-base font-bold mt-0.5" style="color: #34d399;">{stats.sanity}</div>
-      </div>
-      <div class="p-3 rounded-lg border" style="background: rgba(15, 23, 38, 0.85); border-color: rgba(167, 139, 250, 0.35);">
-        <div class="text-[10px] uppercase" style="color: #94a3b8;">Cynicism</div>
-        <div class="text-base font-bold mt-0.5" style="color: #c4b5fd;">{stats.cynicism}</div>
-      </div>
-      <div class="p-3 rounded-lg border" style="background: rgba(15, 23, 38, 0.85); border-color: rgba(56, 189, 248, 0.35);">
-        <div class="text-[10px] uppercase" style="color: #94a3b8;">Corporate</div>
-        <div class="text-base font-bold mt-0.5" style="color: #7dd3fc;">{stats.corporate}</div>
-      </div>
-    </div>
 
-    <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-      <Button
-        class="tactile-btn font-mono text-xs px-4 py-2.5 rounded-lg border cursor-pointer uppercase tracking-wider"
-        style="border-color: rgba(148, 163, 184, 0.4); color: #f1f5f9;"
-        onclick={onReturnTitle}
-      >
-        Return to Title
-      </Button>
-      <Button
-        class="tactile-btn font-mono text-xs font-bold px-4 py-2.5 rounded-lg border cursor-pointer uppercase tracking-wider"
-        style="background: #34d399; border-color: #34d399; color: #05130e;"
-        onclick={onPlayAgain}
-      >
-        New Game (Try Another Path)
-      </Button>
+      <div class="space-y-3 text-base leading-relaxed" style="color: var(--ink-soft);">
+        {#each ending.paragraphs as para (para)}
+          <p class="m-0">{para}</p>
+        {/each}
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="paper-card-inner p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">
+            Stars
+          </div>
+          <div class="text-base font-bold mt-0.5 italic" style="color: var(--amber);">
+            {totalStars} / {maxStars}
+          </div>
+        </div>
+        <div class="paper-card-inner p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">
+            Sanity
+          </div>
+          <div class="text-base font-bold mt-0.5 italic" style="color: var(--moss);">
+            {stats.sanity}
+          </div>
+        </div>
+        <div class="paper-card-inner p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">
+            Cynicism
+          </div>
+          <div class="text-base font-bold mt-0.5 italic" style="color: var(--plum);">
+            {stats.cynicism}
+          </div>
+        </div>
+        <div class="paper-card-inner p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">
+            Corporate
+          </div>
+          <div class="text-base font-bold mt-0.5 italic" style="color: var(--teal);">
+            {stats.corporate}
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <Button class="paper-btn px-4 py-2.5 text-xs" onclick={onReturnTitle}>
+          Return to Title
+        </Button>
+        <Button class="paper-btn paper-btn-primary px-4 py-2.5 text-xs" onclick={onPlayAgain}>
+          New Game
+        </Button>
+      </div>
     </div>
   </div>
 </section>
