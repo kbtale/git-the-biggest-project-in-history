@@ -120,7 +120,8 @@
       return;
     }
 
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && showSuggestions) {
+      event.stopPropagation();
       showSuggestions = false;
       return;
     }

@@ -49,6 +49,7 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
 
     expect(await screen.findByText(/Aftermath/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip to Terminal" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Auto:/i })).not.toBeInTheDocument();
 
     for (let i = 0; i < 6; i++) {
       if (screen.queryByText(/Act 1, Ch\. 2: The Sacred Trunk/)) break;
@@ -57,5 +58,10 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
 
     expect(await screen.findByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeInTheDocument();
     expect(screen.queryByText(/Incident Resolved/i)).not.toBeInTheDocument();
-  });
+
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Title Screen" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Resume" }));
+  }, 15_000);
 });

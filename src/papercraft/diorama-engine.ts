@@ -659,7 +659,9 @@ export class PapercraftDioramaEngine {
 
     this.rebuildAmbientLife(backdrop === "rooftop-rain");
     this.markSoftwareDirty();
-    playPaperFlap(this.audioEnabled, { size: 0.72, up: true, key: `scene-${backdrop}` });
+    if (!instantOpen) {
+      playPaperFlap(this.audioEnabled, { size: 0.4, up: true, key: `scene-${backdrop}` });
+    }
   }
 
   setStage(characters: StageCharacter[]): void {
@@ -699,12 +701,6 @@ export class PapercraftDioramaEngine {
           targetX,
           baseYaw,
           exiting: false,
-        });
-        playPaperFlap(this.audioEnabled, {
-          size: 0.42,
-          up: true,
-          pan: targetX / 10,
-          key: `char-in-${slotKey}`,
         });
       }
     }

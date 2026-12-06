@@ -24,6 +24,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.getByRole("button", { name: /^New Game$/i }).click();
     await expect(page.getByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip to Terminal" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Auto:/i })).toHaveCount(0);
 
     await page.getByRole("button", { name: /Continue dialogue/i }).click();
     await page.waitForTimeout(950);
@@ -78,7 +79,9 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await expect(page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeVisible();
     await expect(page.getByText(/Incident Resolved/i)).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Title", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+    await page.screenshot({ path: "test-results/vn-05b-esc-menu.png" });
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
     await page.getByRole("button", { name: /04\. Conflicting Visions of Humanity/ }).click();
 

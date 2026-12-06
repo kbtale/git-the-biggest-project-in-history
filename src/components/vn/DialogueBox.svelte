@@ -6,28 +6,11 @@
     chapterLabel: string;
     phaseLabel: string;
     stats: PlayerStats;
-    autoAdvance: boolean;
     instantText: boolean;
     onNext: () => void;
-    onOpenHistory: () => void;
-    onToggleAuto: () => void;
-    onOpenSettings: () => void;
-    onReturnTitle: () => void;
   }
 
-  let {
-    step,
-    chapterLabel,
-    phaseLabel,
-    stats,
-    autoAdvance,
-    instantText,
-    onNext,
-    onOpenHistory,
-    onToggleAuto,
-    onOpenSettings,
-    onReturnTitle,
-  }: Props = $props();
+  let { step, chapterLabel, phaseLabel, stats, instantText, onNext }: Props = $props();
 
   let revealedChars = $state(0);
 
@@ -68,15 +51,6 @@
     return () => window.clearInterval(timer);
   });
 
-  $effect(() => {
-    if (!autoAdvance || isTyping) return;
-    const delayMs = Math.max(1800, Math.min(4800, step.text.length * 36));
-    const timer = window.setTimeout(() => {
-      onNext();
-    }, delayMs);
-    return () => window.clearTimeout(timer);
-  });
-
   function handleAdvance() {
     if (isTyping) {
       revealedChars = step.text.length;
@@ -86,6 +60,7 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    if (document.querySelector('[role="dialog"]')) return;
     const target = event.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
     if (event.key === " " || event.key === "Enter" || event.key === "ArrowRight") {
@@ -154,45 +129,5 @@
         </span>
       </div>
     </button>
-
-    <div
-      class="px-5 py-2 border-t flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1.5 text-xs"
-      style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline); color: var(--ink-soft);"
-    >
-      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: var(--ink-soft);"
-          onclick={onOpenHistory}
-        >
-          History
-        </button>
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: {autoAdvance ? 'var(--moss)' : 'var(--ink-soft)'};"
-          onclick={onToggleAuto}
-        >
-          Auto: {autoAdvance ? "ON" : "OFF"}
-        </button>
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: var(--ink-soft);"
-          onclick={onOpenSettings}
-        >
-          Settings
-        </button>
-        <button
-          type="button"
-          class="cursor-pointer bg-transparent border-0 p-0 hover:underline font-semibold"
-          style="color: var(--ink-muted);"
-          onclick={onReturnTitle}
-        >
-          Title
-        </button>
-      </div>
-    </div>
   </div>
 </div>
