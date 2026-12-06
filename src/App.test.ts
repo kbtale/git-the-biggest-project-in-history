@@ -48,16 +48,14 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
     await user.type(input, 'git commit -m "feat: calibrate threshold"{Enter}');
 
     expect(await screen.findByText(/Aftermath/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip to Terminal" })).not.toBeInTheDocument();
 
-    for (let i = 0; i < 5; i++) {
-      if (screen.queryByText(/Incident Resolved/i)) break;
+    for (let i = 0; i < 6; i++) {
+      if (screen.queryByText(/Act 1, Ch\. 2: The Sacred Trunk/)) break;
       await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
     }
 
-    expect(await screen.findByText(/Incident Resolved/i)).toBeInTheDocument();
-    expect(screen.getByText("Git Wizard")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next Chapter ->" }));
     expect(await screen.findByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeInTheDocument();
+    expect(screen.queryByText(/Incident Resolved/i)).not.toBeInTheDocument();
   });
 });
