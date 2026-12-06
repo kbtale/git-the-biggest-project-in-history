@@ -13,108 +13,83 @@
   interface Props {
     open: boolean;
     audioEnabled: boolean;
-    crtEnabled: boolean;
     instantText: boolean;
-    blueprintEnabled: boolean;
+    duskPaperEnabled: boolean;
   }
 
   let {
     open = $bindable(false),
     audioEnabled = $bindable(true),
-    crtEnabled = $bindable(true),
     instantText = $bindable(false),
-    blueprintEnabled = $bindable(false),
+    duskPaperEnabled = $bindable(false),
   }: Props = $props();
 </script>
 
 <Dialog bind:open>
-  <DialogBackdrop class="fixed inset-0 bg-black/75 z-50" />
+  <DialogBackdrop class="fixed inset-0 bg-[#1e140d]/65 z-50" />
   <DialogContent
-    class="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,460px)] rounded-xl border shadow-2xl overflow-hidden"
-    style="background: var(--surface-panel); border-color: var(--border-strong); color: var(--text-primary);"
+    class="paper-panel fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,460px)] overflow-hidden"
   >
     <div
       class="px-4 py-3 border-b flex items-center justify-between gap-2"
-      style="background: var(--surface-elevated); border-color: var(--border-hairline);"
+      style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline);"
     >
       <div>
-        <DialogTitle class="text-sm font-mono font-semibold m-0">
-          Heavig-OS Display &amp; Audio Settings
-        </DialogTitle>
-        <DialogDescription class="text-xs m-0 mt-0.5" style="color: var(--text-secondary);">
-          Customize CRT presentation, dialogue pacing, and terminal themes.
+        <DialogTitle class="text-sm font-bold m-0">Settings</DialogTitle>
+        <DialogDescription class="text-xs m-0 mt-0.5" style="color: var(--ink-soft);">
+          Audio, dialogue pacing, and cardstock lighting.
         </DialogDescription>
       </div>
-      <DialogClose
-        aria-label="Close settings"
-        class="px-2 py-1 rounded border font-mono text-xs cursor-pointer"
-        style="border-color: var(--border-strong); color: var(--text-secondary);"
-      >
+      <DialogClose aria-label="Close settings" class="paper-btn px-2.5 py-1 text-xs">
         Esc
       </DialogClose>
     </div>
 
-    <div class="p-4 space-y-3.5">
+    <div class="p-4 space-y-4">
       <Field class="flex items-center justify-between gap-4 cursor-pointer">
-        <FieldLabel class="text-xs font-mono" style="color: var(--text-primary);">
-          CRT Scanlines &amp; Phosphor Vignette
-        </FieldLabel>
-        <Switch
-          bind:checked={crtEnabled}
-          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent-signal)] data-unchecked:bg-[var(--surface-elevated)]"
-          style="border-color: var(--border-hairline);"
-        >
-          <SwitchThumb
-            class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
-            style="background: var(--text-primary);"
-          />
-        </Switch>
-      </Field>
-
-      <Field class="flex items-center justify-between gap-4 cursor-pointer">
-        <FieldLabel class="text-xs font-mono" style="color: var(--text-primary);">
-          Terminal &amp; Comms Sound Effects
+        <FieldLabel class="text-sm" style="color: var(--ink);">
+          Paper Flap &amp; Chime Sound
         </FieldLabel>
         <Switch
           bind:checked={audioEnabled}
-          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent-signal)] data-unchecked:bg-[var(--surface-elevated)]"
-          style="border-color: var(--border-hairline);"
+          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent)] data-unchecked:bg-[var(--edge)]"
+          style="border-color: var(--border-strong);"
         >
           <SwitchThumb
             class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
-            style="background: var(--text-primary);"
+            style="background: var(--core);"
           />
         </Switch>
       </Field>
 
       <Field class="flex items-center justify-between gap-4 cursor-pointer">
-        <FieldLabel class="text-xs font-mono" style="color: var(--text-primary);">
-          Instant Dialogue Text (Skip Typewriter)
+        <FieldLabel class="text-sm" style="color: var(--ink);">
+          Instant Dialogue Text
         </FieldLabel>
         <Switch
           bind:checked={instantText}
-          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent-amber)] data-unchecked:bg-[var(--surface-elevated)]"
-          style="border-color: var(--border-hairline);"
+          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent)] data-unchecked:bg-[var(--edge)]"
+          style="border-color: var(--border-strong);"
         >
           <SwitchThumb
             class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
-            style="background: var(--text-primary);"
+            style="background: var(--core);"
           />
         </Switch>
       </Field>
 
       <Field class="flex items-center justify-between gap-4 cursor-pointer">
-        <FieldLabel class="text-xs font-mono" style="color: var(--text-primary);">
-          Blueprint Light Terminal Theme
+        <FieldLabel class="text-sm" style="color: var(--ink);">
+          Dark Archival Cardstock UI
         </FieldLabel>
         <Switch
-          bind:checked={blueprintEnabled}
-          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent-cyan)] data-unchecked:bg-[var(--surface-elevated)]"
-          style="border-color: var(--border-hairline);"
+          bind:checked={duskPaperEnabled}
+          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent)] data-unchecked:bg-[var(--edge)]"
+          style="border-color: var(--border-strong);"
         >
           <SwitchThumb
             class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
-            style="background: var(--text-primary);"
+            style="background: var(--core);"
           />
         </Switch>
       </Field>

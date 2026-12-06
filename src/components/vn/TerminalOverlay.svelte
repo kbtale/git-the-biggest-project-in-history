@@ -71,45 +71,25 @@
 
 {#if sandbox}
   <div class="relative z-20 flex-1 min-h-0 flex flex-col px-3 sm:px-6 pt-12 pb-4 overflow-hidden">
-    <div
-      class="flex-1 min-h-0 flex flex-col rounded-xl border shadow-2xl overflow-hidden backdrop-blur-md vn-panel-enter"
-      style="background: color-mix(in srgb, var(--surface-panel) 94%, transparent); border-color: var(--border-strong);"
-    >
+    <div class="paper-panel flex-1 min-h-0 flex flex-col overflow-hidden vn-panel-enter">
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
-        style="background: var(--surface-elevated); border-color: var(--border-hairline);"
+        style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline);"
       >
-        <h2 class="text-sm font-mono font-semibold truncate m-0">
+        <h2 class="text-sm font-bold truncate m-0" style="color: var(--ink);">
           Sandbox: {sandbox.name}
         </h2>
         <div class="flex items-center gap-2 shrink-0">
-          <Button
-            disabled={!canUndo}
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer disabled:opacity-40"
-            style="border-color: var(--border-strong); color: var(--text-primary);"
-            onclick={onUndo}
-          >
+          <Button disabled={!canUndo} class="paper-btn text-[11px] px-2.5 py-1" onclick={onUndo}>
             Undo
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: var(--border-strong); color: var(--text-primary);"
-            onclick={onReset}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReset}>
             Reset
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: var(--border-strong); color: var(--accent-cyan);"
-            onclick={onOpenManual}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenManual}>
             Manual
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: var(--border-hairline); color: var(--text-secondary);"
-            onclick={onReturnTitle}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReturnTitle}>
             Title
           </Button>
         </div>
@@ -139,45 +119,29 @@
   </div>
 {:else}
   <div class="relative z-20 w-full px-3 sm:px-6 pb-4 sm:pb-6">
-    <div
-      class="w-full max-w-4xl mx-auto flex flex-col rounded-xl border shadow-2xl overflow-hidden backdrop-blur-md vn-panel-enter"
-      style="background: rgba(10, 15, 24, 0.94); border-color: rgba(148, 163, 184, 0.34); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);"
-    >
+    <div class="paper-panel w-full max-w-4xl mx-auto flex flex-col overflow-hidden vn-panel-enter">
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
-        style="background: rgba(15, 22, 34, 0.95); border-color: rgba(148, 163, 184, 0.2);"
+        style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline);"
       >
-        <h2 class="text-xs sm:text-sm font-mono font-semibold truncate m-0 text-white">
+        <h2 class="text-xs sm:text-sm font-bold truncate m-0" style="color: var(--ink);">
           Chapter {mission.chapterNumber}: {mission.title}
         </h2>
 
         <div class="flex items-center gap-2 shrink-0">
           <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: rgba(148, 163, 184, 0.3); color: #cbd5e1;"
+            class="paper-btn text-[11px] px-2.5 py-1"
             onclick={() => (graphOpen = true)}
           >
             Graph
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: rgba(148, 163, 184, 0.3); color: #cbd5e1;"
-            onclick={onReset}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReset}>
             Reset
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc;"
-            onclick={onOpenManual}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onOpenManual}>
             Manual
           </Button>
-          <Button
-            class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-            style="border-color: rgba(148, 163, 184, 0.24); color: #94a3b8;"
-            onclick={onReturnTitle}
-          >
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onReturnTitle}>
             Title
           </Button>
         </div>
@@ -186,37 +150,39 @@
       {#if activeGuide}
         <div
           class="px-4 py-3.5 border-b shrink-0 space-y-2"
-          style="background: rgba(12, 20, 32, 0.96); border-color: rgba(52, 211, 153, 0.28);"
+          style="border-color: var(--border-hairline);"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-xs font-bold" style="color: #34d399;">
+            <span
+              class="text-xs font-bold uppercase tracking-wider"
+              style="color: var(--moss);"
+            >
               Step {activeGuide.index} of {activeGuide.total}
             </span>
             <button
               type="button"
-              class="font-mono text-[11px] cursor-pointer bg-transparent border-0 p-0 hover:underline"
-              style="color: #94a3b8;"
+              class="text-xs cursor-pointer bg-transparent border-0 p-0 hover:underline italic"
+              style="color: var(--ink-muted);"
               onclick={() => (hideGuide = !hideGuide)}
             >
               {hideGuide ? "Show command" : "Hide command"}
             </button>
           </div>
 
-          <p class="text-sm sm:text-[15px] font-medium leading-snug m-0 text-white">
+          <p class="text-sm sm:text-base font-semibold leading-snug m-0" style="color: var(--ink);">
             {activeGuide.step.instruction}
           </p>
 
-          <p class="text-xs sm:text-[13px] leading-relaxed m-0" style="color: #cbd5e1;">
+          <p class="text-xs sm:text-sm leading-relaxed m-0" style="color: var(--ink-soft);">
             {activeGuide.step.explanation}
           </p>
 
           {#if !hideGuide}
             <div
-              class="mt-1 px-3 py-2 rounded-lg border flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]"
-              style="background: #070b11; border-color: rgba(245, 185, 66, 0.45);"
+              class="paper-card-inner mt-1 px-3 py-2 flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]"
             >
-              <span style="color: #f5b942;">Type:</span>
-              <code class="font-semibold select-all" style="color: #f8fafc;">
+              <span class="font-bold" style="color: var(--accent);">Type:</span>
+              <code class="font-semibold select-all" style="color: var(--ink);">
                 {activeGuide.step.commandToType}
               </code>
             </div>
@@ -239,28 +205,23 @@
   </div>
 
   <Dialog bind:open={graphOpen}>
-    <DialogBackdrop class="fixed inset-0 bg-black/75 z-50" />
+    <DialogBackdrop class="fixed inset-0 bg-[#1e140d]/65 z-50" />
     <DialogContent
-      class="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(94vw,920px)] h-[min(82vh,640px)] flex flex-col rounded-xl border shadow-2xl overflow-hidden"
-      style="background: var(--surface-panel); border-color: var(--border-strong); color: var(--text-primary);"
+      class="paper-panel fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(94vw,920px)] h-[min(82vh,640px)] flex flex-col overflow-hidden"
     >
       <div
         class="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0"
-        style="background: var(--surface-elevated); border-color: var(--border-hairline);"
+        style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline);"
       >
         <div>
-          <DialogTitle class="text-sm font-mono font-semibold m-0">
+          <DialogTitle class="text-sm font-bold m-0">
             Repository Graph &amp; Files
           </DialogTitle>
-          <DialogDescription class="text-xs m-0 mt-0.5" style="color: var(--text-secondary);">
+          <DialogDescription class="text-xs m-0 mt-0.5" style="color: var(--ink-soft);">
             Live view of commits, branches, and workspace files.
           </DialogDescription>
         </div>
-        <DialogClose
-          aria-label="Close graph"
-          class="px-2.5 py-1 rounded border font-mono text-xs cursor-pointer"
-          style="border-color: var(--border-strong); color: var(--text-secondary);"
-        >
+        <DialogClose aria-label="Close graph" class="paper-btn px-2.5 py-1 text-xs">
           Esc
         </DialogClose>
       </div>

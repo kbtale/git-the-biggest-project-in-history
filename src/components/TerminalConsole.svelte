@@ -271,8 +271,7 @@
     />
     <button
       type="submit"
-      class="tactile-btn px-3.5 {compact ? 'py-1.5 text-xs' : 'py-1 text-[11px]'} rounded font-semibold cursor-pointer"
-      style="background: var(--accent-signal); color: #0d1016;"
+      class="paper-btn paper-btn-primary px-3.5 {compact ? 'py-1.5 text-xs' : 'py-1 text-[11px]'}"
     >
       Run
     </button>

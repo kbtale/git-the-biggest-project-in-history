@@ -21,6 +21,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: "three", test: /node_modules\/three/ },
             { name: "ui-sdk", test: /node_modules\/@ui-sdk/ },
             { name: "git-engine", test: /src\/engine/ },
             { name: "campaign", test: /src\/campaign/ },
