@@ -59,6 +59,12 @@
     return node.color;
   }
 
+  function edgeDash(edge: { orphaned: boolean; isMergeEdge: boolean }): string | undefined {
+    if (edge.orphaned) return "5 4";
+    if (edge.isMergeEdge) return "6 3";
+    return undefined;
+  }
+
   function badgeColor(kind: "head" | "branch" | "remote" | "tag"): { bg: string; fg: string; border: string } {
     if (kind === "head") {
       return { bg: "var(--accent-amber)", fg: "#0d1016", border: "var(--accent-amber)" };
@@ -167,7 +173,7 @@
             fill="none"
             stroke={edge.color}
             stroke-width={edge.isMergeEdge ? 2 : 2.5}
-            stroke-dasharray={edge.orphaned ? "5 4" : edge.isMergeEdge ? "6 3" : undefined}
+            stroke-dasharray={edgeDash(edge)}
             opacity={edge.orphaned ? 0.35 : 0.85}
             class="dag-edge-enter"
           />

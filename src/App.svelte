@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { playSfx } from "./audio/sfx";
+  import { playPaperClick, playToneEffect, unlockAudio } from "./audio/sound";
   import {
     ALL_MISSIONS,
     calculateParRating,
@@ -38,9 +38,8 @@
     executeCommand,
   } from "./engine/executor";
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
-  import type { DiffHunk, RebaseTodoItem, RepoState } from "./engine/types";
+  import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
-  import { playPaperClick, unlockPaperAudio } from "./papercraft/paper-audio";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
   import {
     ALL_VN_SCRIPTS,
@@ -59,35 +58,38 @@
 
   type ThemeMode = "paper-day" | "paper-dusk";
   type GameScreen = "title" | "vn-intro" | "vn-terminal" | "vn-outro" | "ending" | "sandbox";
+  type ActiveModal =
+    | { kind: "none" }
+    | { kind: "menu" }
+    | { kind: "chapters" }
+    | { kind: "manual" }
+    | { kind: "settings" }
+    | { kind: "history" }
+    | { kind: "patch"; path: string; hunks: DiffHunk[] }
+    | { kind: "conflict"; paths: string[] }
+    | { kind: "rebase"; base: string; items: RebaseTodoItem[]; autosquash: boolean };
 
-  const THEME_STORAGE_KEY = "heavig.providence.paperTheme";
-  const AUDIO_STORAGE_KEY = "heavig.providence.audio";
-  const INSTANT_TEXT_STORAGE_KEY = "heavig.providence.instantText";
+  const THEME_KEY = "heavig.providence.paperTheme";
+  const AUDIO_KEY = "heavig.providence.audio";
+  const INSTANT_KEY = "heavig.providence.instantText";
+  const isTheme = (v: unknown): v is ThemeMode => v === "paper-day" || v === "paper-dusk";
+  const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
-  function isThemeMode(value: unknown): value is ThemeMode {
-    return value === "paper-day" || value === "paper-dusk";
-  }
-
-  function isBoolean(value: unknown): value is boolean {
-    return typeof value === "boolean";
-  }
-
-  const firstMission: MissionDefinition = ALL_MISSIONS[0] as MissionDefinition;
-  const firstSandbox: SandboxPreset = SANDBOX_PRESETS[0] as SandboxPreset;
-  const firstVnScript: ChapterVnScript = ALL_VN_SCRIPTS[0] as ChapterVnScript;
-  const savedProgress = loadCampaignProgress(firstMission.id);
-  const initialMission = getMissionById(savedProgress.activeMissionId) ?? firstMission;
+  const firstMission = ALL_MISSIONS[0] as MissionDefinition;
+  const firstSandbox = SANDBOX_PRESETS[0] as SandboxPreset;
+  const firstScript = ALL_VN_SCRIPTS[0] as ChapterVnScript;
+  const saved = loadCampaignProgress(firstMission.id);
+  const initialMission = getMissionById(saved.activeMissionId) ?? firstMission;
 
   let screen = $state<GameScreen>("title");
-  let duskPaperEnabled = $state(
-    safeReadStorage(THEME_STORAGE_KEY, isThemeMode, "paper-day") === "paper-dusk",
-  );
-  let audioEnabled = $state(safeReadStorage(AUDIO_STORAGE_KEY, isBoolean, true));
-  let instantText = $state(safeReadStorage(INSTANT_TEXT_STORAGE_KEY, isBoolean, false));
+  let modal = $state<ActiveModal>({ kind: "none" });
+  let duskPaperEnabled = $state(safeReadStorage(THEME_KEY, isTheme, "paper-day") === "paper-dusk");
+  let audioEnabled = $state(safeReadStorage(AUDIO_KEY, isBool, true));
+  let instantText = $state(safeReadStorage(INSTANT_KEY, isBool, false));
 
-  let unlockAll = $state(savedProgress.unlockAll);
-  let completed = $state<Record<string, ChapterRecord>>(savedProgress.completed);
-  let stats = $state<PlayerStats>(savedProgress.stats ?? { ...DEFAULT_PLAYER_STATS });
+  let unlockAll = $state(saved.unlockAll);
+  let completed = $state<Record<string, ChapterRecord>>(saved.completed);
+  let stats = $state<PlayerStats>(saved.stats ?? { ...DEFAULT_PLAYER_STATS });
 
   let activeMissionId = $state(initialMission.id);
   let activeSandbox = $state<SandboxPreset | null>(null);
@@ -108,89 +110,45 @@
     { id: "gate", position: "right", pose: "ominous" },
   ]);
 
-  let menuOpen = $state(false);
-  let chaptersOpen = $state(false);
-  let manualOpen = $state(false);
-  let settingsOpen = $state(false);
-  let historyOpen = $state(false);
-
-  let patchOpen = $state(false);
-  let patchPath = $state("");
-  let patchHunks = $state<DiffHunk[]>([]);
-
-  let conflictOpen = $state(false);
-  let conflictPaths = $state<string[]>([]);
-
-  let rebaseOpen = $state(false);
-  let rebaseBase = $state("");
-  let rebaseItems = $state<RebaseTodoItem[]>([]);
-  let rebaseAutosquash = $state(false);
-
-  let celebratedMissionRun = $state(false);
+  let celebratedRun = $state(false);
   let terminalOverlayRef: TerminalOverlay | undefined = $state();
 
   const activeTheme = $derived<ThemeMode>(duskPaperEnabled ? "paper-dusk" : "paper-day");
-  const currentMission = $derived(
-    ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission,
-  );
-  const currentVnScript = $derived(getVnScriptByMissionId(currentMission.id) ?? firstVnScript);
+  const currentMission = $derived(ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission);
+  const currentScript = $derived(getVnScriptByMissionId(currentMission.id) ?? firstScript);
   const nextMission = $derived(
     ALL_MISSIONS.find((m) => m.chapterNumber === currentMission.chapterNumber + 1) ?? null,
   );
-  const validation = $derived(
-    activeSandbox ? null : currentMission.validate(repo, commandHistory),
-  );
   const currentStep = $derived<VnStep | undefined>(stepQueue[stepIndex]);
-  const completedCount = $derived(Object.keys(completed).length);
-  const totalStars = $derived(
-    Object.values(completed).reduce((sum, rec) => sum + rec.stars, 0),
-  );
-  const hasSave = $derived(completedCount > 0 || activeMissionId !== firstMission.id);
+  const totalStars = $derived(Object.values(completed).reduce((s, r) => s + r.stars, 0));
+  const hasSave = $derived(Object.keys(completed).length > 0 || activeMissionId !== firstMission.id);
   const campaignEnding = $derived(computeCampaignEnding(stats));
-  const anySubDialogOpen = $derived(
-    chaptersOpen ||
-      manualOpen ||
-      settingsOpen ||
-      historyOpen ||
-      patchOpen ||
-      conflictOpen ||
-      rebaseOpen,
-  );
 
-  const stageBackdrop = $derived<BackdropId>(
-    screen === "title"
-      ? "sub-basement"
-      : screen === "ending"
-        ? campaignEnding.id === "vp-alignment"
-          ? "boardroom"
-          : "rooftop-rain"
-        : activeBackdrop,
-  );
-
-  const stageMood = $derived<MoodId>(
-    screen === "title"
-      ? "normal"
-      : screen === "ending"
-        ? campaignEnding.id === "vp-alignment"
-          ? "keynote-glare"
-          : "noir"
-        : activeMood,
-  );
-
-  const stageCharacters = $derived<StageCharacter[]>(
-    screen === "title"
-      ? [
+  const stageView = $derived.by((): { backdrop: BackdropId; mood: MoodId; stage: StageCharacter[] } => {
+    if (screen === "title") {
+      return {
+        backdrop: "sub-basement",
+        mood: "normal",
+        stage: [
           { id: "maren", position: "left", pose: "calm" },
           { id: "gate", position: "right", pose: "ominous" },
-        ]
-      : screen === "ending"
-        ? [{ id: "maren", position: "left", pose: "calm" }]
-        : activeStage,
-  );
+        ],
+      };
+    }
+    if (screen === "ending") {
+      const vp = campaignEnding.id === "vp-alignment";
+      return {
+        backdrop: vp ? "boardroom" : "rooftop-rain",
+        mood: vp ? "keynote-glare" : "noir",
+        stage: [{ id: "maren", position: "left", pose: "calm" }],
+      };
+    }
+    return { backdrop: activeBackdrop, mood: activeMood, stage: activeStage };
+  });
 
   onMount(() => {
     try {
-      const sheet = paperSheet({
+      const url = paperSheet({
         size: 384,
         color: "#efe3cc",
         seed: 11,
@@ -198,16 +156,14 @@
         mottle: 0.032,
         grain: 0.025,
         tooth: 0.035,
-      });
-      const url = sheet.toDataURL("image/png");
+      }).toDataURL("image/png");
       if (url?.startsWith("data:image/png")) {
         document.documentElement.style.setProperty("--paper", `url(${url})`);
       }
     } catch {
       return;
     }
-
-    const onUnlock = () => unlockPaperAudio();
+    const onUnlock = () => unlockAudio();
     window.addEventListener("pointerdown", onUnlock, { once: true });
     window.addEventListener("keydown", onUnlock, { once: true });
     return () => {
@@ -218,37 +174,27 @@
 
   $effect(() => {
     document.documentElement.dataset.theme = activeTheme;
-    safeWriteStorage(THEME_STORAGE_KEY, activeTheme);
+    safeWriteStorage(THEME_KEY, activeTheme);
+  });
+  $effect(() => {
+    safeWriteStorage(AUDIO_KEY, audioEnabled);
+  });
+  $effect(() => {
+    safeWriteStorage(INSTANT_KEY, instantText);
+  });
+  $effect(() => {
+    saveCampaignProgress({ activeMissionId, unlockAll, completed, stats });
   });
 
-  $effect(() => {
-    safeWriteStorage(AUDIO_STORAGE_KEY, audioEnabled);
-  });
-
-  $effect(() => {
-    safeWriteStorage(INSTANT_TEXT_STORAGE_KEY, instantText);
-  });
-
-  $effect(() => {
-    saveCampaignProgress({
-      activeMissionId,
-      unlockAll,
-      completed,
-      stats,
-    });
-  });
+  function closeModal() {
+    modal = { kind: "none" };
+  }
 
   function appendLog(speaker: string, text: string, role?: string, isChoice?: boolean) {
     logCounter += 1;
     dialogueLog = [
       ...dialogueLog,
-      {
-        id: logCounter,
-        speaker,
-        text,
-        ...(role ? { role } : {}),
-        ...(isChoice ? { isChoice } : {}),
-      },
+      { id: logCounter, speaker, text, ...(role ? { role } : {}), ...(isChoice ? { isChoice } : {}) },
     ];
   }
 
@@ -259,28 +205,24 @@
     if (step.stage) activeStage = step.stage;
     if (step.kind === "dialogue") {
       appendLog(step.speaker, step.text, step.role);
-      if (step.sfx === "alert") {
-        playPaperClick(audioEnabled, { pitch: 0.82, gain: 0.075 });
-      } else {
-        playPaperClick(audioEnabled, { pitch: 1.0, gain: 0.055 });
-      }
+      playPaperClick(audioEnabled, step.sfx === "alert" ? 0.82 : 1.0, step.sfx === "alert" ? 0.075 : 0.055);
     }
   }
 
-  function startChapter(mission: MissionDefinition) {
-    const script = getVnScriptByMissionId(mission.id) ?? firstVnScript;
-    activeSandbox = null;
-    activeMissionId = mission.id;
-    repo = mission.setup();
+  function resetWorkspace(nextRepo: RepoState) {
+    repo = nextRepo;
     undoStack = [];
     terminalEntries = [];
     commandHistory = [];
-    patchOpen = false;
-    conflictOpen = false;
-    rebaseOpen = false;
-    menuOpen = false;
-    celebratedMissionRun = false;
+    modal = { kind: "none" };
+    celebratedRun = false;
+  }
 
+  function startChapter(mission: MissionDefinition) {
+    const script = getVnScriptByMissionId(mission.id) ?? firstScript;
+    activeSandbox = null;
+    activeMissionId = mission.id;
+    resetWorkspace(mission.setup());
     dialogueLog = [];
     activeBackdrop = script.initialBackdrop;
     activeMood = script.initialMood;
@@ -296,49 +238,25 @@
     startChapter(firstMission);
   }
 
-  function handleContinue() {
-    startChapter(currentMission);
-  }
-
   function enterTerminalPhase() {
-    const term = currentVnScript.terminal;
+    const term = currentScript.terminal;
     if (term.backdrop) activeBackdrop = term.backdrop;
     if (term.mood) activeMood = term.mood;
     if (term.stage) activeStage = term.stage;
     screen = "vn-terminal";
-    playPaperClick(audioEnabled, { pitch: 1.08, gain: 0.065 });
-    void tick().then(() => {
-      terminalOverlayRef?.focusTerminal();
-    });
-  }
-
-  function startOutroPhase() {
-    const script = currentVnScript;
-    stepQueue = [...script.outro];
-    stepIndex = 0;
-    screen = "vn-outro";
-    applyStageForStep(stepQueue[0]);
+    playPaperClick(audioEnabled, 1.08, 0.065);
+    void tick().then(() => terminalOverlayRef?.focusTerminal());
   }
 
   function loadSandbox(preset: SandboxPreset) {
     activeSandbox = preset;
-    repo = preset.setup();
-    undoStack = [];
-    terminalEntries = [];
-    commandHistory = [];
-    patchOpen = false;
-    conflictOpen = false;
-    rebaseOpen = false;
-    menuOpen = false;
-    celebratedMissionRun = false;
+    resetWorkspace(preset.setup());
     activeBackdrop = "sub-basement";
     activeMood = "normal";
     activeStage = [{ id: "maren", position: "left", pose: "calm" }];
     screen = "sandbox";
-    playPaperClick(audioEnabled, { pitch: 1.06, gain: 0.06 });
-    void tick().then(() => {
-      terminalOverlayRef?.focusTerminal();
-    });
+    playPaperClick(audioEnabled, 1.06, 0.06);
+    void tick().then(() => terminalOverlayRef?.focusTerminal());
   }
 
   function handleNextStep() {
@@ -349,205 +267,121 @@
     }
     if (screen === "vn-intro") {
       enterTerminalPhase();
-    } else if (screen === "vn-outro") {
-      if (nextMission) {
-        startChapter(nextMission);
-      } else {
-        screen = "ending";
-      }
+      return;
+    }
+    if (screen === "vn-outro") {
+      if (nextMission) startChapter(nextMission);
+      else screen = "ending";
     }
   }
 
   function handleSelectChoice(option: VnChoiceOption) {
     stats = applyStatDelta(stats, option.effects);
     appendLog("Intern (You)", option.label, undefined, true);
-    playPaperClick(audioEnabled, { pitch: 1.14, gain: 0.065 });
-
-    const before = stepQueue.slice(0, stepIndex + 1);
-    const after = stepQueue.slice(stepIndex + 1);
-    stepQueue = [...before, ...option.reply, ...after];
+    playPaperClick(audioEnabled, 1.14, 0.065);
+    stepQueue = [...stepQueue.slice(0, stepIndex + 1), ...option.reply, ...stepQueue.slice(stepIndex + 1)];
     stepIndex += 1;
     applyStageForStep(stepQueue[stepIndex]);
   }
 
-  function checkVictoryAfterMutation() {
-    if (activeSandbox || celebratedMissionRun) return;
-    const status = currentMission.validate(repo, commandHistory);
-    if (!status.complete) return;
-    celebratedMissionRun = true;
-    const rating = calculateParRating(Math.max(1, commandHistory.length), currentMission.par);
+  function checkVictory() {
+    if (activeSandbox || celebratedRun || !currentMission.validate(repo, commandHistory)) return;
+    celebratedRun = true;
+    const cmds = Math.max(1, commandHistory.length);
+    const rating = calculateParRating(cmds, currentMission.par);
     completed = {
       ...completed,
-      [currentMission.id]: mergeChapterRecord(
-        completed[currentMission.id],
-        rating.stars,
-        Math.max(1, commandHistory.length),
-      ),
+      [currentMission.id]: mergeChapterRecord(completed[currentMission.id], rating.stars, cmds),
     };
-    playSfx("victory", audioEnabled);
-    startOutroPhase();
+    playToneEffect("victory", audioEnabled);
+    stepQueue = [...currentScript.outro];
+    stepIndex = 0;
+    screen = "vn-outro";
+    applyStageForStep(stepQueue[0]);
   }
 
   function currentPrompt(): string {
     const wt = getActiveWorktree(repo);
-    const branchLabel = wt.head.type === "branch" ? wt.head.name : `detached:${wt.head.commit}`;
-    const wtShort = wt.path.split("/").pop() ?? "providence-365";
-    return `intern@${wtShort} (${branchLabel})$`;
+    const branch = wt.head.type === "branch" ? wt.head.name : `detached:${wt.head.commit}`;
+    return `intern@${wt.path.split("/").pop() ?? "providence-365"} (${branch})$`;
   }
 
-  function pushTerminalEntry(
-    prompt: string,
-    command: string,
-    lines: TerminalEntry["lines"],
-    coachTip?: string,
-  ) {
+  function pushEntry(prompt: string, command: string, lines: TerminalEntry["lines"], coachTip?: string) {
     entryCounter += 1;
-    terminalEntries = [
-      ...terminalEntries,
-      {
-        id: entryCounter,
-        prompt,
-        command,
-        lines,
-        ...(coachTip ? { coachTip } : {}),
-      },
-    ];
+    terminalEntries = [...terminalEntries, { id: entryCounter, prompt, command, lines, ...(coachTip ? { coachTip } : {}) }];
+  }
+
+  function handleUiAction(action: UiAction | undefined) {
+    if (!action) return;
+    switch (action.type) {
+      case "clear-terminal":
+        terminalEntries = [];
+        return;
+      case "open-patch-stager":
+        modal = { kind: "patch", path: action.path, hunks: action.hunks };
+        return;
+      case "open-conflict-resolver":
+        modal = { kind: "conflict", paths: action.paths };
+        return;
+      case "open-rebase-editor":
+        modal = { kind: "rebase", base: action.base, items: action.items, autosquash: action.autosquash };
+        return;
+    }
   }
 
   function handleExecute(command: string) {
     const prompt = currentPrompt();
-    const result = executeCommand(repo, command);
-
-    if (result.uiAction?.type === "clear-terminal") {
+    const res = executeCommand(repo, command);
+    if (res.uiAction?.type === "clear-terminal") {
       terminalEntries = [];
       return;
     }
-
-    if (result.nextState !== repo) {
+    if (res.nextState !== repo) {
       undoStack = [...undoStack, repo];
-      repo = result.nextState;
+      repo = res.nextState;
     }
-
     commandHistory = [...commandHistory, command];
-    pushTerminalEntry(prompt, command, result.lines, result.coachTip);
-
-    if (result.uiAction?.type === "open-patch-stager") {
-      patchPath = result.uiAction.path;
-      patchHunks = result.uiAction.hunks;
-      patchOpen = true;
-    } else if (result.uiAction?.type === "open-conflict-resolver") {
-      conflictPaths = result.uiAction.paths;
-      conflictOpen = true;
-    } else if (result.uiAction?.type === "open-rebase-editor") {
-      rebaseBase = result.uiAction.base;
-      rebaseItems = result.uiAction.items;
-      rebaseAutosquash = result.uiAction.autosquash;
-      rebaseOpen = true;
-    }
-
-    if (result.exitCode !== 0) {
-      playSfx(
-        result.events.some((e) => e.type === "conflict-triggered") ? "conflict" : "error",
-        audioEnabled,
-      );
+    pushEntry(prompt, command, res.lines, res.coachTip);
+    handleUiAction(res.uiAction);
+    if (res.exitCode !== 0) {
+      playToneEffect(res.events.some((e) => e.type === "conflict-triggered") ? "conflict" : "error", audioEnabled);
     } else {
-      playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.06 });
+      playPaperClick(audioEnabled, 1.05, 0.06);
     }
-
-    checkVictoryAfterMutation();
+    checkVictory();
   }
 
-  function handlePatchApply(selectedIds: string[]) {
-    const prompt = currentPrompt();
-    const res = applyPatchHunkSelection(repo, patchPath, selectedIds);
+  function commitModalMutation(label: string, res: ReturnType<typeof applyPatchHunkSelection>) {
     undoStack = [...undoStack, repo];
     repo = res.nextState;
-    pushTerminalEntry(prompt, `[patch-stage ${patchPath}]`, res.lines);
-    playPaperClick(audioEnabled, { pitch: 1.12, gain: 0.065 });
-    checkVictoryAfterMutation();
-    terminalOverlayRef?.focusTerminal();
-  }
-
-  function handleConflictResolve(path: string, content: string) {
-    const prompt = currentPrompt();
-    const res = applyConflictResolution(repo, path, content);
-    undoStack = [...undoStack, repo];
-    repo = res.nextState;
-    pushTerminalEntry(prompt, `[resolve ${path}]`, res.lines);
-    playPaperClick(audioEnabled, { pitch: 1.12, gain: 0.065 });
-    checkVictoryAfterMutation();
-    terminalOverlayRef?.focusTerminal();
-  }
-
-  function handleOpenConflicts(specificPath?: string) {
-    const paths = specificPath ? [specificPath] : getConflictedPaths(repo);
-    if (paths.length === 0) return;
-    conflictPaths = paths;
-    conflictOpen = true;
-  }
-
-  function handleRebaseApply(items: RebaseTodoItem[]) {
-    const prompt = currentPrompt();
-    const res = applyInteractiveRebasePlan(repo, items);
-    undoStack = [...undoStack, repo];
-    repo = res.nextState;
-    pushTerminalEntry(prompt, "[interactive-rebase execute]", res.lines, res.coachTip);
+    pushEntry(currentPrompt(), label, res.lines, res.coachTip);
     if (res.uiAction?.type === "open-conflict-resolver") {
-      conflictPaths = res.uiAction.paths;
-      conflictOpen = true;
-      playSfx("conflict", audioEnabled);
+      modal = { kind: "conflict", paths: res.uiAction.paths };
+      playToneEffect("conflict", audioEnabled);
     } else {
-      playPaperClick(audioEnabled, { pitch: 1.1, gain: 0.065 });
+      playPaperClick(audioEnabled, 1.12, 0.065);
     }
-    checkVictoryAfterMutation();
+    checkVictory();
     terminalOverlayRef?.focusTerminal();
-  }
-
-  function handleRebaseAbort() {
-    if (repo.operation.type === "interactive-rebase-plan") {
-      handleExecute("git rebase --abort");
-    }
-    rebaseOpen = false;
   }
 
   function handleUndo() {
-    const previous = undoStack[undoStack.length - 1];
-    if (!previous) return;
-    repo = previous;
+    const prev = undoStack[undoStack.length - 1];
+    if (!prev) return;
+    repo = prev;
     undoStack = undoStack.slice(0, -1);
     commandHistory = commandHistory.slice(0, -1);
   }
 
-  function handleResetTerminal() {
-    if (activeSandbox) {
-      loadSandbox(activeSandbox);
-      return;
-    }
-    repo = currentMission.setup();
-    undoStack = [];
-    terminalEntries = [];
-    commandHistory = [];
-    patchOpen = false;
-    conflictOpen = false;
-    rebaseOpen = false;
-    celebratedMissionRun = false;
-  }
-
   function handleGlobalKeydownCapture(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
-    if (screen === "title" || screen === "ending") return;
-    if (
-      menuOpen ||
-      anySubDialogOpen ||
-      document.querySelector('[role="dialog"]') ||
-      document.querySelector('[aria-label="Autocomplete suggestions"]')
-    ) {
+    if (event.key !== "Escape" || screen === "title" || screen === "ending") return;
+    if (modal.kind !== "none" || document.querySelector('[role="dialog"]') || document.querySelector('[aria-label="Autocomplete suggestions"]')) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    menuOpen = true;
-    playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+    modal = { kind: "menu" };
+    playPaperClick(audioEnabled, 1.05, 0.055);
   }
 
   function handleGlobalKeydown(event: KeyboardEvent) {
@@ -555,8 +389,7 @@
     if (
       (screen === "vn-terminal" || screen === "sandbox") &&
       event.key === "/" &&
-      !menuOpen &&
-      !anySubDialogOpen &&
+      modal.kind === "none" &&
       target?.tagName !== "INPUT" &&
       target?.tagName !== "TEXTAREA" &&
       target?.tagName !== "SELECT"
@@ -571,9 +404,9 @@
 
 <div class="relative h-screen w-screen overflow-hidden" style="background: var(--surround);">
   <PapercraftStage
-    backdrop={stageBackdrop}
-    mood={stageMood}
-    stage={stageCharacters}
+    backdrop={stageView.backdrop}
+    mood={stageView.mood}
+    stage={stageView.stage}
     {audioEnabled}
     showLocation={screen !== "title" && screen !== "ending"}
   />
@@ -583,11 +416,11 @@
       {hasSave}
       continueMission={currentMission}
       onNewGame={handleNewGame}
-      onContinue={handleContinue}
-      onOpenChapters={() => (chaptersOpen = true)}
+      onContinue={() => startChapter(currentMission)}
+      onOpenChapters={() => (modal = { kind: "chapters" })}
       onOpenSandbox={() => loadSandbox(firstSandbox)}
-      onOpenManual={() => (manualOpen = true)}
-      onOpenSettings={() => (settingsOpen = true)}
+      onOpenManual={() => (modal = { kind: "manual" })}
+      onOpenSettings={() => (modal = { kind: "settings" })}
     />
   {:else if screen === "ending"}
     <EndingScreen
@@ -610,8 +443,8 @@
             class="paper-btn px-2.5 py-1 text-[11px]"
             aria-label="Open Menu (Esc)"
             onclick={() => {
-              menuOpen = true;
-              playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+              modal = { kind: "menu" };
+              playPaperClick(audioEnabled, 1.05, 0.055);
             }}
           >
             Menu
@@ -622,9 +455,7 @@
           <ChoiceOverlay step={currentStep} onSelect={handleSelectChoice} />
           <div class="relative z-20 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-4">
             <div class="paper-panel px-5 py-4">
-              <p class="m-0 text-sm sm:text-base font-medium leading-relaxed">
-                {currentStep.prompt}
-              </p>
+              <p class="m-0 text-sm sm:text-base font-medium leading-relaxed">{currentStep.prompt}</p>
               <p class="m-0 mt-1.5 text-xs italic" style="color: var(--ink-muted);">
                 Click a choice above or press keys 1-{currentStep.options.length}
               </p>
@@ -640,26 +471,27 @@
             onNext={handleNextStep}
           />
         {/if}
-      {:else if screen === "vn-terminal" || screen === "sandbox"}
+      {:else}
         <TerminalOverlay
           bind:this={terminalOverlayRef}
           mission={currentMission}
-          terminalStep={currentVnScript.terminal}
           sandbox={activeSandbox}
           {repo}
-          {validation}
           entries={terminalEntries}
           {commandHistory}
           canUndo={undoStack.length > 0}
           onExecute={handleExecute}
           onClear={() => (terminalEntries = [])}
           onUndo={handleUndo}
-          onReset={handleResetTerminal}
-          onOpenConflicts={handleOpenConflicts}
-          onOpenManual={() => (manualOpen = true)}
+          onReset={() => (activeSandbox ? loadSandbox(activeSandbox) : resetWorkspace(currentMission.setup()))}
+          onOpenConflicts={(p) => {
+            const paths = p ? [p] : getConflictedPaths(repo);
+            if (paths.length > 0) modal = { kind: "conflict", paths };
+          }}
+          onOpenManual={() => (modal = { kind: "manual" })}
           onOpenMenu={() => {
-            menuOpen = true;
-            playPaperClick(audioEnabled, { pitch: 1.05, gain: 0.055 });
+            modal = { kind: "menu" };
+            playPaperClick(audioEnabled, 1.05, 0.055);
           }}
         />
       {/if}
@@ -667,18 +499,26 @@
   {/if}
 
   <GameMenuDialog
-    bind:open={menuOpen}
+    open={modal.kind === "menu"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "menu") closeModal();
+    }}
     canOpenHistory={dialogueLog.length > 0 && screen !== "sandbox"}
-    onOpenHistory={() => (historyOpen = true)}
-    onOpenChapters={() => (chaptersOpen = true)}
-    onOpenManual={() => (manualOpen = true)}
-    onOpenSettings={() => (settingsOpen = true)}
-    onReturnTitle={() => (screen = "title")}
+    onOpenHistory={() => (modal = { kind: "history" })}
+    onOpenChapters={() => (modal = { kind: "chapters" })}
+    onOpenManual={() => (modal = { kind: "manual" })}
+    onOpenSettings={() => (modal = { kind: "settings" })}
+    onReturnTitle={() => {
+      closeModal();
+      screen = "title";
+    }}
   />
 
   <ChapterDrawer
-    bind:open={chaptersOpen}
-    hideTrigger={true}
+    open={modal.kind === "chapters"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "chapters") closeModal();
+    }}
     {activeMissionId}
     activeSandboxId={activeSandbox?.id ?? null}
     {completed}
@@ -687,39 +527,64 @@
     onSelectSandbox={loadSandbox}
   />
 
-  <FieldManualDialog bind:open={manualOpen} hideTrigger={true} />
+  <FieldManualDialog
+    open={modal.kind === "manual"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "manual") closeModal();
+    }}
+  />
 
-  <DialogueHistoryDialog bind:open={historyOpen} entries={dialogueLog} />
+  <DialogueHistoryDialog
+    open={modal.kind === "history"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "history") closeModal();
+    }}
+    entries={dialogueLog}
+  />
 
   <SettingsDialog
-    bind:open={settingsOpen}
+    open={modal.kind === "settings"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "settings") closeModal();
+    }}
     bind:audioEnabled
     bind:instantText
     bind:duskPaperEnabled
   />
 
   <PatchStagerDialog
-    bind:open={patchOpen}
-    path={patchPath}
-    hunks={patchHunks}
-    onApply={handlePatchApply}
-    onClose={() => (patchOpen = false)}
+    open={modal.kind === "patch"}
+    path={modal.kind === "patch" ? modal.path : ""}
+    hunks={modal.kind === "patch" ? modal.hunks : []}
+    onApply={(ids) => {
+      if (modal.kind !== "patch") return;
+      const p = modal.path;
+      closeModal();
+      commitModalMutation(`[patch-stage ${p}]`, applyPatchHunkSelection(repo, p, ids));
+    }}
+    onClose={closeModal}
   />
 
   <ConflictResolverDialog
-    bind:open={conflictOpen}
+    open={modal.kind === "conflict"}
     {repo}
-    paths={conflictPaths}
-    onResolve={handleConflictResolve}
-    onClose={() => (conflictOpen = false)}
+    paths={modal.kind === "conflict" ? modal.paths : []}
+    onResolve={(p, content) => commitModalMutation(`[resolve ${p}]`, applyConflictResolution(repo, p, content))}
+    onClose={closeModal}
   />
 
   <RebaseEditorDialog
-    bind:open={rebaseOpen}
-    base={rebaseBase}
-    items={rebaseItems}
-    autosquash={rebaseAutosquash}
-    onApply={handleRebaseApply}
-    onAbort={handleRebaseAbort}
+    open={modal.kind === "rebase"}
+    base={modal.kind === "rebase" ? modal.base : ""}
+    items={modal.kind === "rebase" ? modal.items : []}
+    autosquash={modal.kind === "rebase" ? modal.autosquash : false}
+    onApply={(items) => {
+      closeModal();
+      commitModalMutation("[interactive-rebase execute]", applyInteractiveRebasePlan(repo, items));
+    }}
+    onAbort={() => {
+      if (repo.operation.type === "interactive-rebase-plan") handleExecute("git rebase --abort");
+      closeModal();
+    }}
   />
 </div>

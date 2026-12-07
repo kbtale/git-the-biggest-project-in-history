@@ -6,7 +6,6 @@
     DialogContent,
     DialogDescription,
     DialogTitle,
-    DialogTrigger,
   } from "@ui-sdk/svelte/dialog";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
   import { Input } from "@ui-sdk/svelte/input";
@@ -25,11 +24,11 @@
   ];
 
   interface Props {
-    open?: boolean;
-    hideTrigger?: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
   }
 
-  let { open = $bindable(false), hideTrigger = false }: Props = $props();
+  let { open, onOpenChange }: Props = $props();
 
   let query = $state("");
   let category = $state<CategoryFilter>("all");
@@ -52,15 +51,7 @@
   const totalFlags = GIT_COMMAND_CATALOG.reduce((sum, cmd) => sum + cmd.flags.length, 0);
 </script>
 
-<Dialog bind:open>
-  {#if !hideTrigger}
-    <DialogTrigger
-      class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-      style="border-color: var(--border-strong); color: var(--accent-cyan);"
-    >
-      Field Manual
-    </DialogTrigger>
-  {/if}
+<Dialog {open} {onOpenChange}>
   <DialogBackdrop class="fixed inset-0 bg-black/75 z-50" />
   <DialogContent
     class="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(95vw,920px)] h-[min(88vh,760px)] flex flex-col rounded-lg border shadow-2xl overflow-hidden"

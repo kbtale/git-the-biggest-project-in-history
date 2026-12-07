@@ -203,7 +203,6 @@ export interface RepoState {
   counter: number;
   protectedBranches: string[];
   requireSignoff?: boolean;
-  forbidDirectMainPush?: boolean;
   forbidUnsafeForcePush?: boolean;
 }
 

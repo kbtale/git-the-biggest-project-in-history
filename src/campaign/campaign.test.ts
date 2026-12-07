@@ -44,7 +44,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       expect(m?.chapterNumber).toBe(i + 1);
       if (!m) continue;
       const initial = m.setup();
-      expect(m.validate(initial, []).complete, `${m.id} should not start solved`).toBe(false);
+      expect(m.validate(initial, []), `${m.id} should not start solved`).toBe(false);
     }
     expect(calculateParRating(2, 3).stars).toBe(3);
     expect(calculateParRating(5, 3).stars).toBe(2);
@@ -62,7 +62,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       ]).nextState;
     }
     s1 = runCommands(s1, ['git commit -m "feat: raise alignment threshold"']);
-    expect(m1.validate(s1, []).complete).toBe(true);
+    expect(m1.validate(s1, [])).toBe(true);
 
     const m2 = requireMission("ch-02-sacred-trunk");
     const s2 = runCommands(m2.setup(), [
@@ -71,7 +71,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "git add banner.ts",
       'git commit -s -m "fix: calibrated banner"',
     ]);
-    expect(m2.validate(s2, []).complete).toBe(true);
+    expect(m2.validate(s2, [])).toBe(true);
 
     const m3 = requireMission("ch-03-frictionless-alignment");
     const s3 = runCommands(m3.setup(), [
@@ -80,7 +80,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "git branch -d fix/ethics-banner",
       'git tag -a v0.1-alpha -m "Alpha release"',
     ]);
-    expect(m3.validate(s3, []).complete).toBe(true);
+    expect(m3.validate(s3, [])).toBe(true);
   });
 
   it("solves Act II (Chapters 4 to 7)", () => {
@@ -94,7 +94,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "export const AUDIT_LOG = true;\nexport const SOVEREIGN_PRICE = 9900;\n",
     ).nextState;
     s4 = runCommands(s4, ["git add pricing.ts", 'git commit -m "merge: sovereign + audit"']);
-    expect(m4.validate(s4, []).complete).toBe(true);
+    expect(m4.validate(s4, [])).toBe(true);
 
     const m5 = requireMission("ch-05-pivot-before-lunch");
     const s5 = runCommands(m5.setup(), [
@@ -106,7 +106,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "git switch -",
       "git stash pop",
     ]);
-    expect(m5.validate(s5, []).complete).toBe(true);
+    expect(m5.validate(s5, [])).toBe(true);
 
     const m6 = requireMission("ch-06-plucking-the-needle");
     let s6 = m6.setup();
@@ -114,11 +114,11 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
     const targetHash = pickaxe.lines[0]?.text.split(" ")[0] ?? "";
     expect(targetHash).toHaveLength(7);
     s6 = runCommands(s6, [`git cherry-pick -x ${targetHash}`]);
-    expect(m6.validate(s6, []).complete).toBe(true);
+    expect(m6.validate(s6, [])).toBe(true);
 
     const m7 = requireMission("ch-07-keynote-merge");
     const s7 = runCommands(m7.setup(), ["git revert -m 1 HEAD", "git push"]);
-    expect(m7.validate(s7, []).complete).toBe(true);
+    expect(m7.validate(s7, [])).toBe(true);
   });
 
   it("solves Act III (Chapters 8 to 11)", () => {
@@ -129,11 +129,11 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "git rm debug.ts",
       'git commit -m "feat: clean passkey auth"',
     ]);
-    expect(m8.validate(s8, []).complete).toBe(true);
+    expect(m8.validate(s8, [])).toBe(true);
 
     const m9 = requireMission("ch-09-straightening-timeline");
     const s9 = runCommands(m9.setup(), ["git fetch --prune", "git rebase --autostash origin/main"]);
-    expect(m9.validate(s9, []).complete).toBe(true);
+    expect(m9.validate(s9, [])).toBe(true);
 
     const m10 = requireMission("ch-10-forensic-autosquash");
     let s10 = m10.setup();
@@ -147,7 +147,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       expect(applied.exitCode).toBe(0);
       s10 = applied.nextState;
     }
-    expect(m10.validate(s10, []).complete).toBe(true);
+    expect(m10.validate(s10, [])).toBe(true);
 
     const m11 = requireMission("ch-11-32-commits");
     let s11 = runCommands(m11.setup(), ["git bisect start HEAD v0.9"]);
@@ -157,7 +157,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       bisected.lines.find((l) => l.text.includes("is the first bad commit"))?.text ?? "";
     const culpritHash = culpritLine.split(" ")[0] ?? "";
     s11 = runCommands(bisected.nextState, ["git bisect reset", `git tag culprit ${culpritHash}`]);
-    expect(m11.validate(s11, []).complete).toBe(true);
+    expect(m11.validate(s11, [])).toBe(true);
   });
 
   it("solves Act IV Final Bosses (Chapters 12 to 16)", () => {
@@ -166,13 +166,13 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "git reset --hard HEAD@{1}",
       "git push --force-with-lease origin feat/ethics-engine",
     ]);
-    expect(m12.validate(s12, []).complete).toBe(true);
+    expect(m12.validate(s12, [])).toBe(true);
 
     const m13 = requireMission("ch-13-organ-transplant");
     const s13 = runCommands(m13.setup(), [
       "git rebase --onto main feat/abandoned-metaverse feat/neural-cache",
     ]);
-    expect(m13.validate(s13, []).complete).toBe(true);
+    expect(m13.validate(s13, [])).toBe(true);
 
     const m14 = requireMission("ch-14-two-places-at-once");
     const s14 = runCommands(m14.setup(), [
@@ -184,7 +184,7 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "cd /repo/providence-365",
       "git worktree remove ../hotfix",
     ]);
-    expect(m14.validate(s14, []).complete).toBe(true);
+    expect(m14.validate(s14, [])).toBe(true);
 
     const m15 = requireMission("ch-15-groundhog-day");
     let s15 = runCommands(m15.setup(), ["git config rerere.enabled true"]);
@@ -196,13 +196,13 @@ describe("Heavig Corp 16-chapter campaign end-to-end solvability", () => {
       "export const UNIFIED_POLICY = true;\n",
     ).nextState;
     s15 = runCommands(s15, ["git add policy.ts", 'git commit -m "merge: unified policy"']);
-    expect(m15.validate(s15, []).complete).toBe(true);
+    expect(m15.validate(s15, [])).toBe(true);
 
     const m16 = requireMission("ch-16-scorched-earth");
     const s16 = runCommands(m16.setup(), [
       "git filter-repo --path training_data_leaked_keys.csv --invert-paths",
       "git push --force-with-lease origin main",
     ]);
-    expect(m16.validate(s16, []).complete).toBe(true);
+    expect(m16.validate(s16, [])).toBe(true);
   });
 });

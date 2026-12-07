@@ -33,9 +33,32 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 15
+          }
+        },
+        "noForEach": "error",
+        "noUselessSwitchCase": "error",
+        "noExtraBooleanCast": "error",
+        "noUselessTernary": "error"
+      },
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
       "security": {
         "noDangerouslySetInnerHtml": "error",
         "noGlobalEval": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noUselessElse": "error",
+        "useCollapsedElseIf": "error",
+        "useTemplate": "error",
+        "noNestedTernary": "error"
       },
       "suspicious": {
         "noExplicitAny": "error"

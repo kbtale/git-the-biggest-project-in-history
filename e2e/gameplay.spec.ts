@@ -1,4 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+async function advanceUntilVisible(page: Page, target: Locator, maxClicks = 14) {
+  for (let i = 0; i < maxClicks; i++) {
+    if (await target.isVisible()) return;
+    const choice = page.locator("button.paper-choice-slip").first();
+    if (await choice.isVisible()) {
+      await choice.click();
+    } else {
+      await page.getByRole("button", { name: /Continue dialogue/i }).click();
+    }
+  }
+}
 
 test.describe("Git: The Biggest Project in History - Visual Novel & Guided Terminal QA", () => {
   test("plays from minimal Title Screen through VN choices, guided CRT terminal steps, and aftermath with zero console errors", async ({
@@ -33,22 +45,15 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     const choiceBtn = page.getByRole("button", {
       name: /Does Sovereign tier include basic healthcare/i,
     });
-    for (let i = 0; i < 6; i++) {
-      if (await choiceBtn.isVisible()) break;
-      await page.getByRole("button", { name: /Continue dialogue/i }).click();
-    }
+    await advanceUntilVisible(page, choiceBtn, 6);
     await expect(choiceBtn).toBeVisible();
     await page.waitForTimeout(200);
     await page.screenshot({ path: "test-results/vn-03-choice-overlay.png" });
 
     await choiceBtn.click();
 
-    for (let i = 0; i < 6; i++) {
-      if (await page.locator("#git-terminal-input").isVisible()) break;
-      await page.getByRole("button", { name: /Continue dialogue/i }).click();
-    }
-
     const terminalInput = page.locator("#git-terminal-input");
+    await advanceUntilVisible(page, terminalInput, 6);
     await expect(terminalInput).toBeVisible();
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await page.waitForTimeout(950);
@@ -72,11 +77,9 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await expect(page.getByText(/Aftermath/)).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05-aftermath.png" });
 
-    for (let i = 0; i < 6; i++) {
-      if (await page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/).isVisible()) break;
-      await page.getByRole("button", { name: /Continue dialogue/i }).click();
-    }
-    await expect(page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeVisible();
+    const ch2Header = page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/);
+    await advanceUntilVisible(page, ch2Header, 6);
+    await expect(ch2Header).toBeVisible();
     await expect(page.getByText(/Incident Resolved/i)).toHaveCount(0);
 
     await page.keyboard.press("Escape");
@@ -85,15 +88,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
     await page.getByRole("button", { name: /04\. Conflicting Visions of Humanity/ }).click();
 
-    for (let i = 0; i < 14; i++) {
-      if (await terminalInput.isVisible()) break;
-      const choiceBtn4 = page.locator("button.paper-choice-slip").first();
-      if (await choiceBtn4.isVisible()) {
-        await choiceBtn4.click();
-      } else {
-        await page.getByRole("button", { name: /Continue dialogue/i }).click();
-      }
-    }
+    await advanceUntilVisible(page, terminalInput, 14);
 
     await terminalInput.fill("git merge feat/sovereign-tier");
     await terminalInput.press("Enter");

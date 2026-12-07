@@ -4,7 +4,7 @@ import {
   getHeadCommitHash,
   getReachableCommits,
 } from "../engine/repo-helpers";
-import type { RepoState } from "../engine/types";
+import type { CommitNode, RepoState } from "../engine/types";
 
 export interface RefBadge {
   label: string;
@@ -53,6 +53,169 @@ function laneColor(lane: number): string {
   return LANE_COLORS[lane % LANE_COLORS.length] ?? "#34d399";
 }
 
+function paintLaneChain(
+  state: RepoState,
+  startHash: string | null,
+  lane: number,
+  commitLane: Map<string, number>,
+): boolean {
+  let curr = startHash;
+  let assignedAny = false;
+  const seen = new Set<string>();
+  while (curr && !seen.has(curr) && !commitLane.has(curr)) {
+    seen.add(curr);
+    commitLane.set(curr, lane);
+    assignedAny = true;
+    curr = state.commits[curr]?.parents[0] ?? null;
+  }
+  return assignedAny;
+}
+
+function assignRemoteLanes(
+  state: RepoState,
+  commitLane: Map<string, number>,
+  startLane: number,
+): number {
+  let nextLane = startLane;
+  for (const remote of Object.values(state.remotes)) {
+    for (const hash of Object.values(remote.tracking)) {
+      if (paintLaneChain(state, hash, nextLane, commitLane)) nextLane++;
+    }
+  }
+  return nextLane;
+}
+
+function assignCommitLanes(
+  state: RepoState,
+  branchOrder: string[],
+  visibleCommits: CommitNode[],
+  reachable: Set<string>,
+): Map<string, number> {
+  const commitLane = new Map<string, number>();
+  let nextLane = 0;
+  for (const branch of branchOrder) {
+    const painted = paintLaneChain(state, state.branches[branch] ?? null, nextLane, commitLane);
+    if (painted || branch === "main") nextLane++;
+  }
+  nextLane = assignRemoteLanes(state, commitLane, nextLane);
+  const orphanLane = Math.max(nextLane, 1);
+  for (const c of visibleCommits) {
+    if (!commitLane.has(c.hash)) commitLane.set(c.hash, reachable.has(c.hash) ? 0 : orphanLane);
+  }
+  return commitLane;
+}
+
+function addRemoteBadges(state: RepoState, add: (hash: string, badge: RefBadge) => void): void {
+  for (const remoteName of Object.keys(state.remotes).sort()) {
+    const tracking = state.remotes[remoteName]?.tracking ?? {};
+    for (const b of Object.keys(tracking).sort()) {
+      const tip = tracking[b];
+      if (tip) add(tip, { label: `${remoteName}/${b}`, kind: "remote" });
+    }
+  }
+}
+
+function collectRefBadges(
+  state: RepoState,
+  branchOrder: string[],
+  headHash: string | null,
+  headBranch: string | null,
+): Map<string, RefBadge[]> {
+  const badgeMap = new Map<string, RefBadge[]>();
+  const add = (hash: string, badge: RefBadge) => {
+    const list = badgeMap.get(hash) ?? [];
+    list.push(badge);
+    badgeMap.set(hash, list);
+  };
+  if (headHash && !headBranch) {
+    add(headHash, { label: "HEAD (detached)", kind: "head", active: true });
+  }
+  for (const name of branchOrder) {
+    const tip = state.branches[name];
+    if (!tip) continue;
+    const isHead = name === headBranch;
+    add(tip, {
+      label: isHead ? `HEAD -> ${name}` : name,
+      kind: isHead ? "head" : "branch",
+      active: isHead,
+    });
+  }
+  addRemoteBadges(state, add);
+  for (const tagName of Object.keys(state.tags).sort()) {
+    const tag = state.tags[tagName];
+    if (tag) add(tag.target, { label: `tag:${tagName}`, kind: "tag" });
+  }
+  return badgeMap;
+}
+
+function getBisectRole(state: RepoState, hash: string): DagLayoutNode["bisectRole"] {
+  const b = state.bisect;
+  if (!b?.active) return "none";
+  if (b.current === hash) return "current";
+  if (b.bad === hash) return "bad";
+  if (b.good.includes(hash)) return "good";
+  if (b.skipped.includes(hash)) return "skipped";
+  if (b.candidates.includes(hash)) return "suspect";
+  return "none";
+}
+
+function buildDepthLookup(state: RepoState): (hash: string) => number {
+  const memo = new Map<string, number>();
+  const getDepth = (hash: string, visiting = new Set<string>()): number => {
+    const cached = memo.get(hash);
+    if (cached !== undefined) return cached;
+    if (visiting.has(hash)) return 0;
+    visiting.add(hash);
+    const node = state.commits[hash];
+    if (!node || node.parents.length === 0) {
+      memo.set(hash, 0);
+      return 0;
+    }
+    let maxParent = 0;
+    for (const p of node.parents) maxParent = Math.max(maxParent, getDepth(p, visiting) + 1);
+    memo.set(hash, maxParent);
+    return maxParent;
+  };
+  return (hash) => getDepth(hash);
+}
+
+function createDagEdge(
+  parent: DagLayoutNode,
+  child: DagLayoutNode,
+  parentHash: string,
+  parentIdx: number,
+): DagLayoutEdge {
+  const dx = Math.max(24, Math.abs(child.x - parent.x) * 0.45);
+  const path =
+    parent.y === child.y
+      ? `M ${parent.x} ${parent.y} L ${child.x} ${child.y}`
+      : `M ${parent.x} ${parent.y} C ${parent.x + dx} ${parent.y}, ${child.x - dx} ${child.y}, ${child.x} ${child.y}`;
+  return {
+    id: `${parentHash}-${child.hash}`,
+    fromHash: parentHash,
+    toHash: child.hash,
+    path,
+    color: parentIdx > 0 ? child.color : parent.color,
+    orphaned: child.orphaned || parent.orphaned,
+    isMergeEdge: parentIdx > 0,
+  };
+}
+
+function buildEdges(
+  nodes: DagLayoutNode[],
+  nodeByHash: Map<string, DagLayoutNode>,
+): DagLayoutEdge[] {
+  const edges: DagLayoutEdge[] = [];
+  for (const child of nodes) {
+    for (let parentIdx = 0; parentIdx < child.parents.length; parentIdx++) {
+      const parentHash = child.parents[parentIdx];
+      const parent = parentHash ? nodeByHash.get(parentHash) : undefined;
+      if (parent && parentHash) edges.push(createDagEdge(parent, child, parentHash, parentIdx));
+    }
+  }
+  return edges;
+}
+
 export function computeDagLayout(state: RepoState, includeOrphans: boolean): DagLayout {
   const reachable = getReachableCommits(state, getAllReferencedRoots(state));
   const headHash = getHeadCommitHash(state);
@@ -60,144 +223,32 @@ export function computeDagLayout(state: RepoState, includeOrphans: boolean): Dag
 
   const allCommits = Object.values(state.commits).sort((a, b) => a.timestamp - b.timestamp);
   const hasOrphans = allCommits.some((c) => !reachable.has(c.hash));
-
   const visibleCommits = allCommits.filter((c) => includeOrphans || reachable.has(c.hash));
   const compact = visibleCommits.length > 14;
   const colGap = compact ? 58 : 136;
   const laneGap = compact ? 64 : 86;
-  const padX = 96;
-  const padY = 86;
 
   const branchOrder = Object.keys(state.branches).sort((a, b) => {
     if (a === "main") return -1;
     if (b === "main") return 1;
     return a.localeCompare(b);
   });
+  const commitLane = assignCommitLanes(state, branchOrder, visibleCommits, reachable);
+  const badgeMap = collectRefBadges(state, branchOrder, headHash, headBranch);
+  const getDepth = buildDepthLookup(state);
 
-  const commitLane = new Map<string, number>();
-  let nextLane = 0;
-
-  for (const branch of branchOrder) {
-    const lane = nextLane;
-    let curr: string | null = state.branches[branch] ?? null;
-    let assignedAny = false;
-    const seen = new Set<string>();
-    while (curr && !seen.has(curr)) {
-      seen.add(curr);
-      if (!commitLane.has(curr)) {
-        commitLane.set(curr, lane);
-        assignedAny = true;
-      } else {
-        break;
-      }
-      curr = state.commits[curr]?.parents[0] ?? null;
-    }
-    if (assignedAny || branch === "main") {
-      nextLane++;
-    }
-  }
-
-  for (const remote of Object.values(state.remotes)) {
-    for (const hash of Object.values(remote.tracking)) {
-      if (!commitLane.has(hash)) {
-        let curr: string | null = hash;
-        const lane = nextLane++;
-        const seen = new Set<string>();
-        while (curr && !seen.has(curr)) {
-          seen.add(curr);
-          if (commitLane.has(curr)) break;
-          commitLane.set(curr, lane);
-          curr = state.commits[curr]?.parents[0] ?? null;
-        }
-      }
-    }
-  }
-
-  const orphanLane = Math.max(nextLane, 1);
-  for (const c of visibleCommits) {
-    if (!commitLane.has(c.hash)) {
-      commitLane.set(c.hash, reachable.has(c.hash) ? 0 : orphanLane);
-    }
-  }
-
-  const badgeMap = new Map<string, RefBadge[]>();
-  const addBadge = (hash: string, badge: RefBadge): void => {
-    const list = badgeMap.get(hash) ?? [];
-    list.push(badge);
-    badgeMap.set(hash, list);
-  };
-
-  if (headHash && !headBranch) {
-    addBadge(headHash, { label: "HEAD (detached)", kind: "head", active: true });
-  }
-  for (const name of branchOrder) {
-    const tip = state.branches[name];
-    if (tip) {
-      addBadge(tip, {
-        label: name === headBranch ? `HEAD -> ${name}` : name,
-        kind: name === headBranch ? "head" : "branch",
-        active: name === headBranch,
-      });
-    }
-  }
-  for (const remoteName of Object.keys(state.remotes).sort()) {
-    const remote = state.remotes[remoteName];
-    if (!remote) continue;
-    for (const b of Object.keys(remote.tracking).sort()) {
-      const tip = remote.tracking[b];
-      if (tip) addBadge(tip, { label: `${remoteName}/${b}`, kind: "remote" });
-    }
-  }
-  for (const tagName of Object.keys(state.tags).sort()) {
-    const tag = state.tags[tagName];
-    if (tag) addBadge(tag.target, { label: `tag:${tagName}`, kind: "tag" });
-  }
-
-  const depthMemo = new Map<string, number>();
-  const getDepth = (hash: string, visiting = new Set<string>()): number => {
-    const cached = depthMemo.get(hash);
-    if (cached !== undefined) return cached;
-    if (visiting.has(hash)) return 0;
-    visiting.add(hash);
-    const node = state.commits[hash];
-    if (!node || node.parents.length === 0) {
-      depthMemo.set(hash, 0);
-      return 0;
-    }
-    let maxParentDepth = 0;
-    for (const p of node.parents) {
-      maxParentDepth = Math.max(maxParentDepth, getDepth(p, visiting) + 1);
-    }
-    depthMemo.set(hash, maxParentDepth);
-    return maxParentDepth;
-  };
-
-  const occupiedCells = new Set<string>();
+  const occupied = new Set<string>();
   const nodeByHash = new Map<string, DagLayoutNode>();
   const nodes: DagLayoutNode[] = visibleCommits.map((commit) => {
     const lane = commitLane.get(commit.hash) ?? 0;
     let col = getDepth(commit.hash);
-    while (occupiedCells.has(`${col}:${lane}`)) {
-      col += 1;
-    }
-    occupiedCells.add(`${col}:${lane}`);
-    const x = padX + col * colGap;
-    const y = padY + lane * laneGap;
+    while (occupied.has(`${col}:${lane}`)) col += 1;
+    occupied.add(`${col}:${lane}`);
     const orphaned = !reachable.has(commit.hash);
-
-    let bisectRole: DagLayoutNode["bisectRole"] = "none";
-    if (state.bisect?.active) {
-      if (state.bisect.current === commit.hash) bisectRole = "current";
-      else if (state.bisect.bad === commit.hash) bisectRole = "bad";
-      else if (state.bisect.good.includes(commit.hash)) bisectRole = "good";
-      else if (state.bisect.skipped.includes(commit.hash)) bisectRole = "skipped";
-      else if (state.bisect.candidates.includes(commit.hash)) bisectRole = "suspect";
-    }
-
     const node: DagLayoutNode = {
       hash: commit.hash,
-      x,
-      y,
+      x: 96 + col * colGap,
+      y: 86 + lane * laneGap,
       lane,
       color: orphaned ? "#64748b" : laneColor(lane),
       subject: commit.message.split("\n")[0] ?? "",
@@ -207,40 +258,17 @@ export function computeDagLayout(state: RepoState, includeOrphans: boolean): Dag
       isHead: commit.hash === headHash,
       isDetachedHead: commit.hash === headHash && headBranch === null,
       badges: badgeMap.get(commit.hash) ?? [],
-      bisectRole,
+      bisectRole: getBisectRole(state, commit.hash),
     };
     nodeByHash.set(commit.hash, node);
     return node;
   });
 
-  const edges: DagLayoutEdge[] = [];
-  for (const child of nodes) {
-    child.parents.forEach((parentHash, parentIdx) => {
-      const parent = nodeByHash.get(parentHash);
-      if (!parent) return;
-      const dx = Math.max(24, Math.abs(child.x - parent.x) * 0.45);
-      const path =
-        parent.y === child.y
-          ? `M ${parent.x} ${parent.y} L ${child.x} ${child.y}`
-          : `M ${parent.x} ${parent.y} C ${parent.x + dx} ${parent.y}, ${child.x - dx} ${child.y}, ${child.x} ${child.y}`;
-      edges.push({
-        id: `${parentHash}-${child.hash}`,
-        fromHash: parentHash,
-        toHash: child.hash,
-        path,
-        color: parentIdx > 0 ? child.color : parent.color,
-        orphaned: child.orphaned || parent.orphaned,
-        isMergeEdge: parentIdx > 0,
-      });
-    });
-  }
-
   const maxX = nodes.reduce((acc, n) => Math.max(acc, n.x), 300);
   const maxY = nodes.reduce((acc, n) => Math.max(acc, n.y), 140);
-
   return {
     nodes,
-    edges,
+    edges: buildEdges(nodes, nodeByHash),
     width: maxX + 160,
     height: maxY + 110,
     compact,

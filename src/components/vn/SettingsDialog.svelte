@@ -12,20 +12,22 @@
 
   interface Props {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
     audioEnabled: boolean;
     instantText: boolean;
     duskPaperEnabled: boolean;
   }
 
   let {
-    open = $bindable(false),
+    open,
+    onOpenChange,
     audioEnabled = $bindable(true),
     instantText = $bindable(false),
     duskPaperEnabled = $bindable(false),
   }: Props = $props();
 </script>
 
-<Dialog bind:open>
+<Dialog {open} {onOpenChange}>
   <DialogBackdrop class="fixed inset-0 bg-[#1e140d]/65 z-50" />
   <DialogContent
     class="paper-panel fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(92vw,460px)] overflow-hidden"
