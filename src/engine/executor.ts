@@ -20,6 +20,7 @@ import {
   runStatus,
 } from "./commands/inspect";
 import { runConfig, runFetch, runPull, runPush, runRemote } from "./commands/remotes";
+import { err, line, ok } from "./commands/shared";
 import { applyConflictResolution, runShellCommand } from "./commands/shell";
 import {
   applyPatchHunkSelection,
@@ -34,190 +35,146 @@ import {
 import { formatCommandHelp, GIT_COMMAND_CATALOG, getCommandSpec } from "./flag-catalog";
 import { getFlagBool, type ParsedCommand, parseCommandLine, tokenizeShellInput } from "./parser";
 import { getActiveWorktree } from "./repo-helpers";
-import type { ExecutionResult, RepoState, TerminalLine } from "./types";
+import type { ExecutionResult, RepoState } from "./types";
 
-export type AdvancedCommandHandler = (state: RepoState, parsed: ParsedCommand) => ExecutionResult;
+type CommandHandler = (state: RepoState, parsed: ParsedCommand) => ExecutionResult;
 
-const advancedHandlers = new Map<string, AdvancedCommandHandler>();
-
-export function registerAdvancedCommand(name: string, handler: AdvancedCommandHandler): void {
-  advancedHandlers.set(name, handler);
-}
-
-function line(text: string, tone: TerminalLine["tone"] = "default"): TerminalLine {
-  return { text, tone };
-}
+const COMMAND_HANDLERS: Record<string, CommandHandler> = {
+  status: runStatus,
+  log: runLog,
+  diff: runDiff,
+  show: runShow,
+  blame: runBlame,
+  grep: runGrep,
+  shortlog: runShortlog,
+  "rev-parse": runRevParse,
+  "cat-file": runCatFile,
+  add: runAdd,
+  commit: runCommit,
+  rm: runRm,
+  mv: runMv,
+  restore: runRestore,
+  clean: runClean,
+  stash: runStash,
+  branch: runBranch,
+  switch: (s, p) => runSwitchOrCheckout(s, p, true),
+  checkout: (s, p) => runSwitchOrCheckout(s, p, false),
+  merge: runMerge,
+  tag: runTag,
+  "cherry-pick": runCherryPick,
+  revert: runRevert,
+  reset: runReset,
+  rebase: runRebase,
+  reflog: runReflog,
+  bisect: runBisect,
+  worktree: runWorktree,
+  rerere: runRerere,
+  "filter-repo": runFilterRepo,
+  remote: runRemote,
+  fetch: runFetch,
+  pull: runPull,
+  push: runPush,
+  config: runConfig,
+};
 
 export function executeCommand(state: RepoState, rawInput: string): ExecutionResult {
   const parsed = parseCommandLine(rawInput);
-  if (!parsed) {
-    return { nextState: state, lines: [], exitCode: 0, events: [] };
-  }
-
-  if (parsed.program !== "git") {
-    return runShellCommand(state, parsed);
-  }
-
+  if (!parsed) return ok(state);
+  if (parsed.program !== "git") return runShellCommand(state, parsed);
   if (getFlagBool(parsed, "version") && !parsed.subcommand) {
-    return {
-      nextState: state,
-      lines: [line("git version 2.49.0 (Heavig Corp Sub-Basement Edition)", "muted")],
-      exitCode: 0,
-      events: [],
-    };
+    return ok(state, [line("git version 2.49.0 (Heavig Corp Sub-Basement Edition)", "muted")]);
   }
-
-  if (!parsed.subcommand || (getFlagBool(parsed, "help") && !parsed.subcommand)) {
-    return {
-      nextState: state,
-      lines: [
-        line("usage: git <command> [<args>]", "accent"),
-        line(
-          "Run 'git <command> --help' for all flags and examples, or 'help' for workspace utilities.",
-          "muted",
-        ),
-      ],
-      exitCode: 0,
-      events: [],
-    };
+  if (!parsed.subcommand) {
+    return ok(state, [
+      line("usage: git <command> [<args>]", "accent"),
+      line(
+        "Run 'git <command> --help' for all flags and examples, or 'help' for workspace utilities.",
+        "muted",
+      ),
+    ]);
   }
-
   if (getFlagBool(parsed, "help") || getFlagBool(parsed, "h")) {
     const spec = getCommandSpec(parsed.subcommand);
     if (spec) {
-      return {
-        nextState: state,
-        lines: formatCommandHelp(spec).map((t) =>
-          line(t, t.startsWith("usage:") ? "accent" : "default"),
-        ),
-        exitCode: 0,
-        events: [],
-      };
+      return ok(
+        state,
+        formatCommandHelp(spec).map((t) => line(t, t.startsWith("usage:") ? "accent" : "default")),
+      );
     }
   }
+  const handler = COMMAND_HANDLERS[parsed.subcommand];
+  if (handler) return handler(state, parsed);
 
-  switch (parsed.subcommand) {
-    case "status":
-      return runStatus(state, parsed);
-    case "log":
-      return runLog(state, parsed);
-    case "diff":
-      return runDiff(state, parsed);
-    case "show":
-      return runShow(state, parsed);
-    case "blame":
-      return runBlame(state, parsed);
-    case "grep":
-      return runGrep(state, parsed);
-    case "shortlog":
-      return runShortlog(state, parsed);
-    case "rev-parse":
-      return runRevParse(state, parsed);
-    case "cat-file":
-      return runCatFile(state, parsed);
-    case "add":
-      return runAdd(state, parsed);
-    case "commit":
-      return runCommit(state, parsed);
-    case "rm":
-      return runRm(state, parsed);
-    case "mv":
-      return runMv(state, parsed);
-    case "restore":
-      return runRestore(state, parsed);
-    case "clean":
-      return runClean(state, parsed);
-    case "stash":
-      return runStash(state, parsed);
-    case "branch":
-      return runBranch(state, parsed);
-    case "switch":
-      return runSwitchOrCheckout(state, parsed, true);
-    case "checkout":
-      return runSwitchOrCheckout(state, parsed, false);
-    case "merge":
-      return runMerge(state, parsed);
-    case "tag":
-      return runTag(state, parsed);
-    case "cherry-pick":
-      return runCherryPick(state, parsed);
-    case "revert":
-      return runRevert(state, parsed);
-    case "reset":
-      return runReset(state, parsed);
-    case "rebase":
-      return runRebase(state, parsed);
-    case "reflog":
-      return runReflog(state, parsed);
-    case "bisect":
-      return runBisect(state, parsed);
-    case "worktree":
-      return runWorktree(state, parsed);
-    case "rerere":
-      return runRerere(state, parsed);
-    case "filter-repo":
-      return runFilterRepo(state, parsed);
-    case "remote":
-      return runRemote(state, parsed);
-    case "fetch":
-      return runFetch(state, parsed);
-    case "pull":
-      return runPull(state, parsed);
-    case "push":
-      return runPush(state, parsed);
-    case "config":
-      return runConfig(state, parsed);
-    default: {
-      const advanced = advancedHandlers.get(parsed.subcommand);
-      if (advanced) {
-        return advanced(state, parsed);
-      }
-      const suggestion = findClosestCommand(parsed.subcommand);
-      return {
-        nextState: state,
-        lines: [
-          line(`git: '${parsed.subcommand}' is not a git command. See 'git --help'.`, "error"),
-          ...(suggestion ? [line(`The most similar command is:\n\t${suggestion}`, "muted")] : []),
-        ],
-        exitCode: 1,
-        events: [],
-        ...(suggestion ? { coachTip: `Typo spotted - try 'git ${suggestion}'.` } : {}),
-      };
-    }
-  }
+  const suggestion = findClosestCommand(parsed.subcommand);
+  return err(
+    state,
+    `git: '${parsed.subcommand}' is not a git command. See 'git --help'.`,
+    suggestion ? `Typo spotted - try 'git ${suggestion}'.` : undefined,
+    {
+      lines: [
+        line(`git: '${parsed.subcommand}' is not a git command. See 'git --help'.`, "error"),
+        ...(suggestion ? [line(`The most similar command is:\n\t${suggestion}`, "muted")] : []),
+      ],
+    },
+  );
 }
 
 function findClosestCommand(input: string): string | null {
   let best: { name: string; score: number } | null = null;
   for (const spec of GIT_COMMAND_CATALOG) {
     const dist = levenshtein(input, spec.name);
-    if (dist <= 2 && (!best || dist < best.score)) {
-      best = { name: spec.name, score: dist };
-    }
+    if (dist <= 2 && (!best || dist < best.score)) best = { name: spec.name, score: dist };
   }
   return best?.name ?? null;
 }
 
 function levenshtein(a: string, b: string): number {
-  const dp: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
-    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
-  );
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
-    const row = dp[i];
-    const prev = dp[i - 1];
-    if (!row || !prev) continue;
+    const curr = [i];
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      row[j] = Math.min((prev[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
+      curr[j] = Math.min((prev[j] ?? 0) + 1, (curr[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
     }
+    prev = curr;
   }
-  return dp[a.length]?.[b.length] ?? 99;
+  return prev[b.length] ?? 99;
 }
 
 export interface AutocompleteSuggestion {
   value: string;
   description: string;
   kind: "command" | "flag" | "branch" | "tag" | "file" | "commit";
+}
+
+function collectRefSuggestions(state: RepoState, prefix: string): AutocompleteSuggestion[] {
+  const out: AutocompleteSuggestion[] = [];
+  const push = (values: string[], description: string, kind: AutocompleteSuggestion["kind"]) => {
+    for (const value of values.sort()) {
+      if (value.startsWith(prefix)) out.push({ value, description, kind });
+    }
+  };
+  push(Object.keys(state.branches), "Local branch", "branch");
+  const remotes = Object.entries(state.remotes).flatMap(([r, info]) =>
+    Object.keys(info.tracking).map((b) => `${r}/${b}`),
+  );
+  push(remotes, "Remote tracking branch", "branch");
+  push(Object.keys(state.tags), "Tag", "tag");
+  push(Object.keys(getActiveWorktree(state).workingTree), "Workspace file", "file");
+  return out;
+}
+
+function collectFlagSuggestions(subcommand: string, prefix: string): AutocompleteSuggestion[] {
+  const spec = getCommandSpec(subcommand);
+  if (!spec || (!prefix.startsWith("-") && prefix !== "")) return [];
+  const out: AutocompleteSuggestion[] = [];
+  for (const flag of spec.flags) {
+    const val = prefix
+      ? flag.aliases.find((a) => a.startsWith(prefix))
+      : (flag.aliases[flag.aliases.length - 1] ?? `--${flag.canonical}`);
+    if (val) out.push({ value: val, description: flag.description, kind: "flag" });
+  }
+  return out;
 }
 
 export function getAutocompleteSuggestions(
@@ -233,78 +190,25 @@ export function getAutocompleteSuggestions(
       { value: "ls", description: "List workspace files", kind: "command" },
     ];
   }
-
-  const currentToken = endsWithSpace ? "" : (tokens[tokens.length - 1] ?? "");
-
-  if (tokens[0] === "git") {
-    if (tokens.length === 1 && !endsWithSpace) {
-      return [{ value: "git", description: "Git CLI", kind: "command" }];
-    }
-    if ((tokens.length === 1 && endsWithSpace) || (tokens.length === 2 && !endsWithSpace)) {
-      return GIT_COMMAND_CATALOG.filter((c) => c.name.startsWith(currentToken)).map((c) => ({
-        value: c.name,
-        description: c.summary,
-        kind: "command",
-      }));
-    }
-
-    const sub = tokens[1] ?? "";
-    const spec = getCommandSpec(sub);
-    const suggestions: AutocompleteSuggestion[] = [];
-
-    if (spec && (currentToken.startsWith("-") || currentToken === "")) {
-      for (const flag of spec.flags) {
-        const primary = flag.aliases[flag.aliases.length - 1] ?? `--${flag.canonical}`;
-        const matchingAlias = flag.aliases.find((a) => a.startsWith(currentToken));
-        if (currentToken.startsWith("-") && matchingAlias) {
-          suggestions.push({ value: matchingAlias, description: flag.description, kind: "flag" });
-        } else if (currentToken === "") {
-          suggestions.push({ value: primary, description: flag.description, kind: "flag" });
-        }
-      }
-    }
-
-    if (!currentToken.startsWith("-")) {
-      for (const branch of Object.keys(state.branches).sort()) {
-        if (branch.startsWith(currentToken)) {
-          suggestions.push({ value: branch, description: "Local branch", kind: "branch" });
-        }
-      }
-      for (const remoteName of Object.keys(state.remotes).sort()) {
-        const remote = state.remotes[remoteName];
-        if (!remote) continue;
-        for (const b of Object.keys(remote.tracking).sort()) {
-          const full = `${remoteName}/${b}`;
-          if (full.startsWith(currentToken)) {
-            suggestions.push({
-              value: full,
-              description: "Remote tracking branch",
-              kind: "branch",
-            });
-          }
-        }
-      }
-      for (const tag of Object.keys(state.tags).sort()) {
-        if (tag.startsWith(currentToken)) {
-          suggestions.push({ value: tag, description: "Tag", kind: "tag" });
-        }
-      }
-      const wt = getActiveWorktree(state);
-      for (const file of Object.keys(wt.workingTree).sort()) {
-        if (file.startsWith(currentToken)) {
-          suggestions.push({ value: file, description: "Workspace file", kind: "file" });
-        }
-      }
-    }
-
-    return suggestions.slice(0, 12);
+  const current = endsWithSpace ? "" : (tokens[tokens.length - 1] ?? "");
+  if (tokens[0] !== "git") {
+    return Object.keys(getActiveWorktree(state).workingTree)
+      .filter((f) => f.startsWith(current))
+      .slice(0, 10)
+      .map((value) => ({ value, description: "Workspace file", kind: "file" }));
   }
-
-  const wt = getActiveWorktree(state);
-  return Object.keys(wt.workingTree)
-    .filter((f) => f.startsWith(currentToken))
-    .slice(0, 10)
-    .map((f) => ({ value: f, description: "Workspace file", kind: "file" }));
+  if (tokens.length === 1 && !endsWithSpace)
+    return [{ value: "git", description: "Git CLI", kind: "command" }];
+  if ((tokens.length === 1 && endsWithSpace) || (tokens.length === 2 && !endsWithSpace)) {
+    return GIT_COMMAND_CATALOG.filter((c) => c.name.startsWith(current)).map((c) => ({
+      value: c.name,
+      description: c.summary,
+      kind: "command",
+    }));
+  }
+  const flags = collectFlagSuggestions(tokens[1] ?? "", current);
+  const refs = current.startsWith("-") ? [] : collectRefSuggestions(state, current);
+  return [...flags, ...refs].slice(0, 12);
 }
 
 export { applyConflictResolution, applyInteractiveRebasePlan, applyPatchHunkSelection };

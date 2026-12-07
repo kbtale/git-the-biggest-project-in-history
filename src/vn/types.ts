@@ -12,6 +12,8 @@ export type MoodId = "normal" | "amber-alert" | "red-alert" | "keynote-glare" | 
 
 export type CharacterId = "maren" | "trevor" | "gavin" | "gate" | "senator";
 
+export type SpeakerId = CharacterId | "intern" | "narrator";
+
 export type CharacterPosition = "left" | "center" | "right";
 
 export type CharacterPose = "calm" | "annoyed" | "smug" | "panicked" | "ominous" | "glitched";
@@ -23,22 +25,25 @@ export interface StageCharacter {
   speaking?: boolean;
 }
 
+export interface StagePose {
+  backdrop?: BackdropId;
+  mood?: MoodId;
+  stage?: StageCharacter[];
+}
+
 export interface PlayerStats {
   sanity: number;
   cynicism: number;
   corporate: number;
 }
 
-export interface VnDialogueStep {
+export interface VnDialogueStep extends StagePose {
   kind: "dialogue";
   speaker: string;
-  speakerId?: CharacterId | "intern" | "narrator";
+  speakerId: SpeakerId;
   role?: string;
   text: string;
-  backdrop?: BackdropId;
-  mood?: MoodId;
-  stage?: StageCharacter[];
-  sfx?: "blip" | "alert" | "glitch" | "step";
+  sfx?: "alert";
 }
 
 export interface VnChoiceOption {
@@ -48,26 +53,13 @@ export interface VnChoiceOption {
   reply: VnDialogueStep[];
 }
 
-export interface VnChoiceStep {
+export interface VnChoiceStep extends StagePose {
   kind: "choice";
   prompt: string;
-  backdrop?: BackdropId;
-  mood?: MoodId;
-  stage?: StageCharacter[];
   options: VnChoiceOption[];
 }
 
-export interface VnTerminalStep {
-  kind?: "terminal";
-  title: string;
-  investigationBrief: string;
-  commandGuidance: string;
-  backdrop?: BackdropId;
-  mood?: MoodId;
-  stage?: StageCharacter[];
-}
-
-export type VnStep = VnDialogueStep | VnChoiceStep | VnTerminalStep;
+export type VnStep = VnDialogueStep | VnChoiceStep;
 
 export interface ChapterVnScript {
   missionId: string;
@@ -75,7 +67,7 @@ export interface ChapterVnScript {
   initialMood: MoodId;
   initialStage: StageCharacter[];
   intro: VnStep[];
-  terminal: VnTerminalStep;
+  terminal: StagePose;
   outro: VnDialogueStep[];
 }
 

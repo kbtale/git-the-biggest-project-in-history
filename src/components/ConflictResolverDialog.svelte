@@ -19,7 +19,7 @@
     onClose: () => void;
   }
 
-  let { open = $bindable(), repo, paths, onResolve, onClose }: Props = $props();
+  let { open, repo, paths, onResolve, onClose }: Props = $props();
 
   let activePath = $state("");
   let editorContent = $state("");
@@ -68,13 +68,13 @@
     if (remaining.length > 0 && remaining[0]) {
       selectPath(remaining[0]);
     } else {
-      open = false;
+      onClose();
     }
   }
 </script>
 
 <Dialog
-  bind:open
+  {open}
   onOpenChange={(nextOpen) => {
     if (!nextOpen) onClose();
   }}

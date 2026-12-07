@@ -94,66 +94,72 @@
     onExecute(trimmed);
   }
 
+  function handleTabKey() {
+    const list = getAutocompleteSuggestions(repo, input);
+    if (list.length === 1 && list[0]) {
+      applySuggestion(list[0].value);
+      return;
+    }
+    if (list.length <= 1) return;
+    const picked = list[selectedSuggestion];
+    if (showSuggestions && picked) applySuggestion(picked.value);
+    else {
+      showSuggestions = true;
+      selectedSuggestion = 0;
+    }
+  }
+
+  function handleHistoryArrow(dir: -1 | 1) {
+    if (showSuggestions && suggestions.length > 0) {
+      selectedSuggestion = (selectedSuggestion + dir + suggestions.length) % suggestions.length;
+      return;
+    }
+    if (dir === -1) {
+      if (commandHistory.length === 0) return;
+      historyIndex = Math.min(commandHistory.length - 1, historyIndex + 1);
+      input = commandHistory[commandHistory.length - 1 - historyIndex] ?? "";
+      return;
+    }
+    if (historyIndex <= 0) {
+      historyIndex = -1;
+      input = "";
+      return;
+    }
+    historyIndex -= 1;
+    input = commandHistory[commandHistory.length - 1 - historyIndex] ?? "";
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     if (event.ctrlKey && event.key.toLowerCase() === "l") {
       event.preventDefault();
       onClear();
       return;
     }
-
     if (event.key === "Tab") {
       event.preventDefault();
-      const list = getAutocompleteSuggestions(repo, input);
-      if (list.length === 1 && list[0]) {
-        applySuggestion(list[0].value);
-        return;
-      }
-      if (list.length > 1) {
-        const picked = list[selectedSuggestion];
-        if (showSuggestions && picked) {
-          applySuggestion(picked.value);
-        } else {
-          showSuggestions = true;
-          selectedSuggestion = 0;
-        }
-      }
+      handleTabKey();
       return;
     }
-
     if (event.key === "Escape" && showSuggestions) {
       event.stopPropagation();
       showSuggestions = false;
       return;
     }
-
-    if (event.key === "ArrowUp") {
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
-      if (showSuggestions && suggestions.length > 0) {
-        selectedSuggestion = (selectedSuggestion - 1 + suggestions.length) % suggestions.length;
-        return;
-      }
-      if (commandHistory.length === 0) return;
-      const nextIdx = Math.min(commandHistory.length - 1, historyIndex + 1);
-      historyIndex = nextIdx;
-      input = commandHistory[commandHistory.length - 1 - nextIdx] ?? "";
-      return;
-    }
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (showSuggestions && suggestions.length > 0) {
-        selectedSuggestion = (selectedSuggestion + 1) % suggestions.length;
-        return;
-      }
-      if (historyIndex <= 0) {
-        historyIndex = -1;
-        input = "";
-        return;
-      }
-      historyIndex -= 1;
-      input = commandHistory[commandHistory.length - 1 - historyIndex] ?? "";
+      handleHistoryArrow(event.key === "ArrowUp" ? -1 : 1);
     }
   }
+
+  const TOKEN_BORDER: Record<string, string> = {
+    flag: "var(--accent-cyan)",
+    unknown: "var(--accent-danger)",
+  };
+  const TOKEN_COLOR: Record<string, string> = {
+    flag: "var(--accent-cyan)",
+    subcommand: "var(--accent-signal)",
+    unknown: "var(--accent-danger)",
+  };
 </script>
 
 <section
@@ -211,12 +217,12 @@
       {#each dissected as tok, idx (`${tok.raw}-${idx}`)}
         <span
           class="inline-flex flex-wrap items-baseline gap-1 px-1.5 py-0.5 rounded border max-w-full"
-          style="background: var(--surface-desk); border-color: {tok.kind === 'flag' ? 'var(--accent-cyan)' : tok.kind === 'unknown' ? 'var(--accent-danger)' : 'var(--border-hairline)'};"
+          style="background: var(--surface-desk); border-color: {TOKEN_BORDER[tok.kind] ?? 'var(--border-hairline)'};"
           title={tok.summary}
         >
           <span
             class="font-semibold"
-            style="color: {tok.kind === 'flag' ? 'var(--accent-cyan)' : tok.kind === 'subcommand' ? 'var(--accent-signal)' : tok.kind === 'unknown' ? 'var(--accent-danger)' : 'var(--accent-amber)'};"
+            style="color: {TOKEN_COLOR[tok.kind] ?? 'var(--accent-amber)'};"
           >
             {tok.raw}
           </span>

@@ -19,7 +19,7 @@
     onAbort: () => void;
   }
 
-  let { open = $bindable(), base, items, autosquash, onApply, onAbort }: Props = $props();
+  let { open, base, items, autosquash, onApply, onAbort }: Props = $props();
 
   const ACTIONS: RebaseAction[] = ["pick", "reword", "edit", "squash", "fixup", "drop"];
 
@@ -30,6 +30,12 @@
       draft = items.map((item) => ({ ...item }));
     }
   });
+
+  function borderColorFor(action: RebaseAction): string {
+    if (action === "drop") return "var(--accent-danger)";
+    if (action === "fixup" || action === "squash") return "var(--accent-cyan)";
+    return "var(--border-hairline)";
+  }
 
   function setAction(index: number, action: RebaseAction) {
     draft = draft.map((item, i) => (i === index ? { ...item, action } : item));
@@ -53,17 +59,15 @@
 
   function handleExecute() {
     onApply(draft);
-    open = false;
   }
 
   function handleAbort() {
     onAbort();
-    open = false;
   }
 </script>
 
 <Dialog
-  bind:open
+  {open}
   onOpenChange={(nextOpen) => {
     if (!nextOpen) onAbort();
   }}
@@ -98,7 +102,7 @@
       {#each draft as item, idx (`${item.hash}-${idx}`)}
         <div
           class="p-2.5 rounded border space-y-2"
-          style="background: var(--surface-desk); border-color: {item.action === 'drop' ? 'var(--accent-danger)' : item.action === 'fixup' || item.action === 'squash' ? 'var(--accent-cyan)' : 'var(--border-hairline)'}; opacity: {item.action === 'drop' ? 0.65 : 1};"
+          style="background: var(--surface-desk); border-color: {borderColorFor(item.action)}; opacity: {item.action === 'drop' ? 0.65 : 1};"
         >
           <div class="flex flex-wrap items-center gap-2">
             <select

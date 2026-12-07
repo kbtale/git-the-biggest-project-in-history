@@ -18,13 +18,23 @@ import type {
   WorktreeState,
 } from "./types";
 
+function safeDeepClone<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => safeDeepClone(item)) as unknown as T;
+  const proto = Object.getPrototypeOf(value);
+  const out: Record<string, unknown> = proto === null ? Object.create(null) : {};
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (isForbiddenKey(key)) continue;
+    out[key] = safeDeepClone((value as Record<string, unknown>)[key]);
+  }
+  return out as T;
+}
+
 export function cloneStringRecord(source: Record<string, string>): Record<string, string> {
   const copy = createSafeRecord<string>();
   for (const key of Object.keys(source)) {
     const val = source[key];
-    if (val !== undefined && !isForbiddenKey(key)) {
-      copy[key] = val;
-    }
+    if (val !== undefined && !isForbiddenKey(key)) copy[key] = val;
   }
   return copy;
 }
@@ -39,154 +49,19 @@ export function cloneIndexRecord(source: Record<string, IndexEntry>): Record<str
   return copy;
 }
 
-function cloneOperationState(op: RepoState["operation"]): RepoState["operation"] {
-  switch (op.type) {
-    case "idle":
-      return { type: "idle" };
-    case "merging":
-      return { ...op };
-    case "cherry-picking":
-      return { ...op, queue: [...op.queue] };
-    case "reverting":
-      return { ...op, queue: [...op.queue] };
-    case "rebasing":
-      return {
-        type: "rebasing",
-        runtime: {
-          ...op.runtime,
-          remaining: op.runtime.remaining.map((item) => ({ ...item })),
-          currentItem: op.runtime.currentItem ? { ...op.runtime.currentItem } : null,
-          ...(op.runtime.squashBuffer ? { squashBuffer: [...op.runtime.squashBuffer] } : {}),
-        },
-      };
-    case "interactive-rebase-plan":
-      return {
-        ...op,
-        items: op.items.map((item) => ({ ...item })),
-      };
-  }
-}
-
-function cloneBisectState(bisect: RepoState["bisect"]): RepoState["bisect"] {
-  if (!bisect) return null;
-  return {
-    ...bisect,
-    good: [...bisect.good],
-    skipped: [...bisect.skipped],
-    candidates: [...bisect.candidates],
-    origHead: { ...bisect.origHead },
-    log: [...bisect.log],
-  };
-}
-
 export function cloneRepoState(state: RepoState): RepoState {
-  const commits = createSafeRecord<CommitNode>();
-  for (const hash of Object.keys(state.commits)) {
-    const commit = state.commits[hash];
-    if (!commit) continue;
-    commits[hash] = {
-      ...commit,
-      parents: [...commit.parents],
-      tree: cloneStringRecord(commit.tree),
-    };
-  }
-
-  const tags = createSafeRecord<TagEntry>();
-  for (const name of Object.keys(state.tags)) {
-    const tag = state.tags[name];
-    if (tag) tags[name] = { ...tag };
-  }
-
-  const remotes = createSafeRecord<RemoteState>();
-  for (const name of Object.keys(state.remotes)) {
-    const remote = state.remotes[name];
-    if (!remote) continue;
-    remotes[name] = {
-      name: remote.name,
-      url: remote.url,
-      branches: cloneStringRecord(remote.branches),
-      tags: cloneStringRecord(remote.tags),
-      tracking: cloneStringRecord(remote.tracking),
-    };
-  }
-
-  const worktrees = createSafeRecord<WorktreeState>();
-  for (const id of Object.keys(state.worktrees)) {
-    const wt = state.worktrees[id];
-    if (!wt) continue;
-    worktrees[id] = {
-      ...wt,
-      head: { ...wt.head },
-      workingTree: cloneStringRecord(wt.workingTree),
-      index: cloneIndexRecord(wt.index),
-    };
-  }
-
-  const branchReflogs = createSafeRecord<ReflogEntry[]>();
-  for (const name of Object.keys(state.branchReflogs)) {
-    const entries = state.branchReflogs[name];
-    if (entries) branchReflogs[name] = entries.map((e) => ({ ...e }));
-  }
-
-  const rerere = createSafeRecord<RepoState["rerere"][string]>();
-  for (const key of Object.keys(state.rerere)) {
-    const entry = state.rerere[key];
-    if (entry) rerere[key] = { ...entry };
-  }
-
-  return {
-    commits,
-    branches: cloneStringRecord(state.branches),
-    branchUpstreams: cloneStringRecord(state.branchUpstreams),
-    tags,
-    remotes,
-    config: cloneStringRecord(state.config),
-    worktrees,
-    activeWorktreeId: state.activeWorktreeId,
-    reflog: state.reflog.map((e) => ({ ...e })),
-    branchReflogs,
-    stash: state.stash.map((s) => ({
-      ...s,
-      workingTree: cloneStringRecord(s.workingTree),
-      index: cloneIndexRecord(s.index),
-      untracked: cloneStringRecord(s.untracked),
-    })),
-    operation: cloneOperationState(state.operation),
-    bisect: cloneBisectState(state.bisect),
-    rerere,
-    origHead: state.origHead,
-    mergeHead: state.mergeHead,
-    cherryPickHead: state.cherryPickHead,
-    rebaseHead: state.rebaseHead,
-    fetchHead: state.fetchHead,
-    previousBranch: state.previousBranch,
-    gitignore: [...state.gitignore],
-    counter: state.counter,
-    protectedBranches: [...state.protectedBranches],
-    ...(state.requireSignoff !== undefined ? { requireSignoff: state.requireSignoff } : {}),
-    ...(state.forbidDirectMainPush !== undefined
-      ? { forbidDirectMainPush: state.forbidDirectMainPush }
-      : {}),
-    ...(state.forbidUnsafeForcePush !== undefined
-      ? { forbidUnsafeForcePush: state.forbidUnsafeForcePush }
-      : {}),
-  };
+  return safeDeepClone(state);
 }
 
 export function getActiveWorktree(state: RepoState): WorktreeState {
   const wt = state.worktrees[state.activeWorktreeId];
-  if (!wt) {
-    throw new Error(`Active worktree '${state.activeWorktreeId}' does not exist`);
-  }
+  if (!wt) throw new Error(`Active worktree '${state.activeWorktreeId}' does not exist`);
   return wt;
 }
 
 export function getHeadCommitHash(state: RepoState): string | null {
   const wt = getActiveWorktree(state);
-  if (wt.head.type === "detached") {
-    return wt.head.commit;
-  }
-  return state.branches[wt.head.name] ?? null;
+  return wt.head.type === "detached" ? wt.head.commit : (state.branches[wt.head.name] ?? null);
 }
 
 export function getHeadBranchName(state: RepoState): string | null {
@@ -196,10 +71,7 @@ export function getHeadBranchName(state: RepoState): string | null {
 
 export function getHeadTree(state: RepoState): Record<string, string> {
   const hash = getHeadCommitHash(state);
-  if (!hash) {
-    return createSafeRecord<string>();
-  }
-  const commit = state.commits[hash];
+  const commit = hash ? state.commits[hash] : undefined;
   return commit ? cloneStringRecord(commit.tree) : createSafeRecord<string>();
 }
 
@@ -207,9 +79,7 @@ export function buildIndexFromTree(tree: Record<string, string>): Record<string,
   const index = createSafeRecord<IndexEntry>();
   for (const path of Object.keys(tree)) {
     const content = tree[path];
-    if (content !== undefined) {
-      index[path] = { mode: "normal", content };
-    }
+    if (content !== undefined) index[path] = { mode: "normal", content };
   }
   return index;
 }
@@ -218,107 +88,82 @@ export function treeFromIndex(index: Record<string, IndexEntry>): Record<string,
   const tree = createSafeRecord<string>();
   for (const path of Object.keys(index)) {
     const entry = index[path];
-    if (entry && entry.mode === "normal") {
-      tree[path] = entry.content;
-    }
+    if (entry?.mode === "normal") tree[path] = entry.content;
   }
   return tree;
 }
 
 export function hasConflicts(state: RepoState): boolean {
-  const wt = getActiveWorktree(state);
-  return Object.values(wt.index).some((entry) => entry.mode === "conflict");
+  return Object.values(getActiveWorktree(state).index).some((e) => e.mode === "conflict");
 }
 
 export function getConflictedPaths(state: RepoState): string[] {
   const wt = getActiveWorktree(state);
   return Object.keys(wt.index)
-    .filter((path) => wt.index[path]?.mode === "conflict")
+    .filter((p) => wt.index[p]?.mode === "conflict")
     .sort();
 }
 
 export function isIgnoredPath(path: string, patterns: string[]): boolean {
-  for (const rawPattern of patterns) {
-    const pattern = rawPattern.trim();
-    if (!pattern || pattern.startsWith("#")) continue;
-    if (pattern.endsWith("/")) {
-      if (path.startsWith(pattern) || path.includes(`/${pattern}`)) return true;
-      continue;
-    }
-    if (pattern.startsWith("*.")) {
-      if (path.endsWith(pattern.slice(1))) return true;
-      continue;
-    }
-    if (path === pattern || path.endsWith(`/${pattern}`)) {
-      return true;
-    }
+  for (const raw of patterns) {
+    const pat = raw.trim();
+    if (!pat || pat.startsWith("#")) continue;
+    if (pat.endsWith("/") && (path.startsWith(pat) || path.includes(`/${pat}`))) return true;
+    if (pat.startsWith("*.") && path.endsWith(pat.slice(1))) return true;
+    if (path === pat || path.endsWith(`/${pat}`)) return true;
   }
   return false;
 }
 
+function matchSinglePathspec(target: string, pattern: string): boolean {
+  if (pattern === "." || pattern === "*" || pattern === "./") return true;
+  const clean = pattern.replace(/^\.\//, "").replace(/\/$/, "");
+  if (clean.startsWith("*.")) return target.endsWith(clean.slice(1));
+  return target === clean || target.startsWith(`${clean}/`);
+}
+
 export function matchesPathspec(path: string, pathspecs: string[]): boolean {
   if (pathspecs.length === 0) return true;
-  const includes: string[] = [];
-  const excludes: string[] = [];
-  for (const spec of pathspecs) {
-    if (spec.startsWith(":!")) {
-      excludes.push(spec.slice(2));
-    } else {
-      includes.push(spec);
-    }
-  }
-  const matchSingle = (target: string, pattern: string): boolean => {
-    if (pattern === "." || pattern === "*" || pattern === "./") return true;
-    const clean = pattern.replace(/^\.\//, "").replace(/\/$/, "");
-    if (clean.startsWith("*.")) {
-      return target.endsWith(clean.slice(1));
-    }
-    return target === clean || target.startsWith(`${clean}/`);
-  };
-  const included = includes.length === 0 || includes.some((p) => matchSingle(path, p));
-  if (!included) return false;
-  return !excludes.some((p) => matchSingle(path, p));
+  const includes = pathspecs.filter((s) => !s.startsWith(":!"));
+  const excludes = pathspecs.filter((s) => s.startsWith(":!")).map((s) => s.slice(2));
+  const ok = includes.length === 0 || includes.some((p) => matchSinglePathspec(path, p));
+  return ok && !excludes.some((p) => matchSinglePathspec(path, p));
+}
+
+function classifyDiff(
+  a: string | undefined,
+  b: string | undefined,
+  addCode: "A" | "?" | "!",
+): " " | "A" | "M" | "D" | "?" | "!" {
+  if (a === undefined && b !== undefined) return addCode;
+  if (a !== undefined && b === undefined) return "D";
+  if (a !== undefined && b !== undefined && a !== b) return "M";
+  return " ";
 }
 
 export function computeWorkingStatus(state: RepoState): WorkingFileStatus[] {
   const wt = getActiveWorktree(state);
   const headTree = getHeadTree(state);
-  const allPaths = new Set<string>([
+  const allPaths = new Set([
     ...Object.keys(headTree),
     ...Object.keys(wt.index),
     ...Object.keys(wt.workingTree),
   ]);
-
   const statuses: WorkingFileStatus[] = [];
   for (const path of [...allPaths].sort()) {
-    const inHead = headTree[path];
-    const idxEntry = wt.index[path];
-    const inWork = wt.workingTree[path];
-
-    if (idxEntry?.mode === "conflict") {
+    const idx = wt.index[path];
+    if (idx?.mode === "conflict") {
       statuses.push({ path, staged: "U", unstaged: "U", conflicted: true });
       continue;
     }
-
-    const idxContent = idxEntry?.mode === "normal" ? idxEntry.content : undefined;
-    let staged: WorkingFileStatus["staged"] = " ";
-    if (inHead === undefined && idxContent !== undefined) {
-      staged = "A";
-    } else if (inHead !== undefined && idxContent === undefined) {
-      staged = "D";
-    } else if (inHead !== undefined && idxContent !== undefined && inHead !== idxContent) {
-      staged = "M";
-    }
-
-    let unstaged: WorkingFileStatus["unstaged"] = " ";
-    if (idxContent === undefined && inWork !== undefined) {
-      unstaged = isIgnoredPath(path, state.gitignore) ? "!" : "?";
-    } else if (idxContent !== undefined && inWork === undefined) {
-      unstaged = "D";
-    } else if (idxContent !== undefined && inWork !== undefined && idxContent !== inWork) {
-      unstaged = "M";
-    }
-
+    const idxContent = idx?.mode === "normal" ? idx.content : undefined;
+    const staged = classifyDiff(headTree[path], idxContent, "A") as WorkingFileStatus["staged"];
+    const addMark = isIgnoredPath(path, state.gitignore) ? "!" : "?";
+    const unstaged = classifyDiff(
+      idxContent,
+      wt.workingTree[path],
+      addMark,
+    ) as WorkingFileStatus["unstaged"];
     if (staged !== " " || unstaged !== " ") {
       statuses.push({ path, staged, unstaged, conflicted: false });
     }
@@ -327,12 +172,14 @@ export function computeWorkingStatus(state: RepoState): WorkingFileStatus[] {
 }
 
 export function isWorkingTreeDirty(state: RepoState, includeUntracked = false): boolean {
-  return computeWorkingStatus(state).some((item) => {
-    if (item.conflicted) return true;
-    if (item.staged !== " ") return true;
-    if (item.unstaged === "M" || item.unstaged === "D") return true;
-    return includeUntracked && item.unstaged === "?";
-  });
+  return computeWorkingStatus(state).some(
+    (s) =>
+      s.conflicted ||
+      s.staged !== " " ||
+      s.unstaged === "M" ||
+      s.unstaged === "D" ||
+      (includeUntracked && s.unstaged === "?"),
+  );
 }
 
 export function recordReflog(
@@ -371,14 +218,15 @@ export function createCommitObject(
   const author = params.author ?? state.config["user.name"] ?? "Intern #4091";
   const email = params.email ?? state.config["user.email"] ?? "intern4091@heavig.corp";
   const timestamp = 1_760_000_000 + state.counter * 60;
-  const sortedKeys = Object.keys(params.tree).sort();
-  const treeSeed = sortedKeys.map((k) => `${k}=${params.tree[k] ?? ""}`);
+  const seed = Object.keys(params.tree)
+    .sort()
+    .map((k) => `${k}=${params.tree[k] ?? ""}`);
   let hash = computeShortHash([
     ...params.parents,
     params.message,
     author,
     String(state.counter),
-    ...treeSeed,
+    ...seed,
   ]);
   while (state.commits[hash]) {
     state.counter += 1;
@@ -400,172 +248,137 @@ export function createCommitObject(
 
 export function isValidBranchName(name: string): boolean {
   if (!name || isForbiddenKey(name)) return false;
-  if (
-    name.startsWith("-") ||
-    name.startsWith("/") ||
-    name.endsWith("/") ||
-    name.endsWith(".lock")
-  ) {
-    return false;
-  }
-  if (
-    name.includes("..") ||
-    name.includes("~") ||
-    name.includes("^") ||
-    name.includes(":") ||
-    name.includes(" ")
-  ) {
-    return false;
-  }
+  if (/^[-/]|\/$|\.lock$|\.\.|[~^: ]/.test(name)) return false;
   return /^[a-zA-Z0-9._/-]+$/.test(name);
+}
+
+function resolveUpstreamRef(state: RepoState, refPart: string): string | null {
+  const branch = refPart === "HEAD" ? getHeadBranchName(state) : refPart;
+  const upstream = branch ? state.branchUpstreams[branch] : undefined;
+  return upstream ? resolveBaseRef(state, upstream) : null;
+}
+
+function resolveRemoteRef(state: RepoState, ref: string): string | null {
+  const slashIdx = ref.indexOf("/");
+  if (slashIdx <= 0) return null;
+  return state.remotes[ref.slice(0, slashIdx)]?.tracking[ref.slice(slashIdx + 1)] ?? null;
+}
+
+function resolveHashPrefix(state: RepoState, ref: string): string | null {
+  if (ref.length < 4 || !/^[0-9a-f]+$/i.test(ref)) return null;
+  const matches = Object.keys(state.commits).filter((h) => h.startsWith(ref.toLowerCase()));
+  return matches.length === 1 ? (matches[0] ?? null) : null;
+}
+
+function resolveBaseRef(state: RepoState, ref: string): string | null {
+  const specials: Record<string, string | null> = {
+    HEAD: getHeadCommitHash(state),
+    "@": getHeadCommitHash(state),
+    ORIG_HEAD: state.origHead,
+    MERGE_HEAD: state.mergeHead,
+    CHERRY_PICK_HEAD: state.cherryPickHead,
+    REBASE_HEAD: state.rebaseHead,
+    FETCH_HEAD: state.fetchHead,
+    BISECT_HEAD: state.bisect?.current ?? null,
+  };
+  if (Object.hasOwn(specials, ref)) return specials[ref] ?? null;
+  if (ref === "@{u}" || ref === "@{upstream}") return resolveUpstreamRef(state, "HEAD");
+  return (
+    state.branches[ref] ??
+    state.tags[ref]?.target ??
+    resolveRemoteRef(state, ref) ??
+    (state.commits[ref] ? ref : null) ??
+    resolveHashPrefix(state, ref)
+  );
+}
+
+function walkFirstParents(state: RepoState, hash: string, steps: number): string | null {
+  let curr: string | null = hash;
+  for (let s = 0; s < steps; s++) {
+    curr = curr ? (state.commits[curr]?.parents[0] ?? null) : null;
+    if (!curr) return null;
+  }
+  return curr;
+}
+
+function applyRevisionSuffix(state: RepoState, startHash: string, suffix: string): string | null {
+  let current: string | null = startHash;
+  let consumed = 0;
+  for (const m of suffix.matchAll(/([~^])(\d*)/g)) {
+    consumed += m[0].length;
+    const num = m[2] ? Number.parseInt(m[2], 10) : 1;
+    if (m[1] === "~") {
+      current = walkFirstParents(state, current, num);
+    } else if (num > 0) {
+      current = state.commits[current]?.parents[num - 1] ?? null;
+    }
+    if (!current) return null;
+  }
+  return consumed === suffix.length ? current : null;
+}
+
+function resolveReflogRevision(
+  state: RepoState,
+  refPart: string,
+  selector: string,
+  suffix: string,
+): string | null {
+  const entries = refPart === "HEAD" ? state.reflog : (state.branchReflogs[refPart] ?? []);
+  const baseHash =
+    selector === "u" || selector === "upstream"
+      ? resolveUpstreamRef(state, refPart)
+      : (entries[Number.parseInt(selector, 10)]?.hash ?? null);
+  if (!baseHash) return null;
+  return suffix ? applyRevisionSuffix(state, baseHash, suffix) : baseHash;
+}
+
+function findCommitByMessage(state: RepoState, query: string): string | null {
+  const q = query.toLowerCase();
+  const match = Object.values(state.commits)
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .find((c) => c.message.toLowerCase().includes(q));
+  return match?.hash ?? null;
 }
 
 export function resolveRevision(state: RepoState, rawExpr: string): string | null {
   const expr = rawExpr.trim();
   if (!expr) return null;
-
-  if (expr === "-") {
-    if (!state.previousBranch) return null;
-    return state.branches[state.previousBranch] ?? null;
-  }
-
-  if (expr.startsWith(":/")) {
-    const query = expr.slice(2).toLowerCase();
-    const all = Object.values(state.commits).sort((a, b) => b.timestamp - a.timestamp);
-    const match = all.find((c) => c.message.toLowerCase().includes(query));
-    return match?.hash ?? null;
-  }
-
+  if (expr === "-")
+    return state.previousBranch ? (state.branches[state.previousBranch] ?? null) : null;
+  if (expr.startsWith(":/")) return findCommitByMessage(state, expr.slice(2));
   const reflogMatch = /^([^@{}]+)@\{(\d+|u|upstream)\}(.*)$/.exec(expr);
   if (reflogMatch) {
-    const refPart = reflogMatch[1] ?? "";
-    const selector = reflogMatch[2] ?? "";
-    const suffix = reflogMatch[3] ?? "";
-    let baseHash: string | null = null;
-    if (selector === "u" || selector === "upstream") {
-      const targetBranch = refPart === "HEAD" ? getHeadBranchName(state) : refPart;
-      if (!targetBranch) return null;
-      const upstream = state.branchUpstreams[targetBranch];
-      if (!upstream) return null;
-      baseHash = resolveBaseRef(state, upstream);
-    } else {
-      const index = Number.parseInt(selector, 10);
-      if (refPart === "HEAD") {
-        baseHash = state.reflog[index]?.hash ?? null;
-      } else {
-        baseHash = state.branchReflogs[refPart]?.[index]?.hash ?? null;
-      }
-    }
-    if (!baseHash) return null;
-    return suffix ? applyRevisionSuffix(state, baseHash, suffix) : baseHash;
+    return resolveReflogRevision(
+      state,
+      reflogMatch[1] ?? "",
+      reflogMatch[2] ?? "",
+      reflogMatch[3] ?? "",
+    );
   }
-
   const splitMatch = /^([^~^]+)([~^].*)$/.exec(expr);
   if (splitMatch) {
-    const basePart = splitMatch[1] ?? "";
-    const suffix = splitMatch[2] ?? "";
-    const baseHash = resolveBaseRef(state, basePart);
-    if (!baseHash) return null;
-    return applyRevisionSuffix(state, baseHash, suffix);
+    const baseHash = resolveBaseRef(state, splitMatch[1] ?? "");
+    return baseHash ? applyRevisionSuffix(state, baseHash, splitMatch[2] ?? "") : null;
   }
-
   return resolveBaseRef(state, expr);
 }
 
-function resolveBaseRef(state: RepoState, ref: string): string | null {
-  if (ref === "HEAD" || ref === "@") return getHeadCommitHash(state);
-  if (ref === "ORIG_HEAD") return state.origHead;
-  if (ref === "MERGE_HEAD") return state.mergeHead;
-  if (ref === "CHERRY_PICK_HEAD") return state.cherryPickHead;
-  if (ref === "REBASE_HEAD") return state.rebaseHead;
-  if (ref === "FETCH_HEAD") return state.fetchHead;
-  if (ref === "BISECT_HEAD") return state.bisect?.current ?? null;
-  if (ref === "@{u}" || ref === "@{upstream}") {
-    const branch = getHeadBranchName(state);
-    if (!branch) return null;
-    const upstream = state.branchUpstreams[branch];
-    return upstream ? resolveBaseRef(state, upstream) : null;
+export function getReachableCommits(state: RepoState, roots: string[]): Set<string> {
+  const reachable = new Set<string>();
+  const stack = [...roots];
+  while (stack.length > 0) {
+    const hash = stack.pop();
+    if (!hash || reachable.has(hash)) continue;
+    const node = state.commits[hash];
+    if (!node) continue;
+    reachable.add(hash);
+    for (const p of node.parents) if (!reachable.has(p)) stack.push(p);
   }
-
-  if (state.branches[ref]) return state.branches[ref] ?? null;
-  if (state.tags[ref]) return state.tags[ref]?.target ?? null;
-
-  const slashIdx = ref.indexOf("/");
-  if (slashIdx > 0) {
-    const remoteName = ref.slice(0, slashIdx);
-    const remoteBranch = ref.slice(slashIdx + 1);
-    const remote = state.remotes[remoteName];
-    if (remote?.tracking[remoteBranch]) {
-      return remote.tracking[remoteBranch] ?? null;
-    }
-  }
-
-  if (state.commits[ref]) return ref;
-  if (ref.length >= 4 && /^[0-9a-f]+$/i.test(ref)) {
-    const matches = Object.keys(state.commits).filter((h) => h.startsWith(ref.toLowerCase()));
-    if (matches.length === 1) {
-      return matches[0] ?? null;
-    }
-  }
-
-  return null;
-}
-
-function applyRevisionSuffix(state: RepoState, startHash: string, suffix: string): string | null {
-  let current: string | null = startHash;
-  let idx = 0;
-  while (idx < suffix.length && current) {
-    const ch = suffix[idx];
-    if (ch === "~") {
-      idx++;
-      let numStr = "";
-      while (idx < suffix.length && /\d/.test(suffix[idx] ?? "")) {
-        numStr += suffix[idx];
-        idx++;
-      }
-      const steps = numStr ? Number.parseInt(numStr, 10) : 1;
-      for (let s = 0; s < steps; s++) {
-        const node: CommitNode | undefined = current ? state.commits[current] : undefined;
-        current = node?.parents[0] ?? null;
-        if (!current) return null;
-      }
-      continue;
-    }
-    if (ch === "^") {
-      idx++;
-      let numStr = "";
-      while (idx < suffix.length && /\d/.test(suffix[idx] ?? "")) {
-        numStr += suffix[idx];
-        idx++;
-      }
-      const parentNum = numStr ? Number.parseInt(numStr, 10) : 1;
-      if (parentNum === 0) continue;
-      const node: CommitNode | undefined = current ? state.commits[current] : undefined;
-      current = node?.parents[parentNum - 1] ?? null;
-      if (!current) return null;
-      continue;
-    }
-    return null;
-  }
-  return current;
+  return reachable;
 }
 
 export function getAncestorsSet(state: RepoState, startHash: string): Set<string> {
-  const visited = new Set<string>();
-  const stack: string[] = [startHash];
-  while (stack.length > 0) {
-    const hash = stack.pop();
-    if (!hash || visited.has(hash)) continue;
-    const node = state.commits[hash];
-    if (!node) continue;
-    visited.add(hash);
-    for (const parent of node.parents) {
-      if (!visited.has(parent)) {
-        stack.push(parent);
-      }
-    }
-  }
-  return visited;
+  return getReachableCommits(state, [startHash]);
 }
 
 export function isAncestor(
@@ -579,19 +392,13 @@ export function isAncestor(
 export function findMergeBase(state: RepoState, hashA: string, hashB: string): string | null {
   const ancestorsA = getAncestorsSet(state, hashA);
   const visited = new Set<string>();
-  const queue: string[] = [hashB];
+  const queue = [hashB];
   while (queue.length > 0) {
-    const current = queue.shift();
-    if (!current || visited.has(current)) continue;
-    visited.add(current);
-    if (ancestorsA.has(current)) {
-      return current;
-    }
-    const node = state.commits[current];
-    if (!node) continue;
-    for (const parent of node.parents) {
-      queue.push(parent);
-    }
+    const curr = queue.shift();
+    if (!curr || visited.has(curr)) continue;
+    visited.add(curr);
+    if (ancestorsA.has(curr)) return curr;
+    for (const p of state.commits[curr]?.parents ?? []) queue.push(p);
   }
   return null;
 }
@@ -603,8 +410,8 @@ export function getFirstParentChain(
 ): string[] {
   const chain: string[] = [];
   const excluded = fromExclusive ? getAncestorsSet(state, fromExclusive) : new Set<string>();
-  let curr: string | null = toInclusive;
   const seen = new Set<string>();
+  let curr: string | null = toInclusive;
   while (curr && !excluded.has(curr) && !seen.has(curr)) {
     seen.add(curr);
     chain.push(curr);
@@ -613,30 +420,13 @@ export function getFirstParentChain(
   return chain.reverse();
 }
 
-export function getReachableCommits(state: RepoState, roots: string[]): Set<string> {
-  const reachable = new Set<string>();
-  const stack = [...roots];
-  while (stack.length > 0) {
-    const hash = stack.pop();
-    if (!hash || reachable.has(hash)) continue;
-    const node = state.commits[hash];
-    if (!node) continue;
-    reachable.add(hash);
-    for (const p of node.parents) {
-      if (!reachable.has(p)) stack.push(p);
-    }
-  }
-  return reachable;
-}
-
 export function getAllReferencedRoots(state: RepoState): string[] {
-  const roots = new Set<string>();
+  const roots = new Set<string>(Object.values(state.branches));
   const headHash = getHeadCommitHash(state);
   if (headHash) roots.add(headHash);
-  for (const hash of Object.values(state.branches)) roots.add(hash);
   for (const tag of Object.values(state.tags)) roots.add(tag.target);
-  for (const remote of Object.values(state.remotes)) {
-    for (const hash of Object.values(remote.tracking)) roots.add(hash);
+  for (const r of Object.values(state.remotes)) {
+    for (const h of Object.values(r.tracking)) roots.add(h);
   }
   for (const wt of Object.values(state.worktrees)) {
     if (wt.head.type === "detached") roots.add(wt.head.commit);
@@ -649,22 +439,17 @@ export function getAheadBehind(
   localHash: string,
   upstreamHash: string,
 ): { ahead: number; behind: number } {
-  const localAncestors = getAncestorsSet(state, localHash);
-  const upstreamAncestors = getAncestorsSet(state, upstreamHash);
+  const local = getAncestorsSet(state, localHash);
+  const upstream = getAncestorsSet(state, upstreamHash);
   let ahead = 0;
   let behind = 0;
-  for (const h of localAncestors) {
-    if (!upstreamAncestors.has(h)) ahead++;
-  }
-  for (const h of upstreamAncestors) {
-    if (!localAncestors.has(h)) behind++;
-  }
+  for (const h of local) if (!upstream.has(h)) ahead++;
+  for (const h of upstream) if (!local.has(h)) behind++;
   return { ahead, behind };
 }
 
 export function updateHeadPointer(state: RepoState, nextHead: HeadState): void {
-  const wt = getActiveWorktree(state);
-  wt.head = nextHead;
+  getActiveWorktree(state).head = nextHead;
 }
 
 export function setBranchTip(state: RepoState, branchName: string, commitHash: string): void {
@@ -689,26 +474,22 @@ export interface InitialRepoOptions {
 
 export function createBaseRepoState(options: InitialRepoOptions = {}): RepoState {
   const defaultBranch = options.defaultBranch ?? "main";
-  const author = options.author ?? "Maren Vance";
-  const email = options.email ?? "mvance@heavig.corp";
-  const config = createSafeRecord<string>([
-    ["user.name", "Intern #4091"],
-    ["user.email", "intern4091@heavig.corp"],
-    ["init.defaultbranch", defaultBranch],
-    ["merge.conflictstyle", "merge"],
-    ["rerere.enabled", "false"],
-    ["pull.rebase", "false"],
-    ["rebase.autosquash", "false"],
-    ["rebase.autostash", "false"],
-  ]);
-
   const state: RepoState = {
     commits: createSafeRecord<CommitNode>(),
     branches: createSafeRecord<string>(),
     branchUpstreams: createSafeRecord<string>(),
     tags: createSafeRecord<TagEntry>(),
     remotes: createSafeRecord<RemoteState>(),
-    config,
+    config: createSafeRecord<string>([
+      ["user.name", "Intern #4091"],
+      ["user.email", "intern4091@heavig.corp"],
+      ["init.defaultbranch", defaultBranch],
+      ["merge.conflictstyle", "merge"],
+      ["rerere.enabled", "false"],
+      ["pull.rebase", "false"],
+      ["rebase.autosquash", "false"],
+      ["rebase.autostash", "false"],
+    ]),
     worktrees: createSafeRecord<WorktreeState>(),
     activeWorktreeId: "main",
     reflog: [],
@@ -729,27 +510,25 @@ export function createBaseRepoState(options: InitialRepoOptions = {}): RepoState
   };
 
   const files = createSafeRecord<string>();
-  const sourceFiles = options.initialFiles ?? {
+  const src = options.initialFiles ?? {
     "README.md": "# heavig/providence-365\nCognitive substrate for quarterly earnings alignment.\n",
   };
-  for (const key of Object.keys(sourceFiles)) {
+  for (const key of Object.keys(src)) {
     const clean = normalizeVirtualPath(key);
-    const val = sourceFiles[key];
-    if (clean && val !== undefined) {
-      files[clean] = val;
-    }
+    const val = src[key];
+    if (clean && val !== undefined) files[clean] = val;
   }
 
-  const rootCommit = createCommitObject(state, {
+  const root = createCommitObject(state, {
     parents: [],
     tree: files,
     message: options.initialMessage ?? "chore: bootstrap providence-365 monorepo",
-    author,
-    email,
+    author: options.author ?? "Maren Vance",
+    email: options.email ?? "mvance@heavig.corp",
     testStatus: "pass",
   });
 
-  setBranchTip(state, defaultBranch, rootCommit.hash);
+  setBranchTip(state, defaultBranch, root.hash);
   state.worktrees.main = {
     id: "main",
     path: "/repo/providence-365",
@@ -757,21 +536,17 @@ export function createBaseRepoState(options: InitialRepoOptions = {}): RepoState
     workingTree: cloneStringRecord(files),
     index: buildIndexFromTree(files),
   };
-
-  recordReflog(state, rootCommit.hash, "commit (initial)", rootCommit.message, defaultBranch);
+  recordReflog(state, root.hash, "commit (initial)", root.message, defaultBranch);
 
   if (options.withRemote !== false) {
-    const remoteBranches = createSafeRecord<string>([[defaultBranch, rootCommit.hash]]);
-    const tracking = createSafeRecord<string>([[defaultBranch, rootCommit.hash]]);
     state.remotes.origin = {
       name: "origin",
       url: options.remoteUrl ?? "https://git.heavig.corp/providence-365.git",
-      branches: remoteBranches,
+      branches: createSafeRecord<string>([[defaultBranch, root.hash]]),
       tags: createSafeRecord<string>(),
-      tracking,
+      tracking: createSafeRecord<string>([[defaultBranch, root.hash]]),
     };
     state.branchUpstreams[defaultBranch] = `origin/${defaultBranch}`;
   }
-
   return state;
 }

@@ -8,23 +8,17 @@
     DialogDescription,
     DialogTitle,
   } from "@ui-sdk/svelte/dialog";
-  import type {
-    MissionDefinition,
-    MissionValidation,
-    SandboxPreset,
-  } from "../../campaign";
+  import type { MissionDefinition, SandboxPreset } from "../../campaign";
   import type { RepoState } from "../../engine/types";
-  import { getActiveGuideStep, type VnTerminalStep } from "../../vn";
+  import { getActiveGuideStep } from "../../vn";
   import DagVisualizer from "../DagVisualizer.svelte";
   import TerminalConsole, { type TerminalEntry } from "../TerminalConsole.svelte";
   import WorkspaceInspector from "../WorkspaceInspector.svelte";
 
   interface Props {
     mission: MissionDefinition;
-    terminalStep: VnTerminalStep;
     sandbox: SandboxPreset | null;
     repo: RepoState;
-    validation: MissionValidation | null;
     entries: TerminalEntry[];
     commandHistory: string[];
     canUndo: boolean;

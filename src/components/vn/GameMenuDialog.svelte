@@ -9,6 +9,7 @@
 
   interface Props {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
     canOpenHistory: boolean;
     onOpenHistory: () => void;
     onOpenChapters: () => void;
@@ -18,7 +19,8 @@
   }
 
   let {
-    open = $bindable(),
+    open,
+    onOpenChange,
     canOpenHistory,
     onOpenHistory,
     onOpenChapters,
@@ -28,12 +30,12 @@
   }: Props = $props();
 
   function pick(action: () => void) {
-    open = false;
+    onOpenChange(false);
     action();
   }
 </script>
 
-<Dialog bind:open>
+<Dialog {open} {onOpenChange}>
   <DialogBackdrop class="fixed inset-0 bg-[#1e140d]/60 z-50" />
   <DialogContent
     class="paper-panel fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,340px)] p-6 space-y-4"
@@ -49,7 +51,7 @@
       <button
         type="button"
         class="paper-btn paper-btn-primary w-full py-2.5 text-xs"
-        onclick={() => (open = false)}
+        onclick={() => onOpenChange(false)}
       >
         Resume
       </button>

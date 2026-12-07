@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { playRoomFlap } from "../audio/sound";
 import type { BackdropId, MoodId, StageCharacter } from "../vn/types";
 import { windSway } from "./kit/paper-motion.js";
 import {
@@ -27,7 +28,6 @@ import {
   HEAVIG_PALETTE,
   mixGroundBg,
 } from "./office-art";
-import { playPaperFlap } from "./paper-audio";
 
 interface MoodLightingConfig {
   key: string;
@@ -141,6 +141,210 @@ const MOOD_PRESETS: Record<MoodId, MoodLightingConfig> = {
   },
 };
 
+type PropSpec =
+  | { kind: "wall"; w: number; h: number; windows: boolean; color: string }
+  | { kind: "board"; headline: string; subline: string; w: number; h: number; accent: string }
+  | { kind: "desk"; w: number; d: number; h: number; withMonitor: boolean }
+  | { kind: "rack"; w?: number; d?: number; h?: number }
+  | { kind: "cabinet"; h?: number; color?: string }
+  | { kind: "plant"; scale: number }
+  | { kind: "lamp"; h?: number }
+  | { kind: "archive"; scale: number };
+
+interface PropPlacement {
+  spec: PropSpec;
+  x: number;
+  z: number;
+  seed: number;
+  yaw: number;
+  delay: number;
+  swayAmp: number;
+}
+
+const PAL = HEAVIG_PALETTE;
+
+function put(
+  spec: PropSpec,
+  x: number,
+  z: number,
+  seed: number,
+  yaw = 0,
+  delay = 0,
+  swayAmp = 0,
+): PropPlacement {
+  return { spec, x, z, seed, yaw, delay, swayAmp };
+}
+
+const wall = (w: number, h: number, windows: boolean, color: string): PropSpec => ({
+  kind: "wall",
+  w,
+  h,
+  windows,
+  color,
+});
+const board = (
+  headline: string,
+  subline: string,
+  w: number,
+  h: number,
+  accent: string,
+): PropSpec => ({ kind: "board", headline, subline, w, h, accent });
+const desk = (w: number, d: number, h: number, withMonitor = true): PropSpec => ({
+  kind: "desk",
+  w,
+  d,
+  h,
+  withMonitor,
+});
+const rack = (h?: number, w?: number, d?: number): PropSpec => ({
+  kind: "rack",
+  ...(w !== undefined ? { w } : {}),
+  ...(d !== undefined ? { d } : {}),
+  ...(h !== undefined ? { h } : {}),
+});
+const cabinet = (h?: number, color?: string): PropSpec => ({
+  kind: "cabinet",
+  ...(h !== undefined ? { h } : {}),
+  ...(color !== undefined ? { color } : {}),
+});
+const plant = (scale: number): PropSpec => ({ kind: "plant", scale });
+const lamp = (h?: number): PropSpec => ({ kind: "lamp", ...(h !== undefined ? { h } : {}) });
+const archive = (scale: number): PropSpec => ({ kind: "archive", scale });
+
+const FOREGROUND_ARCHIVES: PropPlacement[] = [
+  put(archive(1.35), -13.2, 8.8, 901, 0.24, 0.02),
+  put(archive(1.25), 13.4, 9.0, 902, -0.26, 0.03),
+];
+
+const ROOM_LAYOUTS: Record<BackdropId, PropPlacement[]> = {
+  lobby: [
+    put(wall(12, 7.8, true, "#d4cbb8"), -7.2, -10.5, 101, 0.14, 0.05),
+    put(wall(12, 7.8, true, "#d4cbb8"), 7.2, -10.5, 102, -0.14, 0.09),
+    put(board("HEAVIG CORP", "PROJECT PROVIDENCE", 8.2, 4.8, PAL.tealDeep), 0, -9.2, 103, 0, 0.12),
+    put(desk(6.4, 2.6, 2.2), 0, -5.2, 104, 0, 0.18),
+    put(plant(1.15), -7.8, -5.0, 105, 0.78, 0.22, 0.025),
+    put(plant(1.05), 8.0, -5.2, 106, -0.78, 0.25, 0.025),
+    put(lamp(), -11.2, -2.6, 107, 0, 0.28, 0.01),
+    put(lamp(), 11.2, -2.6, 108, 0, 0.3, 0.01),
+  ],
+  "sub-basement": [
+    put(wall(11, 7.2, false, "#cdc6b4"), -7.5, -10.5, 201, 0.12, 0.04),
+    put(wall(11, 7.2, false, "#cdc6b4"), 7.5, -10.5, 202, -0.12, 0.07),
+    put(
+      board("SUB-BASEMENT B", "00 DAYS SINCE FORCE PUSH", 8.6, 4.5, PAL.terracotta),
+      0,
+      -9.4,
+      203,
+      0,
+      0.11,
+    ),
+    put(rack(), -9.6, -6.2, 204, 0.28, 0.15),
+    put(rack(), 9.6, -6.2, 205, -0.28, 0.18),
+    put(desk(5.2, 2.5, 2.1), -3.8, -5.2, 206, 0.1, 0.21),
+    put(cabinet(), 5.0, -5.8, 207, -0.18, 0.24),
+    put(cabinet(undefined, PAL.teal), 7.4, -5.2, 208, -0.22, 0.27),
+    put(plant(0.95), -11.4, -1.8, 209, 0.78, 0.3, 0.024),
+    put(lamp(), 11.4, -2.0, 210, -0.45, 0.32, 0.01),
+  ],
+  boardroom: [
+    put(wall(12, 7.6, true, "#d6cab5"), -6.8, -10.6, 301, 0.1, 0.05),
+    put(wall(12, 7.6, true, "#d6cab5"), 6.8, -10.6, 302, -0.1, 0.08),
+    put(board("FLOOR 42 SYNERGY", "Q4 HYPE +4200%", 7.8, 4.5, PAL.ochre), 0, -9.3, 303, 0, 0.12),
+    put(desk(8.4, 3.4, 2.0, false), 0, -4.8, 304, 0, 0.18),
+    put(plant(1.2), -9.4, -5.8, 305, 0.78, 0.22, 0.022),
+    put(plant(1.1), 9.4, -5.8, 306, -0.78, 0.25, 0.022),
+  ],
+  "server-vault": [
+    ...Array.from({ length: 6 }, (_, i) => {
+      const x = -11.5 + i * 4.6;
+      const z = i === 2 || i === 3 ? -9.5 : -6.6;
+      return put(
+        rack(i % 2 === 0 ? 6.6 : 5.8),
+        x,
+        z,
+        401 + i,
+        x < 0 ? 0.22 : -0.22,
+        0.05 + i * 0.04,
+      );
+    }),
+    put(desk(4.6, 2.3, 2.0), 0, -5.6, 410, 0, 0.28),
+    put(lamp(), -10.8, -1.8, 411, 0, 0.32),
+    put(lamp(), 10.8, -1.8, 412, 0, 0.34),
+  ],
+  "keynote-stage": [
+    put(
+      board("PROVIDENCE 365", "LIVE INVESTOR KEYNOTE", 11.4, 6.2, PAL.tealDeep),
+      0,
+      -9.2,
+      501,
+      0,
+      0.08,
+    ),
+    put(desk(3.4, 2.0, 2.6, true), -4.2, -4.8, 502, 0.16, 0.18),
+    put(lamp(6.4), -9.6, -5.8, 503, 0, 0.22),
+    put(lamp(6.4), 9.6, -5.8, 504, 0, 0.24),
+    put(plant(1.15), 9.2, -2.4, 505, -0.78, 0.28, 0.02),
+  ],
+  "airport-feed": [
+    put(
+      board("GATE B14 BOARDING", "FLIGHT NV-404 TO DESERT", 9.2, 5.0, PAL.plum),
+      0,
+      -9.4,
+      601,
+      0,
+      0.08,
+    ),
+    put(cabinet(3.2, PAL.slate), -7.8, -6.2, 602, 0.2, 0.16),
+    put(cabinet(2.8, PAL.terracotta), 7.8, -6.2, 603, -0.2, 0.2),
+    put(lamp(), -10.4, -2.5, 604, 0, 0.24),
+    put(lamp(), 10.4, -2.5, 605, 0, 0.26),
+  ],
+  "rooftop-rain": [
+    put(rack(3.4, 4.4, 3.0), -8.6, -7.2, 701, 0.22, 0.08),
+    put(rack(4.2, 4.0, 2.8), 8.8, -7.6, 702, -0.24, 0.14),
+    put(lamp(6.2), -4.6, -8.8, 703, 0, 0.18),
+    put(lamp(6.2), 4.6, -8.8, 704, 0, 0.22),
+    put(plant(1.05), -10.8, -2.2, 705, 0.78, 0.26, 0.04),
+  ],
+  "senate-chamber": [
+    put(wall(12, 7.8, false, "#c9baa6"), -7.4, -10.6, 801, 0.12, 0.05),
+    put(wall(12, 7.8, false, "#c9baa6"), 7.4, -10.6, 802, -0.12, 0.08),
+    put(
+      board("SENATE OVERSIGHT", "TRANSPARENCY DECREE 23:54", 9.0, 4.8, "#7a3b42"),
+      0,
+      -9.4,
+      803,
+      0,
+      0.12,
+    ),
+    put(desk(7.6, 2.6, 2.6, false), 0, -5.0, 804, 0, 0.18),
+    put(lamp(), -9.6, -5.2, 805, 0, 0.24),
+    put(lamp(), 9.6, -5.2, 806, 0, 0.26),
+  ],
+};
+
+function createPropMesh(p: PropPlacement, paper: PaperTextures, mood: MoodId): THREE.Object3D {
+  const s = p.spec;
+  switch (s.kind) {
+    case "wall":
+      return buildWallPartition(paper, p.seed, s);
+    case "board":
+      return buildNoticeBoard(paper, p.seed, s.headline, s.subline, s);
+    case "desk":
+      return buildOfficeDesk(paper, p.seed, s);
+    case "rack":
+      return buildServerRack(paper, p.seed, { ...s, alert: mood === "red-alert" });
+    case "cabinet":
+      return buildFilingCabinet(paper, p.seed, s);
+    case "plant":
+      return buildPottedPlant(paper, p.seed, s.scale);
+    case "lamp":
+      return buildLampPost(paper, p.seed, s.h);
+    case "archive":
+      return buildArchiveStack(paper, p.seed, s.scale);
+  }
+}
+
 interface ActiveCharacterSlot {
   key: string;
   spec: StageCharacter;
@@ -160,20 +364,46 @@ interface AmbientParticle {
   rain: boolean;
 }
 
+function positionPose(pos: StageCharacter["position"]): { targetX: number; baseYaw: number } {
+  if (pos === "left") return { targetX: -6.4, baseYaw: 0.22 };
+  if (pos === "right") return { targetX: 6.4, baseYaw: -0.22 };
+  return { targetX: 0, baseYaw: 0 };
+}
+
+function particleColor(isRain: boolean, idx: number): string {
+  if (isRain) return "#d9e6ee";
+  return idx % 2 === 0 ? PAL.core : PAL.ochre;
+}
+
+function particleOrigin(isRain: boolean, i: number): { x: number; y: number; z: number } {
+  const z = -5.5 + ((i * 37) % 11);
+  if (isRain) return { x: ((i * 73) % 26) - 13, y: 2.4 + ((i * 19) % 70) / 10, z };
+  const side = i % 2 === 0 ? -1 : 1;
+  return { x: side * (6.8 + ((i * 29) % 70) / 10), y: 3.2 + ((i * 23) % 55) / 10, z };
+}
+
 function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
-    if (obj instanceof THREE.Mesh) {
-      obj.geometry.dispose();
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (m instanceof THREE.MeshLambertMaterial) {
-          m.map?.dispose();
-          m.emissiveMap?.dispose();
-        }
-        m.dispose();
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.geometry.dispose();
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (m instanceof THREE.MeshLambertMaterial) {
+        m.map?.dispose();
+        m.emissiveMap?.dispose();
       }
+      m.dispose();
     }
   });
+}
+
+function detectSoftwareGl(renderer: THREE.WebGLRenderer): boolean {
+  const gl = renderer.getContext();
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpu = String(
+    dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+  );
+  return /swiftshader|llvmpipe|software|basic render/i.test(gpu);
 }
 
 export class PapercraftDioramaEngine {
@@ -183,11 +413,10 @@ export class PapercraftDioramaEngine {
   private paper: PaperTextures;
   private lights: PaperLightsRig;
   private post: PaperPost;
-
   private groundMesh: THREE.Mesh;
-  private roomGroup: THREE.Group;
-  private charGroup: THREE.Group;
-  private lifeGroup: THREE.Group;
+  private roomGroup = new THREE.Group();
+  private charGroup = new THREE.Group();
+  private lifeGroup = new THREE.Group();
 
   private roomHinges: Array<{ handle: HingeHandle; swayAmp: number; x: number; z: number }> = [];
   private charSlots = new Map<string, ActiveCharacterSlot>();
@@ -197,7 +426,6 @@ export class PapercraftDioramaEngine {
   private currentMood: MoodId = "normal";
   private audioEnabled = true;
   private reducedMotion = false;
-
   private pointerX = 0;
   private pointerY = 0;
   private smoothYaw = 0;
@@ -221,38 +449,27 @@ export class PapercraftDioramaEngine {
       antialias: false,
       powerPreference: "high-performance",
     });
-
-    const gl = this.renderer.getContext();
-    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-    const gpuName = String(
-      dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
-    );
-    this.isSoftwareGl = /swiftshader|llvmpipe|software|basic render/i.test(gpuName);
-
+    this.isSoftwareGl = detectSoftwareGl(this.renderer);
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.BasicShadowMap;
-    this.renderer.domElement.style.display = "block";
-    this.renderer.domElement.style.width = "100%";
-    this.renderer.domElement.style.height = "100%";
+    this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d9d1bf");
-
     this.camera = new THREE.PerspectiveCamera(27, w / h, 3, 220);
     this.updateCameraPose();
 
     this.paper = paperTextures(this.renderer, {
-      color: HEAVIG_PALETTE.stock,
+      color: PAL.stock,
       seed: 19,
       size: 512,
       unitsPerTile: 6,
       fibres: 1.0,
       mottle: 0.055,
     });
-
     this.lights = paperLights(this.scene, {
       target: this.target,
       keyDir: [-0.82, 0.94, 0.56],
@@ -268,7 +485,6 @@ export class PapercraftDioramaEngine {
       blockerSamples: this.isSoftwareGl ? 4 : 10,
       filterSamples: this.isSoftwareGl ? 6 : 16,
     });
-
     this.post = new PaperPost(this.renderer, this.scene, this.camera, {
       focusBand: 0.4,
       ramp: 0.32,
@@ -291,24 +507,16 @@ export class PapercraftDioramaEngine {
 
     const groundGeo = new THREE.PlaneGeometry(130, 110);
     groundGeo.rotateX(-Math.PI / 2);
-    const groundMat = paperMaterial({
-      color: "#ffffff",
-      normalMap: this.paper.normalMap,
-      normalScale: 0.4,
-    });
-    this.groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    this.groundMesh = new THREE.Mesh(
+      groundGeo,
+      paperMaterial({ color: "#ffffff", normalMap: this.paper.normalMap, normalScale: 0.4 }),
+    );
     this.groundMesh.receiveShadow = true;
-    this.scene.add(this.groundMesh);
-
-    this.roomGroup = new THREE.Group();
-    this.charGroup = new THREE.Group();
-    this.lifeGroup = new THREE.Group();
-    this.scene.add(this.roomGroup, this.charGroup, this.lifeGroup);
+    this.scene.add(this.groundMesh, this.roomGroup, this.charGroup, this.lifeGroup);
 
     this.reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
     this.lastTs = performance.now();
     this.loop(this.lastTs);
   }
@@ -350,17 +558,17 @@ export class PapercraftDioramaEngine {
     this.lights.sky.color.set(preset.sky);
     this.lights.sky.groundColor.set(preset.ground);
     this.lights.sky.intensity = preset.skyIntensity;
-
     PAPER_LIGHT.leak.value.set(preset.leak);
     PAPER_LIGHT.wrap.value = preset.wrap;
-
-    this.post.o.aoTint = preset.aoTint;
-    this.post.o.shadowTint = preset.shadowTint;
-    this.post.o.haze = preset.haze;
-    this.post.o.hazeAmount = preset.hazeAmount;
-    this.post.o.exposure = preset.exposure;
-    this.post.o.vignette = preset.vignette;
-    this.post.o.vignetteColor = preset.vignetteColor;
+    Object.assign(this.post.o, {
+      aoTint: preset.aoTint,
+      shadowTint: preset.shadowTint,
+      haze: preset.haze,
+      hazeAmount: preset.hazeAmount,
+      exposure: preset.exposure,
+      vignette: preset.vignette,
+      vignetteColor: preset.vignetteColor,
+    });
     this.post.apply();
     this.markSoftwareDirty();
   }
@@ -368,9 +576,7 @@ export class PapercraftDioramaEngine {
   setBackdrop(backdrop: BackdropId): void {
     if (this.currentBackdrop === backdrop) return;
     this.currentBackdrop = backdrop;
-
-    const bg = mixGroundBg(backdrop);
-    this.scene.background = new THREE.Color(bg);
+    this.scene.background = new THREE.Color(mixGroundBg(backdrop));
 
     const gMat = this.groundMesh.material as THREE.MeshLambertMaterial;
     gMat.map?.dispose();
@@ -381,341 +587,69 @@ export class PapercraftDioramaEngine {
     this.roomGroup.clear();
     this.roomHinges = [];
 
-    const instantOpen = this.reducedMotion || this.isSoftwareGl || !this.firstBackdropLoaded;
+    const instant = this.reducedMotion || this.isSoftwareGl || !this.firstBackdropLoaded;
     this.firstBackdropLoaded = true;
 
-    const addProp = (
-      obj: THREE.Object3D,
-      x: number,
-      z: number,
-      opts: { yaw?: number; delay?: number; size?: number; swayAmp?: number } = {},
-    ) => {
-      const h = hinge(obj, {
-        at: new THREE.Vector3(x, 0, z),
-        yaw: opts.yaw ?? 0,
-        open: instantOpen ? 1 : 0,
-        size: opts.size ?? 0.45,
-        delay: opts.delay ?? 0,
+    for (const p of [...ROOM_LAYOUTS[backdrop], ...FOREGROUND_ARCHIVES]) {
+      const h = hinge(createPropMesh(p, this.paper, this.currentMood), {
+        at: new THREE.Vector3(p.x, 0, p.z),
+        yaw: p.yaw,
+        open: instant ? 1 : 0,
+        size: 0.45,
+        delay: p.delay,
       });
-      if (!instantOpen) {
-        h.set(1, opts.delay ?? 0);
-      }
+      if (!instant) h.set(1, p.delay);
       this.roomGroup.add(h.group);
-      this.roomHinges.push({ handle: h, swayAmp: opts.swayAmp ?? 0, x, z });
-    };
-
-    if (backdrop === "lobby") {
-      addProp(
-        buildWallPartition(this.paper, 101, { w: 12, h: 7.8, windows: true, color: "#d4cbb8" }),
-        -7.2,
-        -10.5,
-        { yaw: 0.14, delay: 0.05 },
-      );
-      addProp(
-        buildWallPartition(this.paper, 102, { w: 12, h: 7.8, windows: true, color: "#d4cbb8" }),
-        7.2,
-        -10.5,
-        { yaw: -0.14, delay: 0.09 },
-      );
-      addProp(
-        buildNoticeBoard(this.paper, 103, "HEAVIG CORP", "PROJECT PROVIDENCE", {
-          w: 8.2,
-          h: 4.8,
-          accent: HEAVIG_PALETTE.tealDeep,
-        }),
-        0,
-        -9.2,
-        { delay: 0.12 },
-      );
-      addProp(buildOfficeDesk(this.paper, 104, { w: 6.4, d: 2.6, h: 2.2 }), 0, -5.2, {
-        delay: 0.18,
-      });
-      addProp(buildPottedPlant(this.paper, 105, { scale: 1.15 }), -7.8, -5.0, {
-        yaw: 0.78,
-        delay: 0.22,
-        swayAmp: 0.025,
-      });
-      addProp(buildPottedPlant(this.paper, 106, { scale: 1.05 }), 8.0, -5.2, {
-        yaw: -0.78,
-        delay: 0.25,
-        swayAmp: 0.025,
-      });
-      addProp(buildLampPost(this.paper, 107), -11.2, -2.6, { delay: 0.28, swayAmp: 0.01 });
-      addProp(buildLampPost(this.paper, 108), 11.2, -2.6, { delay: 0.3, swayAmp: 0.01 });
-    } else if (backdrop === "sub-basement") {
-      addProp(
-        buildWallPartition(this.paper, 201, { w: 11, h: 7.2, windows: false, color: "#cdc6b4" }),
-        -7.5,
-        -10.5,
-        { yaw: 0.12, delay: 0.04 },
-      );
-      addProp(
-        buildWallPartition(this.paper, 202, { w: 11, h: 7.2, windows: false, color: "#cdc6b4" }),
-        7.5,
-        -10.5,
-        { yaw: -0.12, delay: 0.07 },
-      );
-      addProp(
-        buildNoticeBoard(this.paper, 203, "SUB-BASEMENT B", "00 DAYS SINCE FORCE PUSH", {
-          w: 8.6,
-          h: 4.5,
-          accent: HEAVIG_PALETTE.terracotta,
-        }),
-        0,
-        -9.4,
-        { delay: 0.11 },
-      );
-      addProp(buildServerRack(this.paper, 204), -9.6, -6.2, { yaw: 0.28, delay: 0.15 });
-      addProp(buildServerRack(this.paper, 205), 9.6, -6.2, { yaw: -0.28, delay: 0.18 });
-      addProp(buildOfficeDesk(this.paper, 206, { w: 5.2, d: 2.5, h: 2.1 }), -3.8, -5.2, {
-        yaw: 0.1,
-        delay: 0.21,
-      });
-      addProp(buildFilingCabinet(this.paper, 207), 5.0, -5.8, { yaw: -0.18, delay: 0.24 });
-      addProp(buildFilingCabinet(this.paper, 208, { color: HEAVIG_PALETTE.teal }), 7.4, -5.2, {
-        yaw: -0.22,
-        delay: 0.27,
-      });
-      addProp(buildPottedPlant(this.paper, 209, { scale: 0.95 }), -11.4, -1.8, {
-        yaw: 0.78,
-        delay: 0.3,
-        swayAmp: 0.024,
-      });
-      addProp(buildLampPost(this.paper, 210), 11.4, -2.0, {
-        yaw: -0.45,
-        delay: 0.32,
-        swayAmp: 0.01,
-      });
-    } else if (backdrop === "boardroom") {
-      addProp(
-        buildWallPartition(this.paper, 301, { w: 12, h: 7.6, windows: true, color: "#d6cab5" }),
-        -6.8,
-        -10.6,
-        { yaw: 0.1, delay: 0.05 },
-      );
-      addProp(
-        buildWallPartition(this.paper, 302, { w: 12, h: 7.6, windows: true, color: "#d6cab5" }),
-        6.8,
-        -10.6,
-        { yaw: -0.1, delay: 0.08 },
-      );
-      addProp(
-        buildNoticeBoard(this.paper, 303, "FLOOR 42 SYNERGY", "Q4 HYPE +4200%", {
-          w: 7.8,
-          h: 4.5,
-          accent: HEAVIG_PALETTE.ochre,
-        }),
-        0,
-        -9.3,
-        { delay: 0.12 },
-      );
-      addProp(
-        buildOfficeDesk(this.paper, 304, { w: 8.4, d: 3.4, h: 2.0, withMonitor: false }),
-        0,
-        -4.8,
-        { delay: 0.18 },
-      );
-      addProp(buildPottedPlant(this.paper, 305, { scale: 1.2 }), -9.4, -5.8, {
-        yaw: 0.78,
-        delay: 0.22,
-        swayAmp: 0.022,
-      });
-      addProp(buildPottedPlant(this.paper, 306, { scale: 1.1 }), 9.4, -5.8, {
-        yaw: -0.78,
-        delay: 0.25,
-        swayAmp: 0.022,
-      });
-    } else if (backdrop === "server-vault") {
-      for (let i = 0; i < 6; i++) {
-        const x = -11.5 + i * 4.6;
-        const z = i === 2 || i === 3 ? -9.5 : -6.6;
-        addProp(
-          buildServerRack(this.paper, 401 + i, {
-            h: i % 2 === 0 ? 6.6 : 5.8,
-            alert: this.currentMood === "red-alert",
-          }),
-          x,
-          z,
-          { yaw: x < 0 ? 0.22 : -0.22, delay: 0.05 + i * 0.04 },
-        );
-      }
-      addProp(buildOfficeDesk(this.paper, 410, { w: 4.6, d: 2.3, h: 2.0 }), 0, -5.6, {
-        delay: 0.28,
-      });
-      addProp(buildLampPost(this.paper, 411), -10.8, -1.8, { delay: 0.32 });
-      addProp(buildLampPost(this.paper, 412), 10.8, -1.8, { delay: 0.34 });
-    } else if (backdrop === "keynote-stage") {
-      addProp(
-        buildNoticeBoard(this.paper, 501, "PROVIDENCE 365", "LIVE INVESTOR KEYNOTE", {
-          w: 11.4,
-          h: 6.2,
-          accent: HEAVIG_PALETTE.tealDeep,
-        }),
-        0,
-        -9.2,
-        { delay: 0.08 },
-      );
-      addProp(
-        buildOfficeDesk(this.paper, 502, { w: 3.4, d: 2.0, h: 2.6, withMonitor: true }),
-        -4.2,
-        -4.8,
-        { yaw: 0.16, delay: 0.18 },
-      );
-      addProp(buildLampPost(this.paper, 503, { h: 6.4 }), -9.6, -5.8, { delay: 0.22 });
-      addProp(buildLampPost(this.paper, 504, { h: 6.4 }), 9.6, -5.8, { delay: 0.24 });
-      addProp(buildPottedPlant(this.paper, 505, { scale: 1.15 }), 9.2, -2.4, {
-        yaw: -0.78,
-        delay: 0.28,
-        swayAmp: 0.02,
-      });
-    } else if (backdrop === "airport-feed") {
-      addProp(
-        buildNoticeBoard(this.paper, 601, "GATE B14 BOARDING", "FLIGHT NV-404 TO DESERT", {
-          w: 9.2,
-          h: 5.0,
-          accent: HEAVIG_PALETTE.plum,
-        }),
-        0,
-        -9.4,
-        { delay: 0.08 },
-      );
-      addProp(
-        buildFilingCabinet(this.paper, 602, { h: 3.2, color: HEAVIG_PALETTE.slate }),
-        -7.8,
-        -6.2,
-        {
-          yaw: 0.2,
-          delay: 0.16,
-        },
-      );
-      addProp(
-        buildFilingCabinet(this.paper, 603, { h: 2.8, color: HEAVIG_PALETTE.terracotta }),
-        7.8,
-        -6.2,
-        {
-          yaw: -0.2,
-          delay: 0.2,
-        },
-      );
-      addProp(buildLampPost(this.paper, 604), -10.4, -2.5, { delay: 0.24 });
-      addProp(buildLampPost(this.paper, 605), 10.4, -2.5, { delay: 0.26 });
-    } else if (backdrop === "rooftop-rain") {
-      addProp(buildServerRack(this.paper, 701, { w: 4.4, d: 3.0, h: 3.4 }), -8.6, -7.2, {
-        yaw: 0.22,
-        delay: 0.08,
-      });
-      addProp(buildServerRack(this.paper, 702, { w: 4.0, d: 2.8, h: 4.2 }), 8.8, -7.6, {
-        yaw: -0.24,
-        delay: 0.14,
-      });
-      addProp(buildLampPost(this.paper, 703, { h: 6.2 }), -4.6, -8.8, { delay: 0.18 });
-      addProp(buildLampPost(this.paper, 704, { h: 6.2 }), 4.6, -8.8, { delay: 0.22 });
-      addProp(buildPottedPlant(this.paper, 705, { scale: 1.05 }), -10.8, -2.2, {
-        yaw: 0.78,
-        delay: 0.26,
-        swayAmp: 0.04,
-      });
-    } else {
-      addProp(
-        buildWallPartition(this.paper, 801, { w: 12, h: 7.8, windows: false, color: "#c9baa6" }),
-        -7.4,
-        -10.6,
-        { yaw: 0.12, delay: 0.05 },
-      );
-      addProp(
-        buildWallPartition(this.paper, 802, { w: 12, h: 7.8, windows: false, color: "#c9baa6" }),
-        7.4,
-        -10.6,
-        { yaw: -0.12, delay: 0.08 },
-      );
-      addProp(
-        buildNoticeBoard(this.paper, 803, "SENATE OVERSIGHT", "TRANSPARENCY DECREE 23:54", {
-          w: 9.0,
-          h: 4.8,
-          accent: "#7a3b42",
-        }),
-        0,
-        -9.4,
-        { delay: 0.12 },
-      );
-      addProp(
-        buildOfficeDesk(this.paper, 804, { w: 7.6, d: 2.6, h: 2.6, withMonitor: false }),
-        0,
-        -5.0,
-        { delay: 0.18 },
-      );
-      addProp(buildLampPost(this.paper, 805), -9.6, -5.2, { delay: 0.24 });
-      addProp(buildLampPost(this.paper, 806), 9.6, -5.2, { delay: 0.26 });
+      this.roomHinges.push({ handle: h, swayAmp: p.swayAmp, x: p.x, z: p.z });
     }
-
-    addProp(buildArchiveStack(this.paper, 901, { scale: 1.35 }), -13.2, 8.8, {
-      yaw: 0.24,
-      delay: 0.02,
-    });
-    addProp(buildArchiveStack(this.paper, 902, { scale: 1.25 }), 13.4, 9.0, {
-      yaw: -0.26,
-      delay: 0.03,
-    });
 
     this.rebuildAmbientLife(backdrop === "rooftop-rain");
     this.markSoftwareDirty();
-    if (!instantOpen) {
-      playPaperFlap(this.audioEnabled, { size: 0.4, up: true, key: `scene-${backdrop}` });
+    if (!instant) playRoomFlap(this.audioEnabled, `scene-${backdrop}`);
+  }
+
+  private upsertCharacter(ch: StageCharacter, instant: boolean): string {
+    const key = `${ch.id}:${ch.pose}`;
+    const { targetX, baseYaw } = positionPose(ch.position);
+    const existing = this.charSlots.get(key);
+    if (existing) {
+      existing.spec = ch;
+      existing.targetX = targetX;
+      existing.baseYaw = baseYaw;
+      existing.exiting = false;
+      existing.handle.set(1, 0);
+      return key;
     }
+    const mesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
+    const h = hinge(mesh, {
+      at: new THREE.Vector3(targetX, 0, -0.6),
+      yaw: baseYaw,
+      open: instant ? 1 : 0,
+      size: 0.55,
+      delay: 0.04,
+    });
+    if (!instant) h.set(1, 0.04);
+    this.charGroup.add(h.group);
+    this.charSlots.set(key, { key, spec: ch, handle: h, targetX, baseYaw, exiting: false });
+    return key;
+  }
+
+  private retireCharacter(slot: ActiveCharacterSlot): void {
+    if (this.isSoftwareGl) {
+      disposeObjectTree(slot.handle.group);
+      this.charGroup.remove(slot.handle.group);
+      this.charSlots.delete(slot.key);
+      return;
+    }
+    slot.exiting = true;
+    slot.handle.set(0, 0);
   }
 
   setStage(characters: StageCharacter[]): void {
-    const incomingKeys = new Set<string>();
-
-    for (const ch of characters) {
-      const slotKey = `${ch.id}:${ch.pose}`;
-      incomingKeys.add(slotKey);
-      const targetX = ch.position === "left" ? -6.4 : ch.position === "right" ? 6.4 : 0;
-      const baseYaw = ch.position === "left" ? 0.22 : ch.position === "right" ? -0.22 : 0;
-      const existing = this.charSlots.get(slotKey);
-
-      if (existing) {
-        existing.spec = ch;
-        existing.targetX = targetX;
-        existing.baseYaw = baseYaw;
-        existing.exiting = false;
-        existing.handle.set(1, 0);
-      } else {
-        const instantChar = this.reducedMotion || this.isSoftwareGl;
-        const mesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
-        const h = hinge(mesh, {
-          at: new THREE.Vector3(targetX, 0, -0.6),
-          yaw: baseYaw,
-          open: instantChar ? 1 : 0,
-          size: 0.55,
-          delay: 0.04,
-        });
-        if (!instantChar) {
-          h.set(1, 0.04);
-        }
-        this.charGroup.add(h.group);
-        this.charSlots.set(slotKey, {
-          key: slotKey,
-          spec: ch,
-          handle: h,
-          targetX,
-          baseYaw,
-          exiting: false,
-        });
-      }
-    }
-
+    const instant = this.reducedMotion || this.isSoftwareGl;
+    const incomingKeys = new Set(characters.map((ch) => this.upsertCharacter(ch, instant)));
     for (const slot of this.charSlots.values()) {
-      if (!incomingKeys.has(slot.key) && !slot.exiting) {
-        if (this.isSoftwareGl) {
-          disposeObjectTree(slot.handle.group);
-          this.charGroup.remove(slot.handle.group);
-          this.charSlots.delete(slot.key);
-        } else {
-          slot.exiting = true;
-          slot.handle.set(0, 0);
-        }
-      }
+      if (!incomingKeys.has(slot.key) && !slot.exiting) this.retireCharacter(slot);
     }
     this.markSoftwareDirty();
   }
@@ -724,28 +658,21 @@ export class PapercraftDioramaEngine {
     disposeObjectTree(this.lifeGroup);
     this.lifeGroup.clear();
     this.particles = [];
-
     const count = isRain ? 28 : 10;
     const geo = isRain ? new THREE.PlaneGeometry(0.08, 0.85) : new THREE.PlaneGeometry(0.14, 0.11);
-
     for (let i = 0; i < count; i++) {
-      const mat = paperMaterial({
-        color: isRain ? "#d9e6ee" : i % 2 === 0 ? HEAVIG_PALETTE.core : HEAVIG_PALETTE.ochre,
-        side: THREE.DoubleSide,
-      });
+      const mat = paperMaterial({ color: particleColor(isRain, i), side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(geo.clone(), mat);
-      const rawX = ((i * 73) % 26) - 13;
-      const bx = isRain ? rawX : (i % 2 === 0 ? -1 : 1) * (6.8 + ((i * 29) % 70) / 10);
-      const by = isRain ? 2.4 + ((i * 19) % 70) / 10 : 3.2 + ((i * 23) % 55) / 10;
-      const bz = -5.5 + ((i * 37) % 11);
-      mesh.position.set(bx, by, bz);
+      const { x, y, z } = particleOrigin(isRain, i);
+      mesh.position.set(x, y, z);
       this.lifeGroup.add(mesh);
+      const speed = isRain ? 5.5 + (i % 4) * 0.9 : 0.45 + (i % 3) * 0.18;
       this.particles.push({
         mesh,
-        baseX: bx,
-        baseY: by,
-        baseZ: bz,
-        speed: isRain ? 5.5 + (i % 4) * 0.9 : 0.45 + (i % 3) * 0.18,
+        baseX: x,
+        baseY: y,
+        baseZ: z,
+        speed,
         phase: i * 1.13,
         rain: isRain,
       });
@@ -765,91 +692,87 @@ export class PapercraftDioramaEngine {
     this.camera.updateMatrixWorld();
   }
 
-  private loop = (now: number): void => {
-    this.rafId = 0;
-    if (this.disposed) return;
-
-    const rawDt = (now - this.lastTs) / 1000;
-    this.lastTs = now;
-    const dt = Math.max(0, Math.min(0.05, rawDt));
-    this.elapsed += dt;
-
-    if (this.isSoftwareGl) {
-      if (!this.softwareDirty) return;
-      this.softwareDirty = false;
-      this.updateCameraPose();
-      for (const item of this.roomHinges) {
-        item.handle.update(0.016);
-      }
-      for (const slot of this.charSlots.values()) {
-        slot.handle.group.position.x = slot.targetX;
-        slot.handle.group.position.z = slot.spec.speaking ? -0.1 : -1.0;
-        slot.handle.group.rotation.y = slot.baseYaw;
-        slot.handle.update(0.016);
-      }
-      this.post.render(this.elapsed);
-      return;
-    }
-
-    this.rafId = window.requestAnimationFrame(this.loop);
-
-    const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.6;
-    const targetPitch = this.reducedMotion ? 36 : 36 - this.pointerY * 1.1;
-    this.smoothYaw += (targetYaw - this.smoothYaw) * Math.min(1, dt * 5);
-    this.smoothPitch += (targetPitch - this.smoothPitch) * Math.min(1, dt * 5);
-    this.updateCameraPose();
-
-    for (const item of this.roomHinges) {
-      if (!this.reducedMotion && item.swayAmp > 0) {
-        item.handle.sway = windSway(this.elapsed, item.x, item.z, {
-          heroHeight: 4.5,
-          amp: item.swayAmp,
-        });
-      }
-      item.handle.update(dt);
-    }
-
-    for (const [key, slot] of this.charSlots.entries()) {
+  private stepCharacters(dt: number): void {
+    for (const [key, slot] of this.charSlots) {
       slot.handle.group.position.x +=
         (slot.targetX - slot.handle.group.position.x) * Math.min(1, dt * 7);
       const targetZ = slot.spec.speaking ? -0.1 : -1.0;
       slot.handle.group.position.z +=
-        (targetZ - slot.handle.group.position.z) * Math.min(1, dt * 7);
-      slot.handle.group.rotation.y +=
-        (slot.baseYaw - slot.handle.group.rotation.y) * Math.min(1, dt * 7);
-
-      if (!this.reducedMotion && slot.spec.speaking) {
-        slot.handle.sway = Math.sin(this.elapsed * 3.1) * 0.022;
-      } else {
-        slot.handle.sway = 0;
-      }
-      const p = slot.handle.update(dt);
-      if (slot.exiting && p <= 0.02) {
+        (targetZ - slot.handle.group.position.z) * Math.min(1, dt * 6);
+      const idle = this.reducedMotion
+        ? 0
+        : Math.sin(this.elapsed * 1.6 + slot.targetX) * (slot.spec.speaking ? 0.035 : 0.015);
+      slot.handle.group.rotation.y = slot.baseYaw + idle;
+      slot.handle.update(dt);
+      if (slot.exiting && slot.handle.p < 0.02) {
         disposeObjectTree(slot.handle.group);
         this.charGroup.remove(slot.handle.group);
         this.charSlots.delete(key);
       }
     }
+  }
 
-    if (!this.reducedMotion) {
-      for (const p of this.particles) {
-        if (p.rain) {
-          p.mesh.position.y -= p.speed * dt;
-          p.mesh.position.x -= p.speed * 0.16 * dt;
-          if (p.mesh.position.y < 0.2) {
-            p.mesh.position.y = 9.5;
-            p.mesh.position.x = p.baseX;
-          }
-          p.mesh.rotation.z = 0.18;
-        } else {
-          p.mesh.position.x = p.baseX + Math.sin(this.elapsed * p.speed + p.phase) * 0.9;
-          p.mesh.position.y = p.baseY + Math.cos(this.elapsed * p.speed * 0.8 + p.phase) * 0.45;
-          p.mesh.rotation.y = this.elapsed * 0.6 + p.phase;
-          p.mesh.rotation.z = Math.sin(this.elapsed * 0.9 + p.phase) * 0.35;
-        }
+  private stepParticles(): void {
+    for (const p of this.particles) {
+      if (p.rain) {
+        const y = p.baseY - ((this.elapsed * p.speed + p.phase) % 9.5);
+        p.mesh.position.set(p.baseX, y < 0.2 ? y + 9.5 : y, p.baseZ);
+      } else {
+        p.mesh.position.set(
+          p.baseX + Math.sin(this.elapsed * p.speed + p.phase) * 0.45,
+          p.baseY + Math.cos(this.elapsed * p.speed * 0.7 + p.phase) * 0.28,
+          p.baseZ,
+        );
+        p.mesh.rotation.z = this.elapsed * 0.4 + p.phase;
       }
     }
+  }
 
+  private renderSoftwareFrame(): void {
+    if (!this.softwareDirty) return;
+    this.softwareDirty = false;
+    this.updateCameraPose();
+    for (const item of this.roomHinges) item.handle.update(0.016);
+    for (const slot of this.charSlots.values()) {
+      slot.handle.group.position.set(slot.targetX, 0, slot.spec.speaking ? -0.1 : -1.0);
+      slot.handle.group.rotation.y = slot.baseYaw;
+      slot.handle.update(0.016);
+    }
+    this.post.render(this.elapsed);
+  }
+
+  private stepRoomHinges(dt: number): void {
+    for (const item of this.roomHinges) {
+      item.handle.update(dt);
+      if (item.swayAmp > 0 && !this.reducedMotion) {
+        item.handle.group.rotation.z = windSway(this.elapsed, item.x, item.z, {
+          amp: item.swayAmp,
+        });
+      }
+    }
+  }
+
+  private loop = (now: number): void => {
+    this.rafId = 0;
+    if (this.disposed) return;
+    const dt = Math.max(0, Math.min(0.05, (now - this.lastTs) / 1000));
+    this.lastTs = now;
+    this.elapsed += dt;
+
+    if (this.isSoftwareGl) {
+      this.renderSoftwareFrame();
+      return;
+    }
+
+    this.rafId = window.requestAnimationFrame(this.loop);
+    const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.6;
+    const targetPitch = this.reducedMotion ? 36 : 36 - this.pointerY * 1.1;
+    this.smoothYaw += (targetYaw - this.smoothYaw) * Math.min(1, dt * 5);
+    this.smoothPitch += (targetPitch - this.smoothPitch) * Math.min(1, dt * 5);
+    this.updateCameraPose();
+    this.stepRoomHinges(dt);
+    this.stepCharacters(dt);
+    if (!this.reducedMotion) this.stepParticles();
     this.post.render(this.elapsed);
   };
 
@@ -859,13 +782,10 @@ export class PapercraftDioramaEngine {
     disposeObjectTree(this.roomGroup);
     disposeObjectTree(this.charGroup);
     disposeObjectTree(this.lifeGroup);
-    this.groundMesh.geometry.dispose();
-    const gMat = this.groundMesh.material as THREE.MeshLambertMaterial;
-    gMat.map?.dispose();
-    gMat.dispose();
+    disposeObjectTree(this.groundMesh);
+    this.post.dispose();
     this.paper.map.dispose();
     this.paper.normalMap.dispose();
-    this.post.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

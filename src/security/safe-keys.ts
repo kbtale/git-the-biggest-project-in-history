@@ -29,36 +29,27 @@ export function setSafeEntry<T>(record: Record<string, T>, key: string, value: T
   record[key] = value;
 }
 
+function pushSegment(stack: string[], segment: string): boolean {
+  if (!segment || segment === ".") return true;
+  if (segment === "..") {
+    if (stack.length === 0) return false;
+    stack.pop();
+    return true;
+  }
+  if (isForbiddenKey(segment)) return false;
+  stack.push(segment);
+  return true;
+}
+
 export function normalizeVirtualPath(rawPath: string): string | null {
-  if (!rawPath || rawPath.includes("\0") || rawPath.includes("\r") || rawPath.includes("\n")) {
-    return null;
-  }
-  const normalizedSlashes = rawPath.replaceAll("\\", "/");
-  if (normalizedSlashes.startsWith("/") || /^[a-zA-Z]:/.test(normalizedSlashes)) {
-    return null;
-  }
-  const segments = normalizedSlashes.split("/");
+  if (!rawPath || /[\0\r\n]/.test(rawPath)) return null;
+  const normalized = rawPath.replaceAll("\\", "/");
+  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) return null;
   const stack: string[] = [];
-  for (const segment of segments) {
-    if (segment === "" || segment === ".") {
-      continue;
-    }
-    if (segment === "..") {
-      if (stack.length === 0) {
-        return null;
-      }
-      stack.pop();
-      continue;
-    }
-    if (isForbiddenKey(segment)) {
-      return null;
-    }
-    stack.push(segment);
+  for (const segment of normalized.split("/")) {
+    if (!pushSegment(stack, segment)) return null;
   }
-  if (stack.length === 0) {
-    return null;
-  }
-  return stack.join("/");
+  return stack.length > 0 ? stack.join("/") : null;
 }
 
 export function compileSafeRegex(pattern: string, flags = ""): RegExp | null {

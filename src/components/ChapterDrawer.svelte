@@ -6,11 +6,16 @@
     DrawerContent,
     DrawerDescription,
     DrawerTitle,
-    DrawerTrigger,
   } from "@ui-sdk/svelte/drawer";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
   import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch";
-  import { ALL_MISSIONS, type MissionDefinition, SANDBOX_PRESETS, type SandboxPreset } from "../campaign";
+  import {
+    ACT_TITLES,
+    ALL_MISSIONS,
+    type MissionDefinition,
+    SANDBOX_PRESETS,
+    type SandboxPreset,
+  } from "../campaign";
 
   export interface ChapterRecord {
     stars: 1 | 2 | 3;
@@ -18,8 +23,8 @@
   }
 
   interface Props {
-    open?: boolean;
-    hideTrigger?: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     activeMissionId: string;
     activeSandboxId: string | null;
     completed: Record<string, ChapterRecord>;
@@ -29,8 +34,8 @@
   }
 
   let {
-    open = $bindable(false),
-    hideTrigger = false,
+    open,
+    onOpenChange,
     activeMissionId,
     activeSandboxId,
     completed,
@@ -55,27 +60,24 @@
     return unlockAll || mission.chapterNumber <= highestUnlockedChapter;
   }
 
+  function missionBorder(active: boolean, hasRecord: boolean): string {
+    if (active) return "var(--accent-cyan)";
+    return hasRecord ? "var(--accent-signal)" : "var(--border-hairline)";
+  }
+
   function pickMission(mission: MissionDefinition) {
     if (!isUnlocked(mission)) return;
     onSelectMission(mission);
-    open = false;
+    onOpenChange(false);
   }
 
   function pickSandbox(preset: SandboxPreset) {
     onSelectSandbox(preset);
-    open = false;
+    onOpenChange(false);
   }
 </script>
 
-<Drawer bind:open side="left">
-  {#if !hideTrigger}
-    <DrawerTrigger
-      class="tactile-btn font-mono text-xs px-2.5 py-1 rounded border cursor-pointer"
-      style="border-color: var(--border-strong); color: var(--accent-amber);"
-    >
-      Chapters ({Object.keys(completed).length}/{ALL_MISSIONS.length})
-    </DrawerTrigger>
-  {/if}
+<Drawer {open} {onOpenChange} side="left">
   <DrawerBackdrop class="fixed inset-0 bg-black/75 z-50" />
   <DrawerContent
     class="fixed inset-y-0 left-0 z-50 w-[min(92vw,420px)] flex flex-col border-r shadow-2xl overflow-hidden"
@@ -128,7 +130,7 @@
         {const actMissions = $derived(ALL_MISSIONS.filter((m) => m.act === actNum))}
         <div class="space-y-1.5">
           <div class="font-mono text-[11px] font-semibold uppercase tracking-wider px-1" style="color: var(--accent-amber);">
-            {actMissions[0]?.actTitle ?? `Act ${actNum}`}
+            {ACT_TITLES[actNum]}
           </div>
           {#each actMissions as mission (mission.id)}
             {const unlocked = $derived(isUnlocked(mission))}
@@ -139,7 +141,7 @@
               disabled={!unlocked}
               onclick={() => pickMission(mission)}
               class="w-full text-left px-3 py-2 rounded border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-              style="background: {active ? 'var(--surface-elevated)' : 'var(--surface-desk)'}; border-color: {active ? 'var(--accent-cyan)' : record ? 'var(--accent-signal)' : 'var(--border-hairline)'};"
+              style="background: {active ? 'var(--surface-elevated)' : 'var(--surface-desk)'}; border-color: {missionBorder(active, Boolean(record))};"
             >
               <div class="flex items-center justify-between gap-2 font-mono text-xs">
                 <span class="font-semibold" style="color: var(--text-primary);">

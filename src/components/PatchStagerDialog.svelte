@@ -18,16 +18,17 @@
     onClose: () => void;
   }
 
-  let { open = $bindable(), path, hunks, onApply, onClose }: Props = $props();
+  let { open, path, hunks, onApply, onClose }: Props = $props();
 
   let selected = $state<Record<string, boolean>>({});
 
   $effect(() => {
     if (open) {
       const initial: Record<string, boolean> = {};
-      hunks.forEach((h, idx) => {
-        initial[h.id] = idx === 0;
-      });
+      for (let idx = 0; idx < hunks.length; idx++) {
+        const h = hunks[idx];
+        if (h) initial[h.id] = idx === 0;
+      }
       selected = initial;
     }
   });
@@ -38,14 +39,16 @@
     selected = { ...selected, [id]: !selected[id] };
   }
 
+  const LINE_COLOR = { add: "var(--accent-signal)", del: "var(--accent-danger)", context: "var(--text-muted)" } as const;
+  const LINE_PREFIX = { add: "+", del: "-", context: " " } as const;
+
   function handleConfirm() {
     onApply(selectedIds);
-    open = false;
   }
 </script>
 
 <Dialog
-  bind:open
+  {open}
   onOpenChange={(nextOpen) => {
     if (!nextOpen) onClose();
   }}
@@ -106,9 +109,9 @@
             {#each hunk.lines as l, lineIdx (`${hunk.id}-${lineIdx}`)}
               <div
                 class="whitespace-pre px-1.5 rounded"
-                style="color: {l.kind === 'add' ? 'var(--accent-signal)' : l.kind === 'del' ? 'var(--accent-danger)' : 'var(--text-muted)'};"
+                style="color: {LINE_COLOR[l.kind]};"
               >
-                {l.kind === "add" ? "+" : l.kind === "del" ? "-" : " "}{l.text}
+                {LINE_PREFIX[l.kind]}{l.text}
               </div>
             {/each}
           </div>

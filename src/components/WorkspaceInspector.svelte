@@ -9,6 +9,12 @@
     onOpenConflict?: (path: string) => void;
   }
 
+  function unstagedLabel(code: string): string {
+    if (code === "?") return "untracked";
+    if (code === "!") return "ignored";
+    return `wt:${code}`;
+  }
+
   let { repo, onOpenConflict }: Props = $props();
 
   let inspectedFile = $state<string | null>(null);
@@ -104,7 +110,7 @@
                     class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
                     style="background: var(--surface-elevated); color: var(--accent-amber);"
                   >
-                    {st.unstaged === "?" ? "untracked" : st.unstaged === "!" ? "ignored" : `wt:${st.unstaged}`}
+                    {unstagedLabel(st.unstaged)}
                   </span>
                 {/if}
               {:else}

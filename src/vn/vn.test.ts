@@ -9,33 +9,28 @@ import {
   getVnScriptByMissionId,
 } from "./index";
 
+function assertMissionScript(missionId: string) {
+  const script = getVnScriptByMissionId(missionId);
+  expect(script, `Missing VN script for ${missionId}`).toBeDefined();
+  if (!script) return;
+  expect(script.intro.length).toBeGreaterThan(1);
+  expect(script.outro.length).toBeGreaterThan(0);
+  const choices = script.intro.filter((step) => step.kind === "choice");
+  expect(choices.length, `${missionId} should include at least one VN choice`).toBeGreaterThan(0);
+  for (const choice of choices) {
+    if (choice.kind !== "choice") continue;
+    expect(choice.options.length).toBeGreaterThanOrEqual(2);
+    for (const opt of choice.options) {
+      expect(opt.label.length).toBeGreaterThan(0);
+      expect(opt.reply.length).toBeGreaterThan(0);
+    }
+  }
+}
+
 describe("visual novel campaign scripts", () => {
   it("provides a complete branching script for every campaign mission", () => {
     expect(ALL_VN_SCRIPTS.length).toBe(ALL_MISSIONS.length);
-    for (const mission of ALL_MISSIONS) {
-      const script = getVnScriptByMissionId(mission.id);
-      expect(script, `Missing VN script for ${mission.id}`).toBeDefined();
-      if (!script) continue;
-
-      expect(script.intro.length).toBeGreaterThan(1);
-      expect(script.outro.length).toBeGreaterThan(0);
-      expect(script.terminal.title.length).toBeGreaterThan(3);
-      expect(script.terminal.investigationBrief.length).toBeGreaterThan(10);
-      expect(script.terminal.commandGuidance.length).toBeGreaterThan(5);
-
-      const choices = script.intro.filter((step) => step.kind === "choice");
-      expect(choices.length, `${mission.id} should include at least one VN choice`).toBeGreaterThan(
-        0,
-      );
-      for (const choice of choices) {
-        if (choice.kind !== "choice") continue;
-        expect(choice.options.length).toBeGreaterThanOrEqual(2);
-        for (const opt of choice.options) {
-          expect(opt.label.length).toBeGreaterThan(0);
-          expect(opt.reply.length).toBeGreaterThan(0);
-        }
-      }
-    }
+    for (const mission of ALL_MISSIONS) assertMissionScript(mission.id);
   });
 
   it("contains zero em dashes or double-slash separators and provides guided steps for every chapter", () => {

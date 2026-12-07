@@ -18,13 +18,14 @@
 
   interface Props {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
     entries: DialogueLogEntry[];
   }
 
-  let { open = $bindable(false), entries }: Props = $props();
+  let { open, onOpenChange, entries }: Props = $props();
 </script>
 
-<Dialog bind:open>
+<Dialog {open} {onOpenChange}>
   <DialogBackdrop class="fixed inset-0 bg-[#1e140d]/65 z-50" />
   <DialogContent
     class="paper-panel fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(94vw,760px)] h-[min(82vh,640px)] flex flex-col overflow-hidden"

@@ -162,7 +162,9 @@ describe("bisect, worktree, rerere, and filter-repo", () => {
     let prev = rootHash;
     let culpritHash = "";
     for (let i = 1; i <= 32; i++) {
-      const status = i === 18 ? "skip" : i >= 19 ? "fail" : "pass";
+      let status: "pass" | "fail" | "skip" = "pass";
+      if (i === 18) status = "skip";
+      else if (i >= 19) status = "fail";
       const commit = createCommitObject(repo, {
         parents: [prev],
         tree: { "engine.ts": `v=${i}\n` },
