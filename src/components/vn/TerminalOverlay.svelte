@@ -29,6 +29,7 @@
     onOpenConflicts: (path?: string) => void;
     onOpenManual: () => void;
     onOpenMenu: () => void;
+    onExploreRoom: () => void;
   }
 
   let {
@@ -45,6 +46,7 @@
     onOpenConflicts,
     onOpenManual,
     onOpenMenu,
+    onExploreRoom,
   }: Props = $props();
 
   let graphOpen = $state(false);
@@ -122,6 +124,9 @@
         </h2>
 
         <div class="flex items-center gap-2 shrink-0">
+          <Button class="paper-btn text-[11px] px-2.5 py-1" onclick={onExploreRoom}>
+            Walk Room
+          </Button>
           <Button
             class="paper-btn text-[11px] px-2.5 py-1"
             onclick={() => (graphOpen = true)}

@@ -10,12 +10,15 @@ async function assertHudClear(page: Page) {
   expect(overlap).toBe(false);
 }
 
-async function advanceUntilVisible(page: Page, target: Locator, maxClicks = 14) {
+async function advanceUntilVisible(page: Page, target: Locator, maxClicks = 16) {
   for (let i = 0; i < maxClicks; i++) {
     if (await target.isVisible()) return;
     const choice = page.locator("button.paper-choice-slip").first();
+    const openTerminal = page.getByRole("button", { name: "Open Terminal" });
     if (await choice.isVisible()) {
       await choice.click();
+    } else if (await openTerminal.isVisible()) {
+      await openTerminal.click();
     } else {
       await page.getByRole("button", { name: /Continue dialogue/i }).click();
     }
@@ -70,8 +73,25 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
 
     await choiceBtn.click();
 
+    const exploreBar = page.locator("[data-explore-bar]");
+    await advanceUntilVisible(page, exploreBar, 6);
+    await expect(exploreBar).toBeVisible();
+    await assertHudClear(page);
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: "test-results/vn-03b-explore-room.png" });
+
+    for (let i = 0; i < 14; i++) {
+      if (await page.locator("[data-explore-interact]").isVisible()) break;
+      await page.keyboard.press("KeyW");
+      await page.waitForTimeout(45);
+    }
+    await expect(page.locator("[data-explore-interact]")).toBeVisible();
+    await page.keyboard.press("KeyE");
+    await expect(page.locator("[data-explore-inspect]")).toBeVisible();
+    await page.screenshot({ path: "test-results/vn-03c-explore-inspect.png" });
+
     const terminalInput = page.locator("#git-terminal-input");
-    await advanceUntilVisible(page, terminalInput, 6);
+    await page.getByRole("button", { name: "Open Terminal" }).click();
     await expect(terminalInput).toBeVisible();
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await page.waitForTimeout(950);
@@ -150,15 +170,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.screenshot({ path: "test-results/vn-06-pane-960-title.png" });
 
     await page.getByRole("button", { name: /^New Game$/i }).click();
-    for (let i = 0; i < 12; i++) {
-      if (await page.locator("#git-terminal-input").isVisible()) break;
-      const choiceBtn960 = page.locator("button.paper-choice-slip").first();
-      if (await choiceBtn960.isVisible()) {
-        await choiceBtn960.click();
-      } else {
-        await page.getByRole("button", { name: /Continue dialogue/i }).click();
-      }
-    }
+    await advanceUntilVisible(page, page.locator("#git-terminal-input"), 14);
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await page.locator("#git-terminal-input").fill("git add -p alignment.ts");
     const dissectorOverflow960 = await page.evaluate(() => {

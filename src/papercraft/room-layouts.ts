@@ -1,4 +1,5 @@
-import type { BackdropId, CharacterPosition } from "../vn/types";
+import type { BackdropId, CharacterId, CharacterPosition, StageCharacter } from "../vn/types";
+import { WalkField } from "./kit/paper-motion.js";
 
 export type PropSpec =
   | { kind: "wall"; w: number; h: number; windows: boolean; color: string }
@@ -252,4 +253,303 @@ export function boundsOverlap(a: BoundsXZ, b: BoundsXZ, margin = 0): boolean {
     a.minZ < b.maxZ + margin &&
     a.maxZ + margin > b.minZ
   );
+}
+
+export type HotspotAction =
+  | { kind: "terminal" }
+  | { kind: "inspect"; speaker: string; role?: string; text: string };
+
+export interface RoomHotspot {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+  radius: number;
+  action: HotspotAction;
+}
+
+export const ROOM_WALK_BOUNDS = {
+  minX: -10.4,
+  maxX: 10.4,
+  minZ: -5.1,
+  maxZ: 4.5,
+} as const;
+
+export const ROOM_SPAWN = { x: 0, z: 2.8 } as const;
+
+const PLAYER_FOOT_RADIUS = 0.55;
+const PROP_COLLISION_PAD = 0.22;
+const NPC_COLLISION_RADIUS = 1.1;
+
+function terminalSpot(id: string, label: string, x: number, z: number): RoomHotspot {
+  return { id, label, x, z, radius: 2.45, action: { kind: "terminal" } };
+}
+
+function inspectSpot(
+  id: string,
+  label: string,
+  x: number,
+  z: number,
+  speaker: string,
+  text: string,
+  role?: string,
+): RoomHotspot {
+  return {
+    id,
+    label,
+    x,
+    z,
+    radius: 2.25,
+    action: { kind: "inspect", speaker, text, ...(role ? { role } : {}) },
+  };
+}
+
+export const ROOM_HOTSPOTS: Record<BackdropId, RoomHotspot[]> = {
+  lobby: [
+    terminalSpot("workstation", "Reception Terminal", 0, -3.5),
+    inspectSpot(
+      "atrium-plaque",
+      "Atrium Plaque",
+      -5.4,
+      -3.8,
+      "Wall Plaque",
+      "PROJECT PROVIDENCE: Defining Mankind by Q4. Someone penciled underneath: 'Q4 of which century?'",
+      "One Heavig Way",
+    ),
+    inspectSpot(
+      "lobby-plant",
+      "Atrium Ficus",
+      7.2,
+      -3.5,
+      "Intern (You)",
+      "The ficus is plastic, yet it still outranks infrastructure engineering on the org chart.",
+    ),
+  ],
+  "sub-basement": [
+    terminalSpot("workstation", "CRT Workstation", -3.4, -3.7),
+    inspectSpot(
+      "force-push-board",
+      "Incident Counter",
+      0,
+      -3.9,
+      "Notice Board",
+      "00 DAYS SINCE FORCE PUSH. Both zeroes are laminated and bolted straight into the drywall.",
+      "Sub-Basement B",
+    ),
+    inspectSpot(
+      "filing-cabinets",
+      "Filing Cabinets",
+      6.2,
+      -3.7,
+      "Drawer Label",
+      "Top drawer: 'Legacy Hotfixes (Do Not Rebase)'. Bottom drawer: emergency espresso grounds that smell like laser toner.",
+      "Archive",
+    ),
+    inspectSpot(
+      "buzzing-rack",
+      "Server Rack 04",
+      -8.4,
+      -3.5,
+      "Sticky Note",
+      "If the amber LED blinks twice, do not make eye contact with PROVIDENCE-GATE and never push directly to main.",
+      "Maren's Handwriting",
+    ),
+  ],
+  boardroom: [
+    terminalSpot("workstation", "Boardroom Console", 0, -3.4),
+    inspectSpot(
+      "hype-chart",
+      "Q4 Hype Board",
+      -6.2,
+      -3.6,
+      "Chart Legend",
+      "The vertical axis starts at +4,000% and has no units. A gold laser pointer is taped to the corner for 'vision alignment'.",
+      "Floor 42",
+    ),
+    inspectSpot(
+      "exec-plant",
+      "Executive Plant",
+      7.2,
+      -3.5,
+      "Crumpled Memo",
+      "Tucked behind the terracotta pot: 'Remind interns that Sovereign Tier has zero known compliance risks.'",
+      "Board Draft",
+    ),
+  ],
+  "server-vault": [
+    terminalSpot("workstation", "Vault Crash Cart", 0, -3.5),
+    inspectSpot(
+      "cold-aisle",
+      "Cold Aisle Rack",
+      -6.8,
+      -3.6,
+      "Maintenance Tag",
+      "Cooling fans roar at 78 dB. Someone taped a laminated Git reflog cheat sheet inside the glass door.",
+      "Cold Vault 07",
+    ),
+    inspectSpot(
+      "tape-archive",
+      "Reflog Vault",
+      6.8,
+      -3.6,
+      "Tape Label",
+      "WARNING: Do not run git gc --prune=now until Legal signs off on the 2024 mystery commits.",
+      "Cold Storage",
+    ),
+  ],
+  "keynote-stage": [
+    terminalSpot("workstation", "Stage Lectern", -4.6, -3.5),
+    inspectSpot(
+      "teleprompter",
+      "Keynote Backdrop",
+      0.8,
+      -3.9,
+      "Teleprompter",
+      "Three hundred investor badges glint in the rows below. Line 14 reads simply: '[PAUSE FOR SYNERGY APPLAUSE]'.",
+      "Auditorium Alpha",
+    ),
+    inspectSpot(
+      "stage-rig",
+      "Sentiment Monitor",
+      7.4,
+      -3.5,
+      "Stage Crew Note",
+      "Live buzzword density is at 99.4%. One broken demo build on stage would vaporize half the slide deck.",
+      "Backstage",
+    ),
+  ],
+  "airport-feed": [
+    terminalSpot("workstation", "Gate B14 Laptop", 0, -3.8),
+    inspectSpot(
+      "carryon-locker",
+      "Carry-On Locker",
+      -6.6,
+      -3.6,
+      "Gate Display",
+      "Flight NV-404 to Desert boards in 18 minutes. The public Wi-Fi is named 'NotHeavigProd' with two shaky bars.",
+      "Terminal B",
+    ),
+    inspectSpot(
+      "boarding-kiosk",
+      "Boarding Kiosk",
+      6.6,
+      -3.6,
+      "Kiosk Screen",
+      "Prints boarding passes, baggage tags, and if you hold Shift, emergency SSH deploy keys.",
+      "Gate B14",
+    ),
+  ],
+  "rooftop-rain": [
+    terminalSpot("workstation", "Field Terminal", 0, -3.8),
+    inspectSpot(
+      "hvac-west",
+      "West HVAC Unit",
+      -6.6,
+      -3.6,
+      "Intern (You)",
+      "Rain drums against the folded cardstock vents. Somewhere forty floors below, the build server is still humming.",
+      "23:19",
+    ),
+    inspectSpot(
+      "hvac-east",
+      "East Relay Box",
+      6.6,
+      -3.6,
+      "Brass Tag",
+      "Engraved by Maren's predecessor: 'Trust the commit graph, not the slide deck.'",
+      "Roof Access",
+    ),
+  ],
+  "senate-chamber": [
+    terminalSpot("workstation", "Evidence Terminal", 0, -3.5),
+    inspectSpot(
+      "subpoena-desk",
+      "Subpoena Docket",
+      -6.2,
+      -3.6,
+      "Docket 23:54",
+      "Stamped in red ink: every commit hash and author trail enters the congressional record at midnight.",
+      "Oversight Room 216",
+    ),
+    inspectSpot(
+      "press-bench",
+      "Press Bench",
+      6.4,
+      -3.6,
+      "Reporter Notes",
+      "Two dozen laptops are tuned to the live repository audit. One clean history rewrite changes the headline.",
+      "Capitol Press",
+    ),
+  ],
+};
+
+const NPC_CHAT_LINES: Record<CharacterId, { name: string; role: string; text: string }> = {
+  maren: {
+    name: "Maren Vance",
+    role: "Staff Infrastructure Engineer",
+    text: "Take a breath, read the diff before you commit, and walk over to the glowing workstation whenever you are ready.",
+  },
+  trevor: {
+    name: "Trevor Vance",
+    role: "VP of Vision & Synergy",
+    text: "Love the proactive footwork, Intern. Now sprint to that terminal and ship something the board can screenshot.",
+  },
+  gavin: {
+    name: "Gavin Brooks",
+    role: "Principal Growth Hacker",
+    text: "Don't mind the amber LEDs, that's just velocity. Hop on the workstation before Q4 closes.",
+  },
+  gate: {
+    name: "PROVIDENCE-GATE",
+    role: "Corporate Compliance CI",
+    text: "PEDESTRIAN TELEMETRY LOGGED. PROCEED TO DESIGNATED TERMINAL STATION TO RESUME APPROVED PRODUCTIVITY.",
+  },
+  senator: {
+    name: "Senator Vance",
+    role: "Chair, AI Oversight Committee",
+    text: "The committee is waiting on the repository record. Step up to the evidence terminal when you are prepared.",
+  },
+};
+
+export function getRoomHotspots(backdrop: BackdropId, stage: StageCharacter[]): RoomHotspot[] {
+  const npcSpots: RoomHotspot[] = stage.map((ch) => {
+    const slot = CHARACTER_STAGE_SLOTS[ch.position];
+    const info = NPC_CHAT_LINES[ch.id];
+    return inspectSpot(
+      `npc-${ch.id}`,
+      `Talk to ${info.name.split(" ")[0]}`,
+      slot.targetX,
+      CHARACTER_STAGE_Z.listening + 2.05,
+      info.name,
+      info.text,
+      info.role,
+    );
+  });
+  return [...ROOM_HOTSPOTS[backdrop], ...npcSpots];
+}
+
+export function createRoomWalkField(backdrop: BackdropId, stage: StageCharacter[]): WalkField {
+  const field = new WalkField({ step: 0.75, radius: PLAYER_FOOT_RADIUS });
+  field.block(
+    (x, z) =>
+      x < ROOM_WALK_BOUNDS.minX ||
+      x > ROOM_WALK_BOUNDS.maxX ||
+      z < ROOM_WALK_BOUNDS.minZ ||
+      z > ROOM_WALK_BOUNDS.maxZ,
+  );
+  const propBoxes = ROOM_LAYOUTS[backdrop].map(getPropBounds);
+  field.block((x, z) =>
+    propBoxes.some(
+      (b) =>
+        x >= b.minX - PROP_COLLISION_PAD &&
+        x <= b.maxX + PROP_COLLISION_PAD &&
+        z >= b.minZ - PROP_COLLISION_PAD &&
+        z <= b.maxZ + PROP_COLLISION_PAD,
+    ),
+  );
+  for (const ch of stage) {
+    const slot = CHARACTER_STAGE_SLOTS[ch.position];
+    field.solid(slot.targetX, CHARACTER_STAGE_Z.listening, NPC_COLLISION_RADIUS);
+  }
+  return field;
 }

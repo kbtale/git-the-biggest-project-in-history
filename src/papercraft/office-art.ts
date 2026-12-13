@@ -17,6 +17,7 @@ import {
   extrudedLayerStack,
   makeCard,
   type PaperTextures,
+  paperMaterial,
   prismFold,
 } from "./kit/paperkit-3d.js";
 
@@ -951,4 +952,187 @@ export function createOfficeGroundTexture(
 
 export function mixGroundBg(backdrop: BackdropId): string {
   return FLOOR_SPECS[backdrop].bg;
+}
+
+function drawInternDetails(ctx: PrintContext, h: number): void {
+  rectLayer(ctx, -0.22, h * 0.44, 0.44, 0.56, P.core, 0.65);
+  rectLayer(ctx, -0.18, h * 0.48, 0.36, 0.16, P.ochre, 0.55);
+  rectLayer(ctx, 0.46, h * 0.36, 0.64, 0.48, P.tealDeep, 0.65);
+  ctx.draw((g) => {
+    g.strokeStyle = P.ochre;
+    g.lineWidth = 0.085;
+    g.beginPath();
+    g.moveTo(-0.28, h * 0.7);
+    g.lineTo(0, h * 0.56);
+    g.lineTo(0.28, h * 0.7);
+    g.stroke();
+    g.fillStyle = P.ink;
+    g.beginPath();
+    g.arc(-0.2, h * 0.83, 0.08, 0, Math.PI * 2);
+    g.arc(0.2, h * 0.83, 0.08, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = P.ink;
+    g.lineWidth = 0.07;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(0, h * 0.75, 0.16, Math.PI * 1.15, Math.PI * 1.85);
+    g.stroke();
+  });
+}
+
+export function buildInternStandee(paper: PaperTextures, seed: number): THREE.Group {
+  const wrapper = new THREE.Group();
+  const baseGeo = new THREE.CylinderGeometry(0.92, 0.98, 0.09, 24);
+  const baseMesh = new THREE.Mesh(
+    baseGeo,
+    paperMaterial({ color: P.ochre, normalMap: paper.normalMap, normalScale: 0.3 }),
+  );
+  baseMesh.position.y = 0.045;
+  baseMesh.castShadow = true;
+  baseMesh.receiveShadow = true;
+  wrapper.add(baseMesh);
+
+  const hw = 1.32;
+  const h = 4.45;
+  const outline = poly(
+    -hw * 0.54,
+    0,
+    hw * 0.54,
+    0,
+    hw * 0.62,
+    h * 0.3,
+    hw * 0.84,
+    h * 0.48,
+    hw * 0.76,
+    h * 0.64,
+    hw * 0.42,
+    h * 0.71,
+    hw * 0.52,
+    h * 0.85,
+    hw * 0.36,
+    h * 0.97,
+    0,
+    h,
+    -hw * 0.36,
+    h * 0.97,
+    -hw * 0.52,
+    h * 0.85,
+    -hw * 0.42,
+    h * 0.71,
+    -hw * 0.76,
+    h * 0.64,
+    -hw * 0.84,
+    h * 0.48,
+    -hw * 0.62,
+    h * 0.3,
+  );
+  const pts = snapBase(roughen(outline, rng(seed), { amp: 0.026, step: 0.15, keepBase: true }));
+  const torso = poly(
+    -0.88,
+    h * 0.28,
+    0.88,
+    h * 0.28,
+    1.04,
+    h * 0.56,
+    0.66,
+    h * 0.71,
+    -0.66,
+    h * 0.71,
+    -1.04,
+    h * 0.56,
+  );
+  const card = makeCard(pts, {
+    paper,
+    seed,
+    pxPerUnit: 52,
+    back: "mirror",
+    thickness: 0.11,
+    edgeWidth: 0.08,
+    paint: (ctx) => {
+      paintCardBase(ctx, P.terracotta, -0.14);
+      ctx.layer(
+        (g) => {
+          g.fillStyle = P.slate;
+          g.fillRect(-0.66, 0, 0.52, h * 0.32);
+          g.fillRect(0.14, 0, 0.52, h * 0.32);
+        },
+        P.slate,
+        { depth: 0.65 },
+      );
+      polyLayer(ctx, torso, P.terracotta, 0.8);
+      polyLayer(ctx, poly(-0.38, h * 0.72, 0.38, h * 0.72, 0, h * 0.48), P.core, 0.6);
+      ctx.layer(
+        (g) => {
+          g.fillStyle = "#3c2820";
+          g.beginPath();
+          g.arc(0, h * 0.84, 0.74, 0, Math.PI * 2);
+          g.fill();
+        },
+        "#3c2820",
+        { depth: 0.85 },
+      );
+      ctx.layer(
+        (g) => {
+          g.fillStyle = "#ecc7a3";
+          g.beginPath();
+          g.ellipse(0, h * 0.82, 0.56, 0.58, 0, 0, Math.PI * 2);
+          g.fill();
+        },
+        "#ecc7a3",
+        { depth: 0.75 },
+      );
+      ctx.layer(
+        (g) => {
+          g.fillStyle = "#3c2820";
+          g.beginPath();
+          g.arc(0, h * 0.89, 0.58, 0.15, Math.PI - 0.15);
+          g.fill();
+        },
+        "#3c2820",
+        { depth: 0.6 },
+      );
+      drawInternDetails(ctx, h);
+    },
+  });
+  card.position.y = 0.07;
+  wrapper.add(card);
+  return wrapper;
+}
+
+export function buildHotspotMarker(isPrimary: boolean): THREE.Group {
+  const group = new THREE.Group();
+  const outerColor = isPrimary ? P.terracotta : P.teal;
+  const innerColor = isPrimary ? P.amberGlow : P.creamSign;
+
+  const makeFloorRing = (innerR: number, outerR: number, color: string): THREE.Mesh => {
+    const geo = new THREE.RingGeometry(innerR, outerR, 28);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: isPrimary ? 0.88 : 0.68,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = 0.045;
+    mesh.renderOrder = 2;
+    return mesh;
+  };
+
+  group.add(makeFloorRing(isPrimary ? 0.74 : 0.54, isPrimary ? 1.02 : 0.74, outerColor));
+  group.add(makeFloorRing(0.18, isPrimary ? 0.36 : 0.26, innerColor));
+
+  if (isPrimary) {
+    const chevronGeo = new THREE.ConeGeometry(0.42, 0.76, 4);
+    chevronGeo.rotateX(Math.PI);
+    const chevronMat = new THREE.MeshBasicMaterial({ color: P.terracotta });
+    const chevron = new THREE.Mesh(chevronGeo, chevronMat);
+    chevron.position.y = 4.65;
+    chevron.name = "chevron";
+    group.add(chevron);
+  }
+  return group;
 }

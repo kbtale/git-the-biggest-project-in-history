@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { ALL_VN_SCRIPTS, type BackdropId, type StageCharacter, type VnStep } from "../vn";
+import { ExploreController } from "./explore-controller";
 import {
   type BoundsXZ,
   boundsOverlap,
   CHARACTER_STAGE_SLOTS,
   CHARACTER_STAGE_Z,
+  createRoomWalkField,
   getPropBounds,
+  getRoomHotspots,
   type PropPlacement,
+  ROOM_HOTSPOTS,
   ROOM_LAYOUTS,
+  ROOM_SPAWN,
 } from "./room-layouts";
 
 function characterBounds(pos: keyof typeof CHARACTER_STAGE_SLOTS, z: number): BoundsXZ {
@@ -92,5 +97,66 @@ describe("papercraft room layouts and stage collision invariants", () => {
         assertStepStagesValid(script.missionId, step);
       }
     }
+  });
+
+  it("routes cleanly from spawn to every room and NPC hotspot across all 8 rooms", () => {
+    const crowdedStage: StageCharacter[] = [
+      { id: "maren", position: "left", pose: "calm" },
+      { id: "trevor", position: "center", pose: "smug" },
+      { id: "gate", position: "right", pose: "ominous" },
+    ];
+    for (const roomName of Object.keys(ROOM_LAYOUTS) as BackdropId[]) {
+      const field = createRoomWalkField(roomName, crowdedStage);
+      expect(
+        field.surface(ROOM_SPAWN.x, ROOM_SPAWN.z),
+        `Room '${roomName}' spawn is blocked`,
+      ).not.toBeNull();
+      const hotspots = getRoomHotspots(roomName, crowdedStage);
+      expect(
+        ROOM_HOTSPOTS[roomName].some((h) => h.action.kind === "terminal"),
+        `Room '${roomName}' missing terminal workstation hotspot`,
+      ).toBe(true);
+      for (const h of hotspots) {
+        const start = { x: ROOM_SPAWN.x, y: 0, z: ROOM_SPAWN.z };
+        const result = field.route(start, [[h.x, h.z]], { near: 0.45 });
+        expect(
+          result.reached,
+          `Room '${roomName}' hotspot '${h.id}' unreachable: ${result.blockedBy ?? "stuck"}`,
+        ).toBe(1);
+      }
+    }
+  });
+
+  it("drives keyboard movement, click-to-walk arrival, and proximity hotspot triggers", () => {
+    const stage: StageCharacter[] = [
+      { id: "maren", position: "left", pose: "calm" },
+      { id: "gate", position: "right", pose: "ominous" },
+    ];
+    const hotspots = getRoomHotspots("sub-basement", stage);
+    const ctrl = new ExploreController("sub-basement", stage, hotspots);
+
+    ctrl.setInput(0, -1);
+    const stepRes = ctrl.step(0.2);
+    expect(stepRes.moved).toBe(true);
+    expect(ctrl.pos.z).toBeLessThan(ROOM_SPAWN.z);
+
+    ctrl.setInput(0, 0);
+    const workstation = hotspots.find((h) => h.action.kind === "terminal");
+    expect(workstation).toBeDefined();
+    if (!workstation) return;
+
+    const snapped = ctrl.setTarget(workstation.x + 0.3, workstation.z - 0.2);
+    expect(snapped?.id).toBe(workstation.id);
+
+    let arrivedId: string | null = null;
+    for (let i = 0; i < 120; i++) {
+      const r = ctrl.step(0.05);
+      if (r.arrivedHotspot) {
+        arrivedId = r.arrivedHotspot.id;
+        break;
+      }
+    }
+    expect(arrivedId).toBe(workstation.id);
+    expect(ctrl.findNearbyHotspot()?.id).toBe(workstation.id);
   });
 });

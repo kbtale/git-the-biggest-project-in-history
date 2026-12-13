@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { PapercraftDioramaEngine, type UiFramingMode } from "../../papercraft/diorama-engine";
+  import type { RoomHotspot } from "../../papercraft/room-layouts";
   import type { BackdropId, MoodId, StageCharacter } from "../../vn/types";
 
   interface Props {
@@ -9,13 +10,84 @@
     stage: StageCharacter[];
     audioEnabled: boolean;
     framing?: UiFramingMode;
+    exploreActive?: boolean;
+    explorePaused?: boolean;
+    exploreHotspots?: RoomHotspot[];
+    onNearbyHotspot?: (hotspot: RoomHotspot | null) => void;
+    onInteractHotspot?: (hotspot: RoomHotspot) => void;
   }
 
-  let { backdrop, mood, stage, audioEnabled, framing = "center" }: Props = $props();
+  let {
+    backdrop,
+    mood,
+    stage,
+    audioEnabled,
+    framing = "center",
+    exploreActive = false,
+    explorePaused = false,
+    exploreHotspots = [],
+    onNearbyHotspot,
+    onInteractHotspot,
+  }: Props = $props();
 
   let mountEl: HTMLDivElement | undefined = $state();
   let engine: PapercraftDioramaEngine | null = $state(null);
   let webglAvailable = $state(true);
+  const pressedKeys = new Set<string>();
+
+  const MOVE_KEY_CODES = new Set([
+    "KeyW",
+    "KeyA",
+    "KeyS",
+    "KeyD",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+  ]);
+
+  function pushMoveVector(): void {
+    if (!engine) return;
+    if (!exploreActive || explorePaused) {
+      engine.setMoveInput(0, 0);
+      return;
+    }
+    const left = pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") ? 1 : 0;
+    const right = pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight") ? 1 : 0;
+    const up = pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp") ? 1 : 0;
+    const down = pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown") ? 1 : 0;
+    engine.setMoveInput(right - left, down - up);
+  }
+
+  function clearKeys(): void {
+    pressedKeys.clear();
+    engine?.setMoveInput(0, 0);
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (!exploreActive || explorePaused) return;
+    if (!MOVE_KEY_CODES.has(event.code)) return;
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    event.preventDefault();
+    pressedKeys.add(event.code);
+    pushMoveVector();
+  }
+
+  function handleKeyup(event: KeyboardEvent): void {
+    if (!pressedKeys.delete(event.code)) return;
+    pushMoveVector();
+  }
+
+  function handleStagePointerDown(event: PointerEvent): void {
+    if (!exploreActive || explorePaused || !engine || !mountEl) return;
+    if (event.button !== 0) return;
+    const rect = mountEl.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const ndcX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+    engine.handleFloorClick(ndcX, ndcY);
+  }
 
   onMount(() => {
     if (!mountEl) return;
@@ -34,6 +106,10 @@
       instance.setMood(mood);
       instance.setBackdrop(backdrop);
       instance.setStage(stage);
+      instance.setExploreCallbacks(
+        (h) => onNearbyHotspot?.(h),
+        (h) => onInteractHotspot?.(h),
+      );
       engine = instance;
     } catch (err) {
       instance?.dispose();
@@ -58,10 +134,12 @@
 
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("blur", clearKeys);
 
     return () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("blur", clearKeys);
       instance?.dispose();
       engine = null;
     };
@@ -86,9 +164,34 @@
   $effect(() => {
     engine?.setStage(stage);
   });
+
+  $effect(() => {
+    engine?.setExploreCallbacks(
+      (h) => onNearbyHotspot?.(h),
+      (h) => onInteractHotspot?.(h),
+    );
+  });
+
+  $effect(() => {
+    engine?.setExploreMode(exploreActive, exploreHotspots);
+    if (!exploreActive) clearKeys();
+  });
+
+  $effect(() => {
+    if (explorePaused) clearKeys();
+  });
 </script>
 
-<div class="absolute inset-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
+<svelte:window onkeydown={handleKeydown} onkeyup={handleKeyup} />
+
+<div
+  class="absolute inset-0 overflow-hidden select-none"
+  class:pointer-events-none={!exploreActive}
+  class:pointer-events-auto={exploreActive}
+  class:cursor-pointer={exploreActive}
+  onpointerdown={handleStagePointerDown}
+  aria-hidden="true"
+>
   <div
     bind:this={mountEl}
     class="absolute inset-0"

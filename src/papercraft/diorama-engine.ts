@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { playRoomFlap } from "../audio/sound";
+import { playPaperClick, playRoomFlap } from "../audio/sound";
 import type { BackdropId, MoodId, StageCharacter } from "../vn/types";
+import { ExploreController } from "./explore-controller";
 import { windSway } from "./kit/paper-motion.js";
 import {
   enableSoftShadows,
@@ -17,6 +18,8 @@ import {
 import {
   buildCharacterStandee,
   buildFilingCabinet,
+  buildHotspotMarker,
+  buildInternStandee,
   buildLampPost,
   buildNoticeBoard,
   buildOfficeDesk,
@@ -32,13 +35,16 @@ import {
   CHARACTER_STAGE_Z,
   type PropPlacement,
   ROOM_LAYOUTS,
+  ROOM_SPAWN,
+  type RoomHotspot,
 } from "./room-layouts";
 
-export type UiFramingMode = "center" | "dialogue" | "elevated";
+export type UiFramingMode = "center" | "dialogue" | "explore" | "elevated";
 
 const FRAMING_TARGET_Y: Record<UiFramingMode, number> = {
   center: 2.35,
   dialogue: 1.55,
+  explore: 1.65,
   elevated: 0.15,
 };
 
@@ -241,11 +247,23 @@ export class PapercraftDioramaEngine {
   private groundMesh: THREE.Mesh;
   private roomGroup = new THREE.Group();
   private charGroup = new THREE.Group();
+  private exploreGroup = new THREE.Group();
   private lifeGroup = new THREE.Group();
 
   private roomHinges: Array<{ handle: HingeHandle; swayAmp: number; x: number; z: number }> = [];
   private charSlots = new Map<string, ActiveCharacterSlot>();
   private particles: AmbientParticle[] = [];
+
+  private exploreActive = false;
+  private exploreStage: StageCharacter[] = [];
+  private exploreCtrl: ExploreController | null = null;
+  private internHinge: HingeHandle | null = null;
+  private hotspotMarkers = new Map<string, THREE.Group>();
+  private onNearbyHotspot: ((hotspot: RoomHotspot | null) => void) | null = null;
+  private onInteractHotspot: ((hotspot: RoomHotspot) => void) | null = null;
+  private lastReportedNearbyId: string | null = null;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   private currentBackdrop: BackdropId | null = null;
   private currentMood: MoodId = "normal";
@@ -255,8 +273,12 @@ export class PapercraftDioramaEngine {
   private pointerY = 0;
   private smoothYaw = 0;
   private smoothPitch = 34;
+  private goalTargetX = 0;
+  private smoothTargetX = 0;
   private goalTargetY = FRAMING_TARGET_Y.center;
   private smoothTargetY = FRAMING_TARGET_Y.center;
+  private goalTargetZ = -3.2;
+  private smoothTargetZ = -3.2;
   private elapsed = 0;
   private rafId = 0;
   private lastTs = 0;
@@ -339,7 +361,13 @@ export class PapercraftDioramaEngine {
       paperMaterial({ color: "#ffffff", normalMap: this.paper.normalMap, normalScale: 0.4 }),
     );
     this.groundMesh.receiveShadow = true;
-    this.scene.add(this.groundMesh, this.roomGroup, this.charGroup, this.lifeGroup);
+    this.scene.add(
+      this.groundMesh,
+      this.roomGroup,
+      this.charGroup,
+      this.exploreGroup,
+      this.lifeGroup,
+    );
 
     this.reducedMotion =
       typeof window !== "undefined" &&
@@ -495,12 +523,137 @@ export class PapercraftDioramaEngine {
   }
 
   setStage(characters: StageCharacter[]): void {
+    this.exploreStage = characters;
     const instant = this.reducedMotion || this.isSoftwareGl;
     const incomingIds = new Set(characters.map((ch) => this.upsertCharacter(ch, instant)));
     for (const slot of this.charSlots.values()) {
       if (!incomingIds.has(slot.id) && !slot.exiting) this.retireCharacter(slot);
     }
     this.markSoftwareDirty();
+  }
+
+  setExploreCallbacks(
+    onNearby: (hotspot: RoomHotspot | null) => void,
+    onInteract: (hotspot: RoomHotspot) => void,
+  ): void {
+    this.onNearbyHotspot = onNearby;
+    this.onInteractHotspot = onInteract;
+  }
+
+  private clearExploreScene(): void {
+    disposeObjectTree(this.exploreGroup);
+    this.exploreGroup.clear();
+    this.hotspotMarkers.clear();
+    this.internHinge = null;
+    this.exploreCtrl = null;
+    this.goalTargetX = 0;
+    this.goalTargetZ = -3.2;
+    this.lastReportedNearbyId = null;
+  }
+
+  setExploreMode(active: boolean, hotspots: RoomHotspot[]): void {
+    if (!active) {
+      if (!this.exploreActive) return;
+      this.exploreActive = false;
+      this.clearExploreScene();
+      this.onNearbyHotspot?.(null);
+      this.markSoftwareDirty();
+      return;
+    }
+
+    this.exploreActive = true;
+    this.clearExploreScene();
+    const backdrop = this.currentBackdrop ?? "sub-basement";
+    this.exploreCtrl = new ExploreController(backdrop, this.exploreStage, hotspots);
+    const instant = this.reducedMotion || this.isSoftwareGl;
+    const intern = hinge(buildInternStandee(this.paper, 901), {
+      at: new THREE.Vector3(ROOM_SPAWN.x, 0, ROOM_SPAWN.z),
+      yaw: 0,
+      open: instant ? 1 : 0,
+      size: 0.44,
+      delay: 0.02,
+    });
+    if (!instant) intern.set(1, 0.02);
+    this.internHinge = intern;
+    this.exploreGroup.add(intern.group);
+
+    for (const h of hotspots) {
+      const marker = buildHotspotMarker(h.action.kind === "terminal");
+      marker.position.set(h.x, 0, h.z);
+      this.hotspotMarkers.set(h.id, marker);
+      this.exploreGroup.add(marker);
+    }
+
+    const nearby = this.exploreCtrl.findNearbyHotspot();
+    this.lastReportedNearbyId = nearby?.id ?? null;
+    this.onNearbyHotspot?.(nearby);
+    this.markSoftwareDirty();
+  }
+
+  setMoveInput(dx: number, dz: number): void {
+    if (!this.exploreActive || !this.exploreCtrl) return;
+    this.exploreCtrl.setInput(dx, dz);
+    if (this.isSoftwareGl && (dx !== 0 || dz !== 0)) {
+      this.stepExplore(0.08);
+      this.markSoftwareDirty();
+    }
+  }
+
+  handleFloorClick(ndcX: number, ndcY: number): boolean {
+    if (!this.exploreActive || !this.exploreCtrl) return false;
+    this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
+    const hit = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(this.floorPlane, hit)) return false;
+    this.exploreCtrl.setTarget(hit.x, hit.z);
+    playPaperClick(this.audioEnabled, 1.24, 0.04);
+    if (this.isSoftwareGl) {
+      for (let i = 0; i < 40; i++) {
+        this.stepExplore(0.05);
+        if (!this.exploreCtrl.moving) break;
+      }
+      this.markSoftwareDirty();
+    }
+    return true;
+  }
+
+  private updateHotspotMarkers(nearbyId: string | null): void {
+    for (const [id, marker] of this.hotspotMarkers) {
+      const active = id === nearbyId;
+      const scale = active ? 1.16 : 1.0;
+      marker.scale.x += (scale - marker.scale.x) * 0.2;
+      marker.scale.z += (scale - marker.scale.z) * 0.2;
+      const chevron = marker.getObjectByName("chevron");
+      if (chevron && !this.reducedMotion) {
+        chevron.position.y = 4.65 + Math.sin(this.elapsed * 3.4) * 0.22;
+        chevron.rotation.y = this.elapsed * 1.4;
+      }
+    }
+  }
+
+  private stepExplore(dt: number): void {
+    if (!this.exploreActive || !this.exploreCtrl || !this.internHinge) return;
+    const res = this.exploreCtrl.step(dt);
+    const { pos } = this.exploreCtrl;
+    this.internHinge.group.position.set(pos.x, this.reducedMotion ? 0 : res.hopY, pos.z);
+    this.internHinge.group.rotation.y = this.exploreCtrl.facingYaw;
+    this.internHinge.group.rotation.z = this.reducedMotion ? 0 : res.waddleZ;
+    this.internHinge.update(dt);
+
+    this.goalTargetX = Math.max(-3.2, Math.min(3.2, pos.x * 0.34));
+    this.goalTargetZ = -2.7 + pos.z * 0.14;
+    if (res.stepTick && !this.reducedMotion) {
+      playPaperClick(this.audioEnabled, 1.38, 0.028);
+    }
+
+    const nearbyId = res.nearby?.id ?? null;
+    this.updateHotspotMarkers(nearbyId);
+    if (nearbyId !== this.lastReportedNearbyId) {
+      this.lastReportedNearbyId = nearbyId;
+      this.onNearbyHotspot?.(res.nearby);
+    }
+    if (res.arrivedHotspot) {
+      this.onInteractHotspot?.(res.arrivedHotspot);
+    }
   }
 
   private rebuildAmbientLife(isRain: boolean): void {
@@ -530,7 +683,7 @@ export class PapercraftDioramaEngine {
   }
 
   private updateCameraPose(): void {
-    this.target.y = this.smoothTargetY;
+    this.target.set(this.smoothTargetX, this.smoothTargetY, this.smoothTargetZ);
     const yawRad = THREE.MathUtils.degToRad(this.smoothYaw);
     const pitchRad = THREE.MathUtils.degToRad(this.smoothPitch);
     this.camera.position.set(
@@ -546,7 +699,10 @@ export class PapercraftDioramaEngine {
     for (const [id, slot] of this.charSlots) {
       slot.handle.group.position.x +=
         (slot.targetX - slot.handle.group.position.x) * Math.min(1, dt * 7);
-      const targetZ = slot.spec.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
+      const targetZ =
+        this.exploreActive || !slot.spec.speaking
+          ? CHARACTER_STAGE_Z.listening
+          : CHARACTER_STAGE_Z.speaking;
       slot.handle.group.position.z +=
         (targetZ - slot.handle.group.position.z) * Math.min(1, dt * 6);
       const idle = this.reducedMotion
@@ -581,15 +737,21 @@ export class PapercraftDioramaEngine {
   private renderSoftwareFrame(): void {
     if (!this.softwareDirty) return;
     this.softwareDirty = false;
+    this.smoothTargetX = this.goalTargetX;
     this.smoothTargetY = this.goalTargetY;
+    this.smoothTargetZ = this.goalTargetZ;
     this.updateCameraPose();
     for (const item of this.roomHinges) item.handle.update(0.016);
     for (const slot of this.charSlots.values()) {
-      const targetZ = slot.spec.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
+      const targetZ =
+        this.exploreActive || !slot.spec.speaking
+          ? CHARACTER_STAGE_Z.listening
+          : CHARACTER_STAGE_Z.speaking;
       slot.handle.group.position.set(slot.targetX, 0, targetZ);
       slot.handle.group.rotation.y = slot.baseYaw;
       slot.handle.update(0.016);
     }
+    this.internHinge?.update(0.016);
     this.post.render(this.elapsed);
   }
 
@@ -617,11 +779,14 @@ export class PapercraftDioramaEngine {
     }
 
     this.rafId = window.requestAnimationFrame(this.loop);
+    this.stepExplore(dt);
     const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.4;
     const targetPitch = this.reducedMotion ? 34 : 34 - this.pointerY * 1.0;
     this.smoothYaw += (targetYaw - this.smoothYaw) * Math.min(1, dt * 5);
     this.smoothPitch += (targetPitch - this.smoothPitch) * Math.min(1, dt * 5);
+    this.smoothTargetX += (this.goalTargetX - this.smoothTargetX) * Math.min(1, dt * 5);
     this.smoothTargetY += (this.goalTargetY - this.smoothTargetY) * Math.min(1, dt * 6);
+    this.smoothTargetZ += (this.goalTargetZ - this.smoothTargetZ) * Math.min(1, dt * 5);
     this.updateCameraPose();
     this.stepRoomHinges(dt);
     this.stepCharacters(dt);
@@ -634,6 +799,7 @@ export class PapercraftDioramaEngine {
     window.cancelAnimationFrame(this.rafId);
     disposeObjectTree(this.roomGroup);
     disposeObjectTree(this.charGroup);
+    disposeObjectTree(this.exploreGroup);
     disposeObjectTree(this.lifeGroup);
     disposeObjectTree(this.groundMesh);
     this.post.dispose();
