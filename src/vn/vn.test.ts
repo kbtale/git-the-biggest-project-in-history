@@ -83,6 +83,31 @@ describe("visual novel campaign scripts", () => {
     ).toBe(true);
 
     expect(ch16.outro.some((s) => s.kind === "choice")).toBe(true);
+
+    const exploreChapters = ALL_VN_SCRIPTS.filter((sc) =>
+      sc.intro.some((st) => st.kind === "explore"),
+    ).map((sc) => sc.missionId);
+    expect(exploreChapters).toEqual([
+      "ch-01-day-one",
+      "ch-02-sacred-trunk",
+      "ch-04-conflicting-visions",
+      "ch-06-plucking-the-needle",
+      "ch-12-airport-wifi",
+      "ch-16-scorched-earth",
+    ]);
+
+    const memoOutro = resolveStorySteps(
+      ch16.outro,
+      DEFAULT_PLAYER_STATS,
+      addStoryFlag([], "found-sovereign-memo"),
+    );
+    expect(
+      memoOutro.some(
+        (s) =>
+          s.kind === "dialogue" &&
+          s.ripple === "Found Trevor's hidden memo on the Capitol Press Bench",
+      ),
+    ).toBe(true);
   });
 
   it("clamps player stats safely and resolves all four campaign endings with recap", () => {
@@ -93,9 +118,10 @@ describe("visual novel campaign scripts", () => {
     const vp = computeCampaignEnding({ sanity: 5, cynicism: 2, corporate: 10 }, [
       "flattered-trevor",
       "negotiated-equity",
+      "found-sovereign-memo",
     ]);
     expect(vp.id).toBe("vp-alignment");
-    expect(vp.recap.length).toBe(2);
+    expect(vp.recap.length).toBe(3);
 
     expect(
       computeCampaignEnding({ sanity: 4, cynicism: 12, corporate: 1 }, ["exposed-heavig"]).id,

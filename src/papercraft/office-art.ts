@@ -20,6 +20,7 @@ import {
   paperMaterial,
   prismFold,
 } from "./kit/paperkit-3d.js";
+import type { HotspotMarkerStyle } from "./room-layouts";
 
 export const HEAVIG_PALETTE = {
   stock: "#f5eddc",
@@ -1099,10 +1100,54 @@ export function buildInternStandee(paper: PaperTextures, seed: number): THREE.Gr
   return wrapper;
 }
 
-export function buildHotspotMarker(isPrimary: boolean): THREE.Group {
+const MARKER_PALETTES: Record<
+  HotspotMarkerStyle,
+  {
+    outer: string;
+    inner: string;
+    opacity: number;
+    innerR: number;
+    outerR: number;
+    chevron: boolean;
+  }
+> = {
+  objective: {
+    outer: P.terracotta,
+    inner: P.amberGlow,
+    opacity: 0.9,
+    innerR: 0.74,
+    outerR: 1.02,
+    chevron: true,
+  },
+  clue: {
+    outer: P.teal,
+    inner: P.creamSign,
+    opacity: 0.72,
+    innerR: 0.54,
+    outerR: 0.74,
+    chevron: false,
+  },
+  locked: {
+    outer: P.slate,
+    inner: P.creamSign,
+    opacity: 0.45,
+    innerR: 0.56,
+    outerR: 0.78,
+    chevron: false,
+  },
+  collected: {
+    outer: P.moss,
+    inner: P.creamSign,
+    opacity: 0.35,
+    innerR: 0.48,
+    outerR: 0.66,
+    chevron: false,
+  },
+};
+
+export function buildHotspotMarker(style: HotspotMarkerStyle): THREE.Group {
+  const cfg = MARKER_PALETTES[style];
   const group = new THREE.Group();
-  const outerColor = isPrimary ? P.terracotta : P.teal;
-  const innerColor = isPrimary ? P.amberGlow : P.creamSign;
 
   const makeFloorRing = (innerR: number, outerR: number, color: string): THREE.Mesh => {
     const geo = new THREE.RingGeometry(innerR, outerR, 28);
@@ -1110,7 +1155,7 @@ export function buildHotspotMarker(isPrimary: boolean): THREE.Group {
     const mat = new THREE.MeshBasicMaterial({
       color,
       transparent: true,
-      opacity: isPrimary ? 0.88 : 0.68,
+      opacity: cfg.opacity,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -1122,10 +1167,10 @@ export function buildHotspotMarker(isPrimary: boolean): THREE.Group {
     return mesh;
   };
 
-  group.add(makeFloorRing(isPrimary ? 0.74 : 0.54, isPrimary ? 1.02 : 0.74, outerColor));
-  group.add(makeFloorRing(0.18, isPrimary ? 0.36 : 0.26, innerColor));
+  group.add(makeFloorRing(cfg.innerR, cfg.outerR, cfg.outer));
+  group.add(makeFloorRing(0.16, cfg.chevron ? 0.36 : 0.24, cfg.inner));
 
-  if (isPrimary) {
+  if (cfg.chevron) {
     const chevronGeo = new THREE.ConeGeometry(0.42, 0.76, 4);
     chevronGeo.rotateX(Math.PI);
     const chevronMat = new THREE.MeshBasicMaterial({ color: P.terracotta });

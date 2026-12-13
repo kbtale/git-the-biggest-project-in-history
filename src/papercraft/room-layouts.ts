@@ -1,4 +1,13 @@
-import type { BackdropId, CharacterId, CharacterPosition, StageCharacter } from "../vn/types";
+import type {
+  BackdropId,
+  CharacterId,
+  CharacterPosition,
+  ExploreHotspotOverride,
+  ExplorePickupQuest,
+  StageCharacter,
+  StoryFlag,
+  VnExploreStep,
+} from "../vn/types";
 import { WalkField } from "./kit/paper-motion.js";
 
 export type PropSpec =
@@ -255,9 +264,21 @@ export function boundsOverlap(a: BoundsXZ, b: BoundsXZ, margin = 0): boolean {
   );
 }
 
+export type HotspotMarkerStyle = "objective" | "clue" | "locked" | "collected";
+
 export type HotspotAction =
-  | { kind: "terminal" }
-  | { kind: "inspect"; speaker: string; role?: string; text: string };
+  | { kind: "deliver" }
+  | { kind: "locked"; speaker: string; text: string }
+  | {
+      kind: "pickup";
+      isBonus: boolean;
+      itemName: string;
+      speaker: string;
+      role?: string;
+      text: string;
+      setsFlag?: StoryFlag;
+    }
+  | { kind: "inspect"; speaker: string; role?: string; text: string; setsFlag?: StoryFlag };
 
 export interface RoomHotspot {
   id: string;
@@ -265,6 +286,7 @@ export interface RoomHotspot {
   x: number;
   z: number;
   radius: number;
+  markerStyle: HotspotMarkerStyle;
   action: HotspotAction;
 }
 
@@ -282,7 +304,15 @@ const PROP_COLLISION_PAD = 0.22;
 const NPC_COLLISION_RADIUS = 1.1;
 
 function terminalSpot(id: string, label: string, x: number, z: number): RoomHotspot {
-  return { id, label, x, z, radius: 2.45, action: { kind: "terminal" } };
+  return {
+    id,
+    label,
+    x,
+    z,
+    radius: 2.45,
+    markerStyle: "objective",
+    action: { kind: "deliver" },
+  };
 }
 
 function inspectSpot(
@@ -300,6 +330,7 @@ function inspectSpot(
     x,
     z,
     radius: 2.25,
+    markerStyle: "clue",
     action: { kind: "inspect", speaker, text, ...(role ? { role } : {}) },
   };
 }
@@ -526,6 +557,89 @@ export function getRoomHotspots(backdrop: BackdropId, stage: StageCharacter[]): 
     );
   });
   return [...ROOM_HOTSPOTS[backdrop], ...npcSpots];
+}
+
+function pickupHotspot(
+  base: RoomHotspot,
+  quest: ExplorePickupQuest,
+  isBonus: boolean,
+  collected: boolean,
+): RoomHotspot {
+  if (collected) {
+    return {
+      ...base,
+      markerStyle: "collected",
+      action: {
+        kind: "inspect",
+        speaker: quest.speaker,
+        text: `Already collected: ${quest.itemName}.`,
+        ...(quest.role ? { role: quest.role } : {}),
+      },
+    };
+  }
+  return {
+    ...base,
+    markerStyle: "clue",
+    action: {
+      kind: "pickup",
+      isBonus,
+      itemName: quest.itemName,
+      speaker: quest.speaker,
+      text: quest.pickupText,
+      ...(quest.role ? { role: quest.role } : {}),
+      ...(quest.setsFlag ? { setsFlag: quest.setsFlag } : {}),
+    },
+  };
+}
+
+function applyClueOverride(spot: RoomHotspot, over: ExploreHotspotOverride): RoomHotspot {
+  return {
+    ...spot,
+    action: {
+      kind: "inspect",
+      speaker: over.speaker,
+      text: over.text,
+      ...(over.role ? { role: over.role } : {}),
+      ...(over.setsFlag ? { setsFlag: over.setsFlag } : {}),
+    },
+  };
+}
+
+function mapQuestSpot(
+  spot: RoomHotspot,
+  step: VnExploreStep,
+  collectedIds: ReadonlySet<string>,
+  overrideMap: ReadonlyMap<string, ExploreHotspotOverride>,
+): RoomHotspot {
+  const deliverId = step.deliverHotspotId ?? "workstation";
+  if (spot.id === deliverId) {
+    return collectedIds.has(step.pickup.hotspotId)
+      ? { ...spot, markerStyle: "objective", action: { kind: "deliver" } }
+      : {
+          ...spot,
+          markerStyle: "locked",
+          action: { kind: "locked", speaker: spot.label, text: step.lockedText },
+        };
+  }
+  if (spot.id === step.pickup.hotspotId) {
+    return pickupHotspot(spot, step.pickup, false, collectedIds.has(spot.id));
+  }
+  if (step.bonusPickup && spot.id === step.bonusPickup.hotspotId) {
+    return pickupHotspot(spot, step.bonusPickup, true, collectedIds.has(spot.id));
+  }
+  const over = overrideMap.get(spot.id);
+  return over ? applyClueOverride(spot, over) : spot;
+}
+
+export function getQuestHotspots(
+  backdrop: BackdropId,
+  stage: StageCharacter[],
+  step: VnExploreStep,
+  collectedIds: ReadonlySet<string>,
+): RoomHotspot[] {
+  const baseSpots = getRoomHotspots(backdrop, stage);
+  const overrideMap = new Map((step.clueOverrides ?? []).map((o) => [o.hotspotId, o]));
+  return baseSpots.map((spot) => mapQuestSpot(spot, step, collectedIds, overrideMap));
 }
 
 export function createRoomWalkField(backdrop: BackdropId, stage: StageCharacter[]): WalkField {

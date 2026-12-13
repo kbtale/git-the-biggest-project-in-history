@@ -42,7 +42,7 @@
   import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
   import type { UiFramingMode } from "./papercraft/diorama-engine";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
-  import { getRoomHotspots, type RoomHotspot } from "./papercraft/room-layouts";
+  import { getQuestHotspots, type RoomHotspot } from "./papercraft/room-layouts";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
   import {
     ALL_VN_SCRIPTS,
@@ -63,14 +63,7 @@
   } from "./vn";
 
   type ThemeMode = "paper-day" | "paper-dusk";
-  type GameScreen =
-    | "title"
-    | "vn-intro"
-    | "vn-explore"
-    | "vn-terminal"
-    | "vn-outro"
-    | "ending"
-    | "sandbox";
+  type GameScreen = "title" | "vn-intro" | "vn-terminal" | "vn-outro" | "ending" | "sandbox";
   type ActiveModal =
     | { kind: "none" }
     | { kind: "menu" }
@@ -137,6 +130,9 @@
 
   let celebratedRun = $state(false);
   let terminalOverlayRef: TerminalOverlay | undefined = $state();
+  let webglAvailable = $state(true);
+  let exploreCollectedIds = $state<string[]>([]);
+  let exploreCollectedNames = $state<string[]>([]);
   let nearbyHotspot = $state<RoomHotspot | null>(null);
   let inspectNote = $state<InspectNote | null>(null);
 
@@ -147,13 +143,16 @@
     ALL_MISSIONS.find((m) => m.chapterNumber === currentMission.chapterNumber + 1) ?? null,
   );
   const currentStep = $derived<VnStep | undefined>(stepQueue[stepIndex]);
+  const isExploring = $derived(
+    (screen === "vn-intro" || screen === "vn-outro") && currentStep?.kind === "explore",
+  );
   const totalStars = $derived(Object.values(completed).reduce((s, r) => s + r.stars, 0));
   const hasSave = $derived(Object.keys(completed).length > 0 || activeMissionId !== firstMission.id);
   const campaignEnding = $derived(computeCampaignEnding(stats, storyFlags));
 
   const stageFraming = $derived.by((): UiFramingMode => {
     if (screen === "title" || screen === "ending") return "center";
-    if (screen === "vn-explore") return "explore";
+    if (isExploring) return "explore";
     if (screen === "vn-terminal" || screen === "sandbox") return "elevated";
     if (currentStep?.kind === "choice") return "elevated";
     return "dialogue";
@@ -181,8 +180,18 @@
     return { backdrop: activeBackdrop, mood: activeMood, stage: activeStage };
   });
 
-  const exploreHotspots = $derived(
-    screen === "vn-explore" ? getRoomHotspots(stageView.backdrop, stageView.stage) : [],
+  const exploreHotspots = $derived.by((): RoomHotspot[] => {
+    if (!isExploring || currentStep?.kind !== "explore") return [];
+    return getQuestHotspots(
+      stageView.backdrop,
+      stageView.stage,
+      currentStep,
+      new Set(exploreCollectedIds),
+    );
+  });
+
+  const exploreResetKey = $derived(
+    isExploring ? `${currentMission.id}:${screen}:${stepIndex}` : "",
   );
 
   onMount(() => {
@@ -237,7 +246,15 @@
     ];
   }
 
+  function resetExploreUi() {
+    exploreCollectedIds = [];
+    exploreCollectedNames = [];
+    nearbyHotspot = null;
+    inspectNote = null;
+  }
+
   function applyStageForStep(step: VnStep | undefined) {
+    resetExploreUi();
     if (!step) return;
     if (step.backdrop) activeBackdrop = step.backdrop;
     if (step.mood) activeMood = step.mood;
@@ -245,6 +262,8 @@
     if (step.kind === "dialogue") {
       appendLog(step.speaker, step.text, step.role);
       playPaperClick(audioEnabled, step.sfx === "alert" ? 0.82 : 1.0, step.sfx === "alert" ? 0.075 : 0.055);
+    } else if (step.kind === "explore") {
+      playPaperClick(audioEnabled, 1.04, 0.055);
     }
   }
 
@@ -278,32 +297,41 @@
     startChapter(firstMission);
   }
 
-  function enterExplorePhase() {
-    const term = currentScript.terminal;
-    if (term.backdrop) activeBackdrop = term.backdrop;
-    if (term.mood) activeMood = term.mood;
-    if (term.stage) activeStage = term.stage;
-    nearbyHotspot = null;
-    inspectNote = null;
-    screen = "vn-explore";
-    playPaperClick(audioEnabled, 1.06, 0.06);
-  }
-
   function handleNearbyHotspot(hotspot: RoomHotspot | null) {
     nearbyHotspot = hotspot;
     if (!hotspot) inspectNote = null;
   }
 
+  function showHotspotNote(speaker: string, text: string, role?: string) {
+    inspectNote = { speaker, text, ...(role ? { role } : {}) };
+  }
+
   function handleInteractHotspot(hotspot: RoomHotspot) {
-    if (hotspot.action.kind === "terminal") {
-      enterTerminalPhase();
+    const action = hotspot.action;
+    if (action.kind === "deliver") {
+      resetExploreUi();
+      playPaperClick(audioEnabled, 1.14, 0.065);
+      handleNextStep();
       return;
     }
-    inspectNote = {
-      speaker: hotspot.action.speaker,
-      text: hotspot.action.text,
-      ...(hotspot.action.role ? { role: hotspot.action.role } : {}),
-    };
+    if (action.kind === "locked") {
+      showHotspotNote(action.speaker, action.text);
+      playToneEffect("error", audioEnabled);
+      return;
+    }
+    if (action.kind === "pickup") {
+      if (!exploreCollectedIds.includes(hotspot.id)) {
+        exploreCollectedIds = [...exploreCollectedIds, hotspot.id];
+        exploreCollectedNames = [...exploreCollectedNames, action.itemName];
+      }
+      if (action.setsFlag) storyFlags = addStoryFlag(storyFlags, action.setsFlag);
+      appendLog(action.speaker, action.text, action.role);
+      showHotspotNote(action.speaker, action.text, action.role);
+      playToneEffect("victory", audioEnabled);
+      return;
+    }
+    if (action.setsFlag) storyFlags = addStoryFlag(storyFlags, action.setsFlag);
+    showHotspotNote(action.speaker, action.text, action.role);
     playPaperClick(audioEnabled, 1.12, 0.06);
   }
 
@@ -312,8 +340,7 @@
     if (term.backdrop) activeBackdrop = term.backdrop;
     if (term.mood) activeMood = term.mood;
     if (term.stage) activeStage = term.stage;
-    nearbyHotspot = null;
-    inspectNote = null;
+    resetExploreUi();
     screen = "vn-terminal";
     playPaperClick(audioEnabled, 1.08, 0.065);
     void tick().then(() => terminalOverlayRef?.focusTerminal());
@@ -337,7 +364,7 @@
       return;
     }
     if (screen === "vn-intro") {
-      enterExplorePhase();
+      enterTerminalPhase();
       return;
     }
     if (screen === "vn-outro") {
@@ -457,7 +484,7 @@
     if (modal.kind !== "none" || document.querySelector('[role="dialog"]') || document.querySelector('[aria-label="Autocomplete suggestions"]')) {
       return;
     }
-    if (screen === "vn-explore" && inspectNote) {
+    if (isExploring && inspectNote) {
       event.preventDefault();
       event.stopPropagation();
       inspectNote = null;
@@ -494,11 +521,13 @@
     stage={stageView.stage}
     {audioEnabled}
     framing={stageFraming}
-    exploreActive={screen === "vn-explore"}
+    exploreActive={isExploring}
     explorePaused={modal.kind !== "none"}
+    {exploreResetKey}
     {exploreHotspots}
     onNearbyHotspot={handleNearbyHotspot}
     onInteractHotspot={handleInteractHotspot}
+    onWebglReady={(ok) => (webglAvailable = ok)}
   />
 
   {#if screen === "title"}
@@ -524,7 +553,7 @@
   {:else}
     <main
       class="relative h-screen w-screen overflow-hidden flex flex-col justify-between"
-      class:pointer-events-none={screen === "vn-explore"}
+      class:pointer-events-none={isExploring}
     >
       <header
         class="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-4 pt-3 shrink-0 pointer-events-auto"
@@ -536,7 +565,7 @@
           {SCENE_LABELS[stageView.backdrop]}
         </span>
 
-        {#if screen === "vn-intro" || screen === "vn-explore" || screen === "vn-outro"}
+        {#if screen === "vn-intro" || screen === "vn-outro"}
           <div class="flex items-center gap-2 text-xs min-w-0 shrink">
             <span data-hud-chapter class="paper-tag px-3 py-1 font-semibold truncate min-w-0">
               Act {currentMission.act}, Ch. {currentMission.chapterNumber}: {currentMission.title}
@@ -568,16 +597,20 @@
             {instantText}
             onNext={handleNextStep}
           />
+        {:else if currentStep?.kind === "explore"}
+          <ExploreOverlay
+            step={currentStep}
+            hasRequiredItem={exploreCollectedIds.includes(currentStep.pickup.hotspotId)}
+            collectedItems={exploreCollectedNames}
+            nearby={nearbyHotspot}
+            {inspectNote}
+            paused={modal.kind !== "none"}
+            {webglAvailable}
+            hotspots={exploreHotspots}
+            onInteract={handleInteractHotspot}
+            onDismissInspect={() => (inspectNote = null)}
+          />
         {/if}
-      {:else if screen === "vn-explore"}
-        <ExploreOverlay
-          nearby={nearbyHotspot}
-          {inspectNote}
-          paused={modal.kind !== "none"}
-          onInteract={handleInteractHotspot}
-          onDismissInspect={() => (inspectNote = null)}
-          onOpenTerminal={enterTerminalPhase}
-        />
       {:else}
         <TerminalOverlay
           bind:this={terminalOverlayRef}
@@ -600,7 +633,6 @@
             modal = { kind: "menu" };
             playPaperClick(audioEnabled, 1.05, 0.055);
           }}
-          onExploreRoom={enterExplorePhase}
         />
       {/if}
     </main>

@@ -3,6 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App.svelte";
 
+async function clickContinueUntil(
+  user: ReturnType<typeof userEvent.setup>,
+  check: () => unknown,
+  maxClicks = 6,
+) {
+  for (let i = 0; i < maxClicks; i++) {
+    if (check()) return;
+    await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
+  }
+}
+
 describe("Visual Novel + CRT Git campaign playthrough", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -21,31 +32,43 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
 
     expect(await screen.findByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeInTheDocument();
 
-    for (let i = 0; i < 6; i++) {
-      if (screen.queryByRole("button", { name: /Does Sovereign tier include basic healthcare/i })) {
-        break;
-      }
-      await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
-    }
+    await clickContinueUntil(user, () =>
+      screen.queryByRole("button", { name: /Does Sovereign tier include basic healthcare/i }),
+    );
 
     await user.click(
       screen.getByRole("button", { name: /Does Sovereign tier include basic healthcare/i }),
     );
 
-    for (let i = 0; i < 6; i++) {
-      if (screen.queryByRole("button", { name: "Open Terminal" })) break;
-      await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
-    }
+    await clickContinueUntil(user, () =>
+      screen.queryByText(/Search Sub-Basement B for Intern Keycard #4,091/i),
+    );
 
     expect(
-      await screen.findByText(/Explore the room or walk to the glowing workstation/i),
+      await screen.findByText(/Search Sub-Basement B for Intern Keycard #4,091/i),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Open Terminal" }));
+    expect(screen.queryByRole("button", { name: "Open Terminal" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "CRT Workstation" }));
+    expect(
+      await screen.findByText(
+        /ACCESS DENIED: Terminal Bay 04 requires physical Intern Keycard #4,091/i,
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Filing Cabinets" }));
+    expect(await screen.findByText(/Collected: Keycard #4,091/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Badge found: walk over to CRT Workstation to unlock Terminal Bay 04/i,
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "CRT Workstation" }));
+
+    await clickContinueUntil(user, () => screen.queryByLabelText(/intern@providence-365/), 4);
 
     expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Walk Room" }));
-    expect(await screen.findByRole("button", { name: "Open Terminal" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Open Terminal" }));
 
     const input = await screen.findByLabelText(/intern@providence-365/);
     await user.type(input, "git add -p alignment.ts{Enter}");
@@ -60,10 +83,7 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
     expect(screen.queryByRole("button", { name: "Skip to Terminal" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Auto:/i })).not.toBeInTheDocument();
 
-    for (let i = 0; i < 6; i++) {
-      if (screen.queryByText(/Act 1, Ch\. 2: The Sacred Trunk/)) break;
-      await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
-    }
+    await clickContinueUntil(user, () => screen.queryByText(/Act 1, Ch\. 2: The Sacred Trunk/));
 
     expect(await screen.findByText(/Act 1, Ch\. 2: The Sacred Trunk/)).toBeInTheDocument();
     expect(screen.queryByText(/Incident Resolved/i)).not.toBeInTheDocument();

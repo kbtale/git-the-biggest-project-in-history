@@ -69,6 +69,8 @@ export type {
   CharacterPose,
   CharacterPosition,
   EndingSummary,
+  ExploreHotspotOverride,
+  ExplorePickupQuest,
   MoodId,
   PlayerStats,
   SpeakerId,
@@ -79,6 +81,7 @@ export type {
   VnChoiceOption,
   VnChoiceStep,
   VnDialogueStep,
+  VnExploreStep,
   VnStep,
 } from "./types";
 export { STORY_FLAGS } from "./types";

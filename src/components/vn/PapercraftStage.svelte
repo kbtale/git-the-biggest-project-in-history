@@ -12,9 +12,11 @@
     framing?: UiFramingMode;
     exploreActive?: boolean;
     explorePaused?: boolean;
+    exploreResetKey?: string;
     exploreHotspots?: RoomHotspot[];
     onNearbyHotspot?: (hotspot: RoomHotspot | null) => void;
     onInteractHotspot?: (hotspot: RoomHotspot) => void;
+    onWebglReady?: (available: boolean) => void;
   }
 
   let {
@@ -25,9 +27,11 @@
     framing = "center",
     exploreActive = false,
     explorePaused = false,
+    exploreResetKey = "",
     exploreHotspots = [],
     onNearbyHotspot,
     onInteractHotspot,
+    onWebglReady,
   }: Props = $props();
 
   let mountEl: HTMLDivElement | undefined = $state();
@@ -98,8 +102,10 @@
       const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
       if (!gl) {
         webglAvailable = false;
+        onWebglReady?.(false);
         return;
       }
+      onWebglReady?.(true);
       instance = new PapercraftDioramaEngine(mountEl);
       instance.setAudioEnabled(audioEnabled);
       instance.setUiFraming(framing);
@@ -116,6 +122,7 @@
       instance = null;
       console.error("PapercraftStage init failed:", err);
       webglAvailable = false;
+      onWebglReady?.(false);
       return;
     }
 
@@ -173,7 +180,7 @@
   });
 
   $effect(() => {
-    engine?.setExploreMode(exploreActive, exploreHotspots);
+    engine?.setExploreMode(exploreActive, exploreHotspots, exploreResetKey);
     if (!exploreActive) clearKeys();
   });
 
