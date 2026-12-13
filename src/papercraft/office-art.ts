@@ -15,7 +15,6 @@ import {
 import {
   crossCard,
   extrudedLayerStack,
-  fanCard,
   makeCard,
   type PaperTextures,
   prismFold,
@@ -555,26 +554,6 @@ export function buildWallPartition(
       ctx.glow((gc) => {
         for (let i = 0; i < 3; i++)
           gc.fillRect(-w * 0.36 + i * ww + ww * 0.16, h * 0.4, ww * 0.68, h * 0.36);
-      });
-    },
-  });
-}
-
-export function buildArchiveStack(paper: PaperTextures, seed: number, scale = 1): THREE.Group {
-  return fanCard(cutRect(2.6 * scale, 2.2 * scale, seed, 0.018), {
-    paper,
-    seed,
-    pxPerUnit: 36,
-    effects: 0,
-    rear: { scale: 1.12, shift: 0.22, dz: -0.35 * scale, tone: 0.88 },
-    paint: (ctx) => {
-      paintCardBase(ctx, "#c6a477", -0.18);
-      rectLayer(ctx, -0.7 * scale, 0.8 * scale, 1.4 * scale, 0.65 * scale, P.creamSign, 0.6);
-      ctx.draw((g) => {
-        g.fillStyle = P.terracotta;
-        g.fillRect(-0.55 * scale, 1.12 * scale, 1.1 * scale, 0.12 * scale);
-        g.fillStyle = P.ink;
-        g.fillRect(-0.45 * scale, 0.92 * scale, 0.9 * scale, 0.08 * scale);
       });
     },
   });

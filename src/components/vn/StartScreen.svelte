@@ -27,7 +27,7 @@
 
 <section
   aria-label="Title screen"
-  class="relative z-20 h-screen w-screen flex items-center justify-center px-4"
+  class="relative z-20 h-screen w-screen overflow-y-auto flex items-center justify-center px-4 py-6 bg-[#1e140d]/16"
 >
   <div class="paper-panel w-full max-w-lg p-7 sm:p-9 vn-panel-enter">
     <div class="paper-neatline p-5 sm:p-6">

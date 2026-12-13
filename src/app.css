@@ -267,7 +267,7 @@ kbd,
 }
 
 .vn-panel-enter {
-  animation: paperSheetRise 260ms var(--ease-out) both;
+  animation: paperSheetRise 160ms var(--ease-out) both;
 }
 
 .vn-pulse {
@@ -276,12 +276,12 @@ kbd,
 
 @keyframes paperSheetRise {
   from {
-    opacity: 0;
-    transform: translateY(14px) rotate(-0.6deg);
+    opacity: 0.94;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotate(0deg);
+    transform: translateY(0);
   }
 }
 

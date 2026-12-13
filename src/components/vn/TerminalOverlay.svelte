@@ -61,7 +61,7 @@
 </script>
 
 {#if sandbox}
-  <div class="relative z-20 flex-1 min-h-0 flex flex-col px-3 sm:px-6 pt-12 pb-4 overflow-hidden">
+  <div class="relative z-20 flex-1 min-h-0 flex flex-col px-3 sm:px-6 pt-2 pb-4 overflow-hidden">
     <div class="paper-panel flex-1 min-h-0 flex flex-col overflow-hidden vn-panel-enter">
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
@@ -109,8 +109,10 @@
     </div>
   </div>
 {:else}
-  <div class="relative z-20 w-full px-3 sm:px-6 pb-4 sm:pb-6">
-    <div class="paper-panel w-full max-w-4xl mx-auto flex flex-col overflow-hidden vn-panel-enter">
+  <div class="relative z-20 w-full px-3 sm:px-6 pb-3 sm:pb-5 min-h-0 flex flex-col justify-end">
+    <div
+      class="paper-panel w-full max-w-4xl mx-auto max-h-[min(60vh,520px)] flex flex-col overflow-hidden vn-panel-enter"
+    >
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
         style="background: rgb(61 44 34 / 0.06); border-color: var(--border-hairline);"
@@ -181,7 +183,7 @@
         </div>
       {/if}
 
-      <div class="p-3">
+      <div class="p-3 min-h-0 flex flex-col overflow-hidden">
         <TerminalConsole
           bind:this={terminalRef}
           {repo}

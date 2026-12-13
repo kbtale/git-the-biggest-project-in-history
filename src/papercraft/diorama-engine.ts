@@ -15,7 +15,6 @@ import {
   paperTextures,
 } from "./kit/paperkit-3d.js";
 import {
-  buildArchiveStack,
   buildCharacterStandee,
   buildFilingCabinet,
   buildLampPost,
@@ -28,6 +27,20 @@ import {
   HEAVIG_PALETTE,
   mixGroundBg,
 } from "./office-art";
+import {
+  CHARACTER_STAGE_SLOTS,
+  CHARACTER_STAGE_Z,
+  type PropPlacement,
+  ROOM_LAYOUTS,
+} from "./room-layouts";
+
+export type UiFramingMode = "center" | "dialogue" | "elevated";
+
+const FRAMING_TARGET_Y: Record<UiFramingMode, number> = {
+  center: 2.35,
+  dialogue: 1.55,
+  elevated: 0.15,
+};
 
 interface MoodLightingConfig {
   key: string;
@@ -141,187 +154,7 @@ const MOOD_PRESETS: Record<MoodId, MoodLightingConfig> = {
   },
 };
 
-type PropSpec =
-  | { kind: "wall"; w: number; h: number; windows: boolean; color: string }
-  | { kind: "board"; headline: string; subline: string; w: number; h: number; accent: string }
-  | { kind: "desk"; w: number; d: number; h: number; withMonitor: boolean }
-  | { kind: "rack"; w?: number; d?: number; h?: number }
-  | { kind: "cabinet"; h?: number; color?: string }
-  | { kind: "plant"; scale: number }
-  | { kind: "lamp"; h?: number }
-  | { kind: "archive"; scale: number };
-
-interface PropPlacement {
-  spec: PropSpec;
-  x: number;
-  z: number;
-  seed: number;
-  yaw: number;
-  delay: number;
-  swayAmp: number;
-}
-
 const PAL = HEAVIG_PALETTE;
-
-function put(
-  spec: PropSpec,
-  x: number,
-  z: number,
-  seed: number,
-  yaw = 0,
-  delay = 0,
-  swayAmp = 0,
-): PropPlacement {
-  return { spec, x, z, seed, yaw, delay, swayAmp };
-}
-
-const wall = (w: number, h: number, windows: boolean, color: string): PropSpec => ({
-  kind: "wall",
-  w,
-  h,
-  windows,
-  color,
-});
-const board = (
-  headline: string,
-  subline: string,
-  w: number,
-  h: number,
-  accent: string,
-): PropSpec => ({ kind: "board", headline, subline, w, h, accent });
-const desk = (w: number, d: number, h: number, withMonitor = true): PropSpec => ({
-  kind: "desk",
-  w,
-  d,
-  h,
-  withMonitor,
-});
-const rack = (h?: number, w?: number, d?: number): PropSpec => ({
-  kind: "rack",
-  ...(w !== undefined ? { w } : {}),
-  ...(d !== undefined ? { d } : {}),
-  ...(h !== undefined ? { h } : {}),
-});
-const cabinet = (h?: number, color?: string): PropSpec => ({
-  kind: "cabinet",
-  ...(h !== undefined ? { h } : {}),
-  ...(color !== undefined ? { color } : {}),
-});
-const plant = (scale: number): PropSpec => ({ kind: "plant", scale });
-const lamp = (h?: number): PropSpec => ({ kind: "lamp", ...(h !== undefined ? { h } : {}) });
-const archive = (scale: number): PropSpec => ({ kind: "archive", scale });
-
-const FOREGROUND_ARCHIVES: PropPlacement[] = [
-  put(archive(1.35), -13.2, 8.8, 901, 0.24, 0.02),
-  put(archive(1.25), 13.4, 9.0, 902, -0.26, 0.03),
-];
-
-const ROOM_LAYOUTS: Record<BackdropId, PropPlacement[]> = {
-  lobby: [
-    put(wall(12, 7.8, true, "#d4cbb8"), -7.2, -10.5, 101, 0.14, 0.05),
-    put(wall(12, 7.8, true, "#d4cbb8"), 7.2, -10.5, 102, -0.14, 0.09),
-    put(board("HEAVIG CORP", "PROJECT PROVIDENCE", 8.2, 4.8, PAL.tealDeep), 0, -9.2, 103, 0, 0.12),
-    put(desk(6.4, 2.6, 2.2), 0, -5.2, 104, 0, 0.18),
-    put(plant(1.15), -7.8, -5.0, 105, 0.78, 0.22, 0.025),
-    put(plant(1.05), 8.0, -5.2, 106, -0.78, 0.25, 0.025),
-    put(lamp(), -11.2, -2.6, 107, 0, 0.28, 0.01),
-    put(lamp(), 11.2, -2.6, 108, 0, 0.3, 0.01),
-  ],
-  "sub-basement": [
-    put(wall(11, 7.2, false, "#cdc6b4"), -7.5, -10.5, 201, 0.12, 0.04),
-    put(wall(11, 7.2, false, "#cdc6b4"), 7.5, -10.5, 202, -0.12, 0.07),
-    put(
-      board("SUB-BASEMENT B", "00 DAYS SINCE FORCE PUSH", 8.6, 4.5, PAL.terracotta),
-      0,
-      -9.4,
-      203,
-      0,
-      0.11,
-    ),
-    put(rack(), -9.6, -6.2, 204, 0.28, 0.15),
-    put(rack(), 9.6, -6.2, 205, -0.28, 0.18),
-    put(desk(5.2, 2.5, 2.1), -3.8, -5.2, 206, 0.1, 0.21),
-    put(cabinet(), 5.0, -5.8, 207, -0.18, 0.24),
-    put(cabinet(undefined, PAL.teal), 7.4, -5.2, 208, -0.22, 0.27),
-    put(plant(0.95), -11.4, -1.8, 209, 0.78, 0.3, 0.024),
-    put(lamp(), 11.4, -2.0, 210, -0.45, 0.32, 0.01),
-  ],
-  boardroom: [
-    put(wall(12, 7.6, true, "#d6cab5"), -6.8, -10.6, 301, 0.1, 0.05),
-    put(wall(12, 7.6, true, "#d6cab5"), 6.8, -10.6, 302, -0.1, 0.08),
-    put(board("FLOOR 42 SYNERGY", "Q4 HYPE +4200%", 7.8, 4.5, PAL.ochre), 0, -9.3, 303, 0, 0.12),
-    put(desk(8.4, 3.4, 2.0, false), 0, -4.8, 304, 0, 0.18),
-    put(plant(1.2), -9.4, -5.8, 305, 0.78, 0.22, 0.022),
-    put(plant(1.1), 9.4, -5.8, 306, -0.78, 0.25, 0.022),
-  ],
-  "server-vault": [
-    ...Array.from({ length: 6 }, (_, i) => {
-      const x = -11.5 + i * 4.6;
-      const z = i === 2 || i === 3 ? -9.5 : -6.6;
-      return put(
-        rack(i % 2 === 0 ? 6.6 : 5.8),
-        x,
-        z,
-        401 + i,
-        x < 0 ? 0.22 : -0.22,
-        0.05 + i * 0.04,
-      );
-    }),
-    put(desk(4.6, 2.3, 2.0), 0, -5.6, 410, 0, 0.28),
-    put(lamp(), -10.8, -1.8, 411, 0, 0.32),
-    put(lamp(), 10.8, -1.8, 412, 0, 0.34),
-  ],
-  "keynote-stage": [
-    put(
-      board("PROVIDENCE 365", "LIVE INVESTOR KEYNOTE", 11.4, 6.2, PAL.tealDeep),
-      0,
-      -9.2,
-      501,
-      0,
-      0.08,
-    ),
-    put(desk(3.4, 2.0, 2.6, true), -4.2, -4.8, 502, 0.16, 0.18),
-    put(lamp(6.4), -9.6, -5.8, 503, 0, 0.22),
-    put(lamp(6.4), 9.6, -5.8, 504, 0, 0.24),
-    put(plant(1.15), 9.2, -2.4, 505, -0.78, 0.28, 0.02),
-  ],
-  "airport-feed": [
-    put(
-      board("GATE B14 BOARDING", "FLIGHT NV-404 TO DESERT", 9.2, 5.0, PAL.plum),
-      0,
-      -9.4,
-      601,
-      0,
-      0.08,
-    ),
-    put(cabinet(3.2, PAL.slate), -7.8, -6.2, 602, 0.2, 0.16),
-    put(cabinet(2.8, PAL.terracotta), 7.8, -6.2, 603, -0.2, 0.2),
-    put(lamp(), -10.4, -2.5, 604, 0, 0.24),
-    put(lamp(), 10.4, -2.5, 605, 0, 0.26),
-  ],
-  "rooftop-rain": [
-    put(rack(3.4, 4.4, 3.0), -8.6, -7.2, 701, 0.22, 0.08),
-    put(rack(4.2, 4.0, 2.8), 8.8, -7.6, 702, -0.24, 0.14),
-    put(lamp(6.2), -4.6, -8.8, 703, 0, 0.18),
-    put(lamp(6.2), 4.6, -8.8, 704, 0, 0.22),
-    put(plant(1.05), -10.8, -2.2, 705, 0.78, 0.26, 0.04),
-  ],
-  "senate-chamber": [
-    put(wall(12, 7.8, false, "#c9baa6"), -7.4, -10.6, 801, 0.12, 0.05),
-    put(wall(12, 7.8, false, "#c9baa6"), 7.4, -10.6, 802, -0.12, 0.08),
-    put(
-      board("SENATE OVERSIGHT", "TRANSPARENCY DECREE 23:54", 9.0, 4.8, "#7a3b42"),
-      0,
-      -9.4,
-      803,
-      0,
-      0.12,
-    ),
-    put(desk(7.6, 2.6, 2.6, false), 0, -5.0, 804, 0, 0.18),
-    put(lamp(), -9.6, -5.2, 805, 0, 0.24),
-    put(lamp(), 9.6, -5.2, 806, 0, 0.26),
-  ],
-};
 
 function createPropMesh(p: PropPlacement, paper: PaperTextures, mood: MoodId): THREE.Object3D {
   const s = p.spec;
@@ -340,13 +173,11 @@ function createPropMesh(p: PropPlacement, paper: PaperTextures, mood: MoodId): T
       return buildPottedPlant(paper, p.seed, s.scale);
     case "lamp":
       return buildLampPost(paper, p.seed, s.h);
-    case "archive":
-      return buildArchiveStack(paper, p.seed, s.scale);
   }
 }
 
 interface ActiveCharacterSlot {
-  key: string;
+  id: StageCharacter["id"];
   spec: StageCharacter;
   handle: HingeHandle;
   targetX: number;
@@ -364,22 +195,16 @@ interface AmbientParticle {
   rain: boolean;
 }
 
-function positionPose(pos: StageCharacter["position"]): { targetX: number; baseYaw: number } {
-  if (pos === "left") return { targetX: -6.4, baseYaw: 0.22 };
-  if (pos === "right") return { targetX: 6.4, baseYaw: -0.22 };
-  return { targetX: 0, baseYaw: 0 };
-}
-
 function particleColor(isRain: boolean, idx: number): string {
   if (isRain) return "#d9e6ee";
   return idx % 2 === 0 ? PAL.core : PAL.ochre;
 }
 
 function particleOrigin(isRain: boolean, i: number): { x: number; y: number; z: number } {
-  const z = -5.5 + ((i * 37) % 11);
+  const z = -6.0 + ((i * 37) % 10);
   if (isRain) return { x: ((i * 73) % 26) - 13, y: 2.4 + ((i * 19) % 70) / 10, z };
   const side = i % 2 === 0 ? -1 : 1;
-  return { x: side * (6.8 + ((i * 29) % 70) / 10), y: 3.2 + ((i * 23) % 55) / 10, z };
+  return { x: side * (7.2 + ((i * 29) % 60) / 10), y: 3.4 + ((i * 23) % 50) / 10, z };
 }
 
 function disposeObjectTree(root: THREE.Object3D): void {
@@ -429,7 +254,9 @@ export class PapercraftDioramaEngine {
   private pointerX = 0;
   private pointerY = 0;
   private smoothYaw = 0;
-  private smoothPitch = 36;
+  private smoothPitch = 34;
+  private goalTargetY = FRAMING_TARGET_Y.center;
+  private smoothTargetY = FRAMING_TARGET_Y.center;
   private elapsed = 0;
   private rafId = 0;
   private lastTs = 0;
@@ -438,8 +265,8 @@ export class PapercraftDioramaEngine {
   private firstBackdropLoaded = false;
   private softwareDirty = true;
 
-  private readonly target = new THREE.Vector3(0, 2.4, -2.4);
-  private readonly baseDist = 35;
+  private readonly target = new THREE.Vector3(0, FRAMING_TARGET_Y.center, -3.2);
+  private readonly baseDist = 36;
 
   constructor(container: HTMLElement) {
     const w = Math.max(320, container.clientWidth || window.innerWidth);
@@ -525,6 +352,14 @@ export class PapercraftDioramaEngine {
     this.audioEnabled = enabled;
   }
 
+  setUiFraming(mode: UiFramingMode): void {
+    this.goalTargetY = FRAMING_TARGET_Y[mode];
+    if (this.reducedMotion || this.isSoftwareGl) {
+      this.smoothTargetY = this.goalTargetY;
+    }
+    this.markSoftwareDirty();
+  }
+
   setPointerNormalized(nx: number, ny: number): void {
     this.pointerX = Math.max(-1, Math.min(1, nx));
     this.pointerY = Math.max(-1, Math.min(1, ny));
@@ -590,7 +425,7 @@ export class PapercraftDioramaEngine {
     const instant = this.reducedMotion || this.isSoftwareGl || !this.firstBackdropLoaded;
     this.firstBackdropLoaded = true;
 
-    for (const p of [...ROOM_LAYOUTS[backdrop], ...FOREGROUND_ARCHIVES]) {
+    for (const p of ROOM_LAYOUTS[backdrop]) {
       const h = hinge(createPropMesh(p, this.paper, this.currentMood), {
         at: new THREE.Vector3(p.x, 0, p.z),
         yaw: p.yaw,
@@ -608,21 +443,35 @@ export class PapercraftDioramaEngine {
     if (!instant) playRoomFlap(this.audioEnabled, `scene-${backdrop}`);
   }
 
+  private swapCharacterMesh(slot: ActiveCharacterSlot, ch: StageCharacter, instant: boolean): void {
+    disposeObjectTree(slot.handle.pivot);
+    slot.handle.pivot.clear();
+    const nextMesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
+    slot.handle.pivot.add(nextMesh);
+    if (!instant) {
+      slot.handle.reset(0.9);
+      slot.handle.set(1, 0);
+    }
+  }
+
   private upsertCharacter(ch: StageCharacter, instant: boolean): string {
-    const key = `${ch.id}:${ch.pose}`;
-    const { targetX, baseYaw } = positionPose(ch.position);
-    const existing = this.charSlots.get(key);
+    const { targetX, baseYaw } = CHARACTER_STAGE_SLOTS[ch.position];
+    const existing = this.charSlots.get(ch.id);
     if (existing) {
+      if (existing.spec.pose !== ch.pose) {
+        this.swapCharacterMesh(existing, ch, instant);
+      }
       existing.spec = ch;
       existing.targetX = targetX;
       existing.baseYaw = baseYaw;
       existing.exiting = false;
       existing.handle.set(1, 0);
-      return key;
+      return ch.id;
     }
     const mesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
+    const startZ = ch.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
     const h = hinge(mesh, {
-      at: new THREE.Vector3(targetX, 0, -0.6),
+      at: new THREE.Vector3(targetX, 0, startZ),
       yaw: baseYaw,
       open: instant ? 1 : 0,
       size: 0.55,
@@ -630,15 +479,15 @@ export class PapercraftDioramaEngine {
     });
     if (!instant) h.set(1, 0.04);
     this.charGroup.add(h.group);
-    this.charSlots.set(key, { key, spec: ch, handle: h, targetX, baseYaw, exiting: false });
-    return key;
+    this.charSlots.set(ch.id, { id: ch.id, spec: ch, handle: h, targetX, baseYaw, exiting: false });
+    return ch.id;
   }
 
   private retireCharacter(slot: ActiveCharacterSlot): void {
-    if (this.isSoftwareGl) {
+    if (this.isSoftwareGl || this.reducedMotion) {
       disposeObjectTree(slot.handle.group);
       this.charGroup.remove(slot.handle.group);
-      this.charSlots.delete(slot.key);
+      this.charSlots.delete(slot.id);
       return;
     }
     slot.exiting = true;
@@ -647,9 +496,9 @@ export class PapercraftDioramaEngine {
 
   setStage(characters: StageCharacter[]): void {
     const instant = this.reducedMotion || this.isSoftwareGl;
-    const incomingKeys = new Set(characters.map((ch) => this.upsertCharacter(ch, instant)));
+    const incomingIds = new Set(characters.map((ch) => this.upsertCharacter(ch, instant)));
     for (const slot of this.charSlots.values()) {
-      if (!incomingKeys.has(slot.key) && !slot.exiting) this.retireCharacter(slot);
+      if (!incomingIds.has(slot.id) && !slot.exiting) this.retireCharacter(slot);
     }
     this.markSoftwareDirty();
   }
@@ -681,6 +530,7 @@ export class PapercraftDioramaEngine {
   }
 
   private updateCameraPose(): void {
+    this.target.y = this.smoothTargetY;
     const yawRad = THREE.MathUtils.degToRad(this.smoothYaw);
     const pitchRad = THREE.MathUtils.degToRad(this.smoothPitch);
     this.camera.position.set(
@@ -693,10 +543,10 @@ export class PapercraftDioramaEngine {
   }
 
   private stepCharacters(dt: number): void {
-    for (const [key, slot] of this.charSlots) {
+    for (const [id, slot] of this.charSlots) {
       slot.handle.group.position.x +=
         (slot.targetX - slot.handle.group.position.x) * Math.min(1, dt * 7);
-      const targetZ = slot.spec.speaking ? -0.1 : -1.0;
+      const targetZ = slot.spec.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
       slot.handle.group.position.z +=
         (targetZ - slot.handle.group.position.z) * Math.min(1, dt * 6);
       const idle = this.reducedMotion
@@ -707,7 +557,7 @@ export class PapercraftDioramaEngine {
       if (slot.exiting && slot.handle.p < 0.02) {
         disposeObjectTree(slot.handle.group);
         this.charGroup.remove(slot.handle.group);
-        this.charSlots.delete(key);
+        this.charSlots.delete(id);
       }
     }
   }
@@ -731,10 +581,12 @@ export class PapercraftDioramaEngine {
   private renderSoftwareFrame(): void {
     if (!this.softwareDirty) return;
     this.softwareDirty = false;
+    this.smoothTargetY = this.goalTargetY;
     this.updateCameraPose();
     for (const item of this.roomHinges) item.handle.update(0.016);
     for (const slot of this.charSlots.values()) {
-      slot.handle.group.position.set(slot.targetX, 0, slot.spec.speaking ? -0.1 : -1.0);
+      const targetZ = slot.spec.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
+      slot.handle.group.position.set(slot.targetX, 0, targetZ);
       slot.handle.group.rotation.y = slot.baseYaw;
       slot.handle.update(0.016);
     }
@@ -765,10 +617,11 @@ export class PapercraftDioramaEngine {
     }
 
     this.rafId = window.requestAnimationFrame(this.loop);
-    const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.6;
-    const targetPitch = this.reducedMotion ? 36 : 36 - this.pointerY * 1.1;
+    const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.4;
+    const targetPitch = this.reducedMotion ? 34 : 34 - this.pointerY * 1.0;
     this.smoothYaw += (targetYaw - this.smoothYaw) * Math.min(1, dt * 5);
     this.smoothPitch += (targetPitch - this.smoothPitch) * Math.min(1, dt * 5);
+    this.smoothTargetY += (this.goalTargetY - this.smoothTargetY) * Math.min(1, dt * 6);
     this.updateCameraPose();
     this.stepRoomHinges(dt);
     this.stepCharacters(dt);

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { ALL_MISSIONS } from "../campaign";
 import {
   ALL_VN_SCRIPTS,
+  addStoryFlag,
   applyStatDelta,
   CHAPTER_GUIDED_STEPS,
   computeCampaignEnding,
   DEFAULT_PLAYER_STATS,
   getVnScriptByMissionId,
+  resolveStorySteps,
 } from "./index";
 
 function assertMissionScript(missionId: string) {
@@ -42,18 +44,66 @@ describe("visual novel campaign scripts", () => {
     }
   });
 
-  it("clamps player stats safely and resolves all three campaign endings", () => {
+  it("propagates persistent story flags across chapters into reactive dialogue callbacks", () => {
+    const ch3 = getVnScriptByMissionId("ch-03-frictionless-alignment");
+    const ch2 = getVnScriptByMissionId("ch-02-sacred-trunk");
+    const ch16 = getVnScriptByMissionId("ch-16-scorched-earth");
+    expect(ch3 && ch2 && ch16).toBeTruthy();
+    if (!ch3 || !ch2 || !ch16) return;
+
+    const flatteredIntro = resolveStorySteps(
+      ch3.intro,
+      DEFAULT_PLAYER_STATS,
+      addStoryFlag([], "flattered-trevor"),
+    );
+    expect(
+      flatteredIntro.some(
+        (s) => s.kind === "dialogue" && s.ripple === "Trevor remembers your Day 1 flattery",
+      ),
+    ).toBe(true);
+
+    const roastedIntro = resolveStorySteps(
+      ch3.intro,
+      DEFAULT_PLAYER_STATS,
+      addStoryFlag([], "roasted-trevor"),
+    );
+    expect(
+      roastedIntro.some(
+        (s) => s.kind === "dialogue" && s.ripple === "Trevor remembers your Day 1 healthcare jab",
+      ),
+    ).toBe(true);
+
+    const bypassOutro = resolveStorySteps(
+      ch2.outro,
+      DEFAULT_PLAYER_STATS,
+      addStoryFlag([], "bypassed-gate"),
+    );
+    expect(
+      bypassOutro.some((s) => s.kind === "dialogue" && s.text.includes("--NO-VERIFY BYPASS")),
+    ).toBe(true);
+
+    expect(ch16.outro.some((s) => s.kind === "choice")).toBe(true);
+  });
+
+  it("clamps player stats safely and resolves all four campaign endings with recap", () => {
     const bumped = applyStatDelta(DEFAULT_PLAYER_STATS, { sanity: 200, cynicism: -50 });
     expect(bumped.sanity).toBe(99);
     expect(bumped.cynicism).toBe(0);
 
-    expect(computeCampaignEnding({ sanity: 5, cynicism: 2, corporate: 10 }).id).toBe(
-      "vp-alignment",
-    );
-    expect(computeCampaignEnding({ sanity: 4, cynicism: 12, corporate: 1 }).id).toBe(
-      "whistleblower",
-    );
-    expect(computeCampaignEnding({ sanity: 10, cynicism: 5, corporate: 3 }).id).toBe(
+    const vp = computeCampaignEnding({ sanity: 5, cynicism: 2, corporate: 10 }, [
+      "flattered-trevor",
+      "negotiated-equity",
+    ]);
+    expect(vp.id).toBe("vp-alignment");
+    expect(vp.recap.length).toBe(2);
+
+    expect(
+      computeCampaignEnding({ sanity: 4, cynicism: 12, corporate: 1 }, ["exposed-heavig"]).id,
+    ).toBe("whistleblower");
+    expect(
+      computeCampaignEnding({ sanity: 15, cynicism: 5, corporate: 3 }, ["brokered-peace"]).id,
+    ).toBe("clean-legend");
+    expect(computeCampaignEnding({ sanity: 10, cynicism: 5, corporate: 3 }, []).id).toBe(
       "basement-ghost",
     );
   });
