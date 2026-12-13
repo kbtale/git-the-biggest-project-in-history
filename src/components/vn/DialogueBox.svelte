@@ -75,7 +75,7 @@
 
 <div class="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-3 sm:pb-5 vn-panel-enter">
   <div class="flex flex-wrap items-end justify-between gap-2 mb-1.5 px-1">
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 min-w-0">
       <span
         class="paper-tag text-xs sm:text-sm font-bold tracking-wide px-3.5 py-1"
         style="color: {speakerAccent};"
@@ -88,6 +88,15 @@
           style="color: var(--ink-soft);"
         >
           {step.role}
+        </span>
+      {/if}
+      {#if step.ripple}
+        <span
+          class="paper-tag text-[11px] font-semibold italic px-2.5 py-0.5"
+          style="color: var(--accent);"
+          data-story-ripple
+        >
+          {step.ripple}
         </span>
       {/if}
     </div>

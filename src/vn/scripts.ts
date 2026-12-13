@@ -8,6 +8,8 @@ import type {
   SpeakerId,
   StageCharacter,
   StagePose,
+  StoryCondition,
+  StoryFlag,
   VnChoiceOption,
   VnChoiceStep,
   VnDialogueStep,
@@ -32,10 +34,24 @@ function st(
   return { id, position, pose, ...(speaking ? { speaking: true } : {}) };
 }
 
+const hasFlag = (flag: StoryFlag): StoryCondition => ({ kind: "flag", flag });
+const lacksFlag = (flag: StoryFlag): StoryCondition => ({ kind: "not-flag", flag });
+const statAtLeast = (stat: keyof PlayerStats, min: number): StoryCondition => ({
+  kind: "stat-min",
+  stat,
+  min,
+});
+
 function say(
   speakerId: SpeakerId,
   text: string,
-  opts?: StagePose & { sfx?: "alert"; speaker?: string; role?: string },
+  opts?: StagePose & {
+    sfx?: "alert";
+    speaker?: string;
+    role?: string;
+    when?: StoryCondition;
+    ripple?: string;
+  },
 ): VnDialogueStep {
   const cast = SPEAKER_CAST[speakerId];
   const role = opts?.role ?? cast.role;
@@ -49,6 +65,8 @@ function say(
     ...(opts?.mood ? { mood: opts.mood } : {}),
     ...(opts?.stage ? { stage: opts.stage } : {}),
     ...(opts?.sfx ? { sfx: opts.sfx } : {}),
+    ...(opts?.when ? { when: opts.when } : {}),
+    ...(opts?.ripple ? { ripple: opts.ripple } : {}),
   };
 }
 
@@ -57,8 +75,9 @@ function opt(
   label: string,
   effects: Partial<PlayerStats>,
   reply: VnDialogueStep[],
+  setsFlag?: StoryFlag,
 ): VnChoiceOption {
-  return { id, label, effects, reply };
+  return { id, label, effects, reply, ...(setsFlag ? { setsFlag } : {}) };
 }
 
 function choose(prompt: string, options: VnChoiceOption[], stage?: StageCharacter[]): VnChoiceStep {
@@ -95,6 +114,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("trevor", "center", "smug", true)] },
               ),
             ],
+            "flattered-trevor",
           ),
           opt(
             "deadpan",
@@ -107,6 +127,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("trevor", "center", "annoyed", true)] },
               ),
             ],
+            "roasted-trevor",
           ),
           opt(
             "silent",
@@ -200,6 +221,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("gate", "center", "glitched", true)] },
               ),
             ],
+            "challenged-gate",
           ),
         ],
         [st("maren", "left", "calm"), st("gate", "right", "ominous")],
@@ -218,8 +240,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "gate",
+        "WARNING: --NO-VERIFY BYPASS DETECTED. YOU SLIPPED PAST COMPLIANCE HOOK 4.2. PERMANENT DOSSIER ESCALATED TO EXECUTIVE REVIEW.",
+        {
+          stage: [st("gate", "center", "glitched", true)],
+          when: hasFlag("bypassed-gate"),
+          ripple: "Git ramification: bypassed hook with --no-verify",
+        },
+      ),
+      say(
+        "gate",
         "SIGNED-OFF-BY DETECTED. LIABILITY TRANSFERRED TO INTERN #4,091. DOOR LOCK DISENGAGED.",
-        { stage: [st("gate", "center", "calm", true)] },
+        { stage: [st("gate", "center", "calm", true)], when: lacksFlag("bypassed-gate") },
       ),
     ],
   },
@@ -232,6 +263,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       say(
         "narrator",
         "The 48th-floor boardroom. A table carved from endangered mahogany. Trevor has projected your Git graph onto an 8K screen so the board of directors can admire 'engineering velocity'.",
+      ),
+      say(
+        "trevor",
+        "Ah, my favorite consciousness-monetizer! HR printed your Day 1 quote on our tote bags. Now bring that exact energy to my Q3 slides.",
+        {
+          stage: [st("trevor", "right", "smug", true)],
+          when: hasFlag("flattered-trevor"),
+          ripple: "Trevor remembers your Day 1 flattery",
+        },
+      ),
+      say(
+        "trevor",
+        "Look who survived their first morning without losing badge access. Keep the healthcare jokes out of the boardroom, #4,091.",
+        {
+          stage: [st("trevor", "right", "annoyed", true)],
+          when: hasFlag("roasted-trevor"),
+          ripple: "Trevor remembers your Day 1 healthcare jab",
+        },
       ),
       say(
         "trevor",
@@ -252,6 +301,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
+            "sided-with-board",
           ),
           opt(
             "educate",
@@ -262,6 +312,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 stage: [st("trevor", "right", "annoyed", true)],
               }),
             ],
+            "challenged-hype",
           ),
         ],
         [st("maren", "left", "annoyed"), st("trevor", "right", "smug")],
@@ -296,6 +347,28 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "1:05 PM. Both Maren and Trevor are standing behind your chair, glaring at each other over your monitor like two rival generals sharing one map.",
       ),
       say(
+        "gate",
+        "REMINDER: INTERN #4,091'S ENTHUSIASM DOSSIER REMAINS FLAGGED FOLLOWING UNAUTHORIZED QUESTIONING OF COMPLIANCE AUTHORITY.",
+        {
+          stage: [
+            st("maren", "left", "annoyed"),
+            st("gate", "center", "glitched", true),
+            st("trevor", "right", "smug"),
+          ],
+          when: hasFlag("challenged-gate"),
+          ripple: "PROVIDENCE-GATE remembers Ch. 2",
+        },
+      ),
+      say(
+        "maren",
+        "By the way, Security is still tearing its hair out over how you slipped past PROVIDENCE-GATE with --no-verify this morning. Do not try that on a real merge conflict.",
+        {
+          stage: [st("maren", "left", "calm", true), st("trevor", "right", "smug")],
+          when: hasFlag("bypassed-gate"),
+          ripple: "Maren remembers your Ch. 2 --no-verify bypass",
+        },
+      ),
+      say(
         "trevor",
         "Sales shipped 'feat/sovereign-tier' with SOVEREIGN_PRICE = 9900 in pricing.ts. Merge it right now. Do NOT drop my nine-thousand-dollar tier.",
         { stage: [st("maren", "left", "annoyed"), st("trevor", "right", "smug", true)] },
@@ -319,6 +392,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
+            "brokered-peace",
           ),
           opt(
             "sarcastic",
@@ -493,6 +567,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "trevor",
         "Okay slight hiccup! That branch enables COLLECT_KEYSTROKES = true for every user in Europe! Three regulators are on hold with Legal! Undo it right now, and do NOT force-push public main!",
         { stage: [st("trevor", "center", "panicked", true)], sfx: "alert" },
+      ),
+      say(
+        "trevor",
+        "You delivered that gorgeous merge bubble for my board slide earlier! Save me one more time and I will fast-track you straight to Staff!",
+        {
+          stage: [st("trevor", "center", "panicked", true)],
+          when: hasFlag("sided-with-board"),
+          ripple: "Trevor remembers you playing along in Ch. 3",
+        },
+      ),
+      say(
+        "trevor",
+        "Stop smirking! I know you warned me about merge aesthetics in the boardroom! Fix it first and gloat later!",
+        {
+          stage: [st("trevor", "center", "annoyed", true)],
+          when: hasFlag("challenged-hype"),
+          ripple: "Trevor remembers you challenging him in Ch. 3",
+        },
       ),
       choose(
         "Trevor hands you his glowing headset mic and hides behind a potted fern.",
@@ -758,11 +850,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
               ),
             ],
           ),
-          opt("blame-gavin", '"I will bet my lunch money it was Gavin."', { cynicism: 2 }, [
-            say("maren", "I will not take that bet. Prove it with bisect.", {
-              stage: [st("maren", "left", "calm", true)],
-            }),
-          ]),
+          opt(
+            "blame-gavin",
+            '"I will bet my lunch money it was Gavin."',
+            { cynicism: 2 },
+            [
+              say("maren", "I will not take that bet. Prove it with bisect.", {
+                stage: [st("maren", "left", "calm", true)],
+              }),
+            ],
+            "called-out-gavin",
+          ),
         ],
         [st("maren", "left", "calm")],
       ),
@@ -837,6 +935,15 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     ],
     terminal: { backdrop: "airport-feed", mood: "noir", stage: [st("maren", "left", "calm")] },
     outro: [
+      say(
+        "gavin",
+        "hey... saw your bisect culprit tag AND the reflog rescue. okay maybe the universe did not fix it, maybe you did. owe you one cold-brew kombucha.",
+        {
+          stage: [st("gavin", "right", "calm", true), st("maren", "left", "calm")],
+          when: hasFlag("called-out-gavin"),
+          ripple: "Gavin remembers you calling him out in Ch. 11",
+        },
+      ),
       say(
         "maren",
         "Back from the dead. Next Tuesday Gavin will walk in barefoot and tell everyone the cloud healed itself through positive manifestation.",
@@ -984,6 +1091,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Nobody knows about Git's hidden superpower: 'rerere' (Reuse Recorded Resolution). Turn it on with 'git config rerere.enabled true', solve the conflict in policy.ts ONCE, and Git fingerprints the conflict so it auto-resolves every time it ever comes back.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
+      say(
+        "maren",
+        "Listen, kid. I have watched Trevor dangle titles at you all day. Do not let a Patagonia vest turn you into someone who merges blind on stage.",
+        {
+          stage: [st("maren", "left", "annoyed", true)],
+          when: statAtLeast("corporate", 5),
+          ripple: "Maren notices your rising Corporate loyalty",
+        },
+      ),
+      say(
+        "maren",
+        "You have got the dry gallows humor of a ten-year staff engineer already. If we survive midnight, the good ergonomic chair in Sub-Basement B is yours.",
+        {
+          stage: [st("maren", "left", "calm", true)],
+          when: statAtLeast("cynicism", 9),
+          ripple: "Maren respects your Sub-Basement cynicism",
+        },
+      ),
       choose(
         "One toggle away from ending Groundhog Day conflicts forever.",
         [
@@ -1045,6 +1170,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         },
       ),
       say(
+        "senator",
+        "And I see Intern #4,091 on the audit log, the same engineer who bypassed Heavig's own compliance hook earlier today. We will be reading every single commit hash closely.",
+        {
+          stage: [st("senator", "center", "ominous", true), st("trevor", "right", "panicked")],
+          speaker: "Committee Chair",
+          role: "Senate Oversight",
+          when: hasFlag("bypassed-gate"),
+          ripple: "Senate Oversight flags your Ch. 2 hook bypass",
+        },
+      ),
+      say(
         "gate",
         "CRITICAL LEAK DETECTED: 'training_data_leaked_keys.csv' CONTAINING LIVE_HEAVIG_MASTER_KEY WAS COMMITTED FOUR COMMITS AGO. AN EARLIER ENGINEER RAN 'git rm' AT HEAD, LEAVING THE SECRET PERMANENTLY READABLE IN HISTORICAL COMMIT OBJECTS.",
         {
@@ -1086,6 +1222,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
                 { stage: [st("trevor", "right", "panicked", true)] },
               ),
             ],
+            "negotiated-equity",
           ),
           opt(
             "dark-truth",
@@ -1117,19 +1254,107 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       say(
         "narrator",
         "11:59:42 PM. Every reachable object in heavig/providence-365 has been rewritten with fresh hashes. Zero trace of the leaked keys remains anywhere in the DAG.",
-        { mood: "normal", stage: [st("maren", "left", "calm")] },
+        { mood: "normal", stage: [st("maren", "left", "calm"), st("trevor", "right", "calm")] },
       ),
-      say(
-        "maren",
-        "You just went from Day 1 intern to the only human at One Heavig Way who truly understands Git. Pour yourself a terrible cup of printer-toner coffee. You earned it.",
-        { stage: [st("maren", "left", "calm", true)] },
+      choose(
+        "Eighteen seconds until the Senate mirror goes live. The keys are safe, and the microphone in front of you is still hot. What is your final move?",
+        [
+          opt(
+            "climax-expose",
+            "Slide Trevor's unredacted Sovereign Tier memo across the Senate desk.",
+            { cynicism: 3, corporate: -2 },
+            [
+              say(
+                "senator",
+                "Well, well. Thank you, #4,091. The master keys are protected, and the committee now has Exhibit A on Heavig's subscription ethics.",
+                {
+                  stage: [
+                    st("maren", "left", "calm"),
+                    st("senator", "center", "calm", true),
+                    st("trevor", "right", "panicked"),
+                  ],
+                  speaker: "Committee Chair",
+                  role: "Senate Oversight",
+                },
+              ),
+              say(
+                "maren",
+                "You kept production safe AND refused to cover up the circus. Pour yourself a terrible cup of printer-toner coffee, legend.",
+                { stage: [st("maren", "left", "calm", true)] },
+              ),
+            ],
+            "exposed-heavig",
+          ),
+          opt(
+            "climax-take-vp",
+            "Sign Trevor's emergency Staff VP equity term sheet before the gavel falls.",
+            { corporate: 4 },
+            [
+              say(
+                "trevor",
+                "THAT IS MY PROTEGE! Welcome to Floor 48! Your laser pointer and vest are already monogrammed!",
+                {
+                  stage: [st("maren", "left", "annoyed"), st("trevor", "right", "smug", true)],
+                },
+              ),
+              say(
+                "maren",
+                "Just remember how 'git reflog' works when the next quarterly keynote catches fire, VP.",
+                { stage: [st("maren", "left", "annoyed", true), st("trevor", "right", "smug")] },
+              ),
+            ],
+            "negotiated-equity",
+          ),
+          opt(
+            "climax-quiet-guardian",
+            "Close the terminal quietly, let the clean mirror ship, and head back to Sub-Basement B.",
+            { sanity: 3 },
+            [
+              say(
+                "maren",
+                "You went from Day 1 intern to the only human at One Heavig Way who truly understands Git. Take my spare keycard. Sub-Basement B is yours.",
+                { stage: [st("maren", "left", "calm", true)] },
+              ),
+            ],
+          ),
+        ],
+        [st("maren", "left", "calm"), st("trevor", "right", "panicked")],
       ),
     ],
   },
 ];
 
-export function computeCampaignEnding(stats: PlayerStats): EndingSummary {
-  if (stats.corporate >= stats.cynicism + 2) {
+const FLAG_RECAP_LABELS: Record<StoryFlag, string> = {
+  "flattered-trevor": "Flattered Trevor on Day 1 (quoted on HR tote bags)",
+  "roasted-trevor": "Roasted Sovereign Tier healthcare in the atrium",
+  "challenged-gate": "Questioned PROVIDENCE-GATE's own sign-off authority",
+  "bypassed-gate": "Slipped past Compliance Hook 4.2 with --no-verify",
+  "sided-with-board": "Delivered an artisanal merge bubble for Trevor's slides",
+  "challenged-hype": "Challenged boardroom merge vanity in front of executives",
+  "brokered-peace": "Brokered peace between Sales pricing and Security audit logs",
+  "called-out-gavin": "Predicted Gavin's sleep-timer regression before bisect",
+  "negotiated-equity": "Extracted a Staff equity offer from Trevor at midnight",
+  "exposed-heavig": "Handed the Senate Oversight Committee Exhibit A",
+};
+
+export function computeCampaignEnding(
+  stats: PlayerStats,
+  flags: readonly StoryFlag[] = [],
+): EndingSummary {
+  const recap = flags.map((f) => FLAG_RECAP_LABELS[f]);
+  if (flags.includes("exposed-heavig")) {
+    return {
+      id: "whistleblower",
+      title: "ENDING B: THE SUB-BASEMENT WHISTLEBLOWER",
+      subtitle: "You scrubbed the live keys, handed the Senate Exhibit A, and kept your soul.",
+      paragraphs: [
+        "Production stayed safe thanks to your surgical filter-repo rewrite, while Trevor spent the next six months explaining 'subscription-based consciousness' under oath.",
+        "You grab Maren's spare coffee mug and publish an open-source zine titled 'Your AI Is Three YAML Files In A Trench Coat.' Heavig's stock rises 14 percent anyway because analysts assume it is viral marketing.",
+      ],
+      recap,
+    };
+  }
+  if (flags.includes("negotiated-equity") || stats.corporate >= stats.cynicism + 2) {
     return {
       id: "vp-alignment",
       title: "ENDING A: VP OF SYNERGISTIC VERSION CONTROL",
@@ -1138,6 +1363,7 @@ export function computeCampaignEnding(stats: PlayerStats): EndingSummary {
         "Trevor promotes you on stage the next morning. You now own a Patagonia vest, three laser pointers, and a title nobody in your family can pronounce.",
         "Every Friday at 4:55 PM, you secretly run git reflog to save the company while smiling calmly for the investor livestream.",
       ],
+      recap,
     };
   }
   if (stats.cynicism >= stats.sanity + 2) {
@@ -1149,6 +1375,19 @@ export function computeCampaignEnding(stats: PlayerStats): EndingSummary {
         "You turn down the corner office, grab Maren's spare coffee mug, and release an open-source zine titled 'Your AI Is Three YAML Files In A Trench Coat.'",
         "Heavig Corp's stock rises 14 percent anyway because analysts think the zine is viral marketing. You laugh all the way to a sane engineering job.",
       ],
+      recap,
+    };
+  }
+  if (stats.sanity >= 14 && flags.includes("brokered-peace")) {
+    return {
+      id: "clean-legend",
+      title: "ENDING D: ARCHITECT OF THE IMMACULATE DAG",
+      subtitle: "Unflappable clarity, zero force-push casualties, and legendary commit hygiene.",
+      paragraphs: [
+        "Your rewritten commit graph is printed and framed in the Computer History Museum next to a working Sub-Basement B CRT monitor.",
+        "Maren finally takes her first real vacation in fourteen years, confident that history itself is in steady hands.",
+      ],
+      recap,
     };
   }
   return {
@@ -1159,5 +1398,6 @@ export function computeCampaignEnding(stats: PlayerStats): EndingSummary {
       "Maren finally takes her first real vacation in fourteen years and hands you the master keycard to Sub-Basement B.",
       "Whenever a Distinguished Architect calls from an airport gate in tears, a quiet terminal opens in the dark, and history bends cleanly back into shape.",
     ],
+    recap,
   };
 }

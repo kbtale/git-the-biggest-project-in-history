@@ -37,6 +37,26 @@ export interface PlayerStats {
   corporate: number;
 }
 
+export const STORY_FLAGS = [
+  "flattered-trevor",
+  "roasted-trevor",
+  "challenged-gate",
+  "bypassed-gate",
+  "sided-with-board",
+  "challenged-hype",
+  "brokered-peace",
+  "called-out-gavin",
+  "negotiated-equity",
+  "exposed-heavig",
+] as const;
+
+export type StoryFlag = (typeof STORY_FLAGS)[number];
+
+export type StoryCondition =
+  | { kind: "flag"; flag: StoryFlag }
+  | { kind: "not-flag"; flag: StoryFlag }
+  | { kind: "stat-min"; stat: keyof PlayerStats; min: number };
+
 export interface VnDialogueStep extends StagePose {
   kind: "dialogue";
   speaker: string;
@@ -44,12 +64,15 @@ export interface VnDialogueStep extends StagePose {
   role?: string;
   text: string;
   sfx?: "alert";
+  when?: StoryCondition;
+  ripple?: string;
 }
 
 export interface VnChoiceOption {
   id: string;
   label: string;
   effects?: Partial<PlayerStats>;
+  setsFlag?: StoryFlag;
   reply: VnDialogueStep[];
 }
 
@@ -57,6 +80,7 @@ export interface VnChoiceStep extends StagePose {
   kind: "choice";
   prompt: string;
   options: VnChoiceOption[];
+  when?: StoryCondition;
 }
 
 export type VnStep = VnDialogueStep | VnChoiceStep;
@@ -68,12 +92,13 @@ export interface ChapterVnScript {
   initialStage: StageCharacter[];
   intro: VnStep[];
   terminal: StagePose;
-  outro: VnDialogueStep[];
+  outro: VnStep[];
 }
 
 export interface EndingSummary {
-  id: "whistleblower" | "vp-alignment" | "basement-ghost";
+  id: "whistleblower" | "vp-alignment" | "basement-ghost" | "clean-legend";
   title: string;
   subtitle: string;
   paragraphs: string[];
+  recap: string[];
 }

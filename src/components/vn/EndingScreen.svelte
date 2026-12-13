@@ -16,7 +16,7 @@
 
 <section
   aria-label="Campaign ending"
-  class="relative z-20 h-screen w-screen flex items-center justify-center px-4"
+  class="relative z-20 h-screen w-screen overflow-y-auto flex items-center justify-center px-4 py-6 bg-[#1e140d]/22"
 >
   <div class="paper-panel w-full max-w-2xl p-6 sm:p-8 space-y-5 vn-panel-enter">
     <div class="paper-neatline p-5 sm:p-6 space-y-5">
@@ -37,6 +37,19 @@
           <p class="m-0">{para}</p>
         {/each}
       </div>
+
+      {#if ending.recap.length > 0}
+        <div class="paper-card-inner p-3.5 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">
+            Pivotal Choices &amp; Ramifications
+          </div>
+          <ul class="m-0 pl-4 space-y-1 text-xs sm:text-sm" style="color: var(--ink-soft);">
+            {#each ending.recap as item (item)}
+              <li>{item}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
         <div class="paper-card-inner p-3">

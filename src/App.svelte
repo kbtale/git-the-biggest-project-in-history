@@ -39,10 +39,12 @@
   } from "./engine/executor";
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
+  import type { UiFramingMode } from "./papercraft/diorama-engine";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
   import {
     ALL_VN_SCRIPTS,
+    addStoryFlag,
     applyStatDelta,
     type BackdropId,
     type ChapterVnScript,
@@ -51,7 +53,9 @@
     getVnScriptByMissionId,
     type MoodId,
     type PlayerStats,
+    resolveStorySteps,
     type StageCharacter,
+    type StoryFlag,
     type VnChoiceOption,
     type VnStep,
   } from "./vn";
@@ -87,9 +91,21 @@
   let audioEnabled = $state(safeReadStorage(AUDIO_KEY, isBool, true));
   let instantText = $state(safeReadStorage(INSTANT_KEY, isBool, false));
 
+  const SCENE_LABELS: Record<BackdropId, string> = {
+    lobby: "One Heavig Way, Atrium Lobby",
+    "sub-basement": "Sub-Basement B, Terminal Bay 04",
+    boardroom: "Floor 42, Boardroom",
+    "server-vault": "Cold Vault 07",
+    "keynote-stage": "Auditorium Alpha",
+    "airport-feed": "Airport Gate B14",
+    "rooftop-rain": "Observation Deck, 23:19",
+    "senate-chamber": "Capitol Oversight Room 216",
+  };
+
   let unlockAll = $state(saved.unlockAll);
   let completed = $state<Record<string, ChapterRecord>>(saved.completed);
   let stats = $state<PlayerStats>(saved.stats ?? { ...DEFAULT_PLAYER_STATS });
+  let storyFlags = $state<StoryFlag[]>(saved.flags ?? []);
 
   let activeMissionId = $state(initialMission.id);
   let activeSandbox = $state<SandboxPreset | null>(null);
@@ -122,7 +138,14 @@
   const currentStep = $derived<VnStep | undefined>(stepQueue[stepIndex]);
   const totalStars = $derived(Object.values(completed).reduce((s, r) => s + r.stars, 0));
   const hasSave = $derived(Object.keys(completed).length > 0 || activeMissionId !== firstMission.id);
-  const campaignEnding = $derived(computeCampaignEnding(stats));
+  const campaignEnding = $derived(computeCampaignEnding(stats, storyFlags));
+
+  const stageFraming = $derived.by((): UiFramingMode => {
+    if (screen === "title" || screen === "ending") return "center";
+    if (screen === "vn-terminal" || screen === "sandbox") return "elevated";
+    if (currentStep?.kind === "choice") return "elevated";
+    return "dialogue";
+  });
 
   const stageView = $derived.by((): { backdrop: BackdropId; mood: MoodId; stage: StageCharacter[] } => {
     if (screen === "title") {
@@ -183,7 +206,7 @@
     safeWriteStorage(INSTANT_KEY, instantText);
   });
   $effect(() => {
-    saveCampaignProgress({ activeMissionId, unlockAll, completed, stats });
+    saveCampaignProgress({ activeMissionId, unlockAll, completed, stats, flags: storyFlags });
   });
 
   function closeModal() {
@@ -227,7 +250,7 @@
     activeBackdrop = script.initialBackdrop;
     activeMood = script.initialMood;
     activeStage = script.initialStage;
-    stepQueue = [...script.intro];
+    stepQueue = resolveStorySteps(script.intro, stats, storyFlags);
     stepIndex = 0;
     screen = "vn-intro";
     applyStageForStep(stepQueue[0]);
@@ -235,6 +258,7 @@
 
   function handleNewGame() {
     stats = { ...DEFAULT_PLAYER_STATS };
+    storyFlags = [];
     startChapter(firstMission);
   }
 
@@ -277,9 +301,11 @@
 
   function handleSelectChoice(option: VnChoiceOption) {
     stats = applyStatDelta(stats, option.effects);
+    storyFlags = addStoryFlag(storyFlags, option.setsFlag);
     appendLog("Intern (You)", option.label, undefined, true);
     playPaperClick(audioEnabled, 1.14, 0.065);
-    stepQueue = [...stepQueue.slice(0, stepIndex + 1), ...option.reply, ...stepQueue.slice(stepIndex + 1)];
+    const replySteps = resolveStorySteps(option.reply, stats, storyFlags);
+    stepQueue = [...stepQueue.slice(0, stepIndex + 1), ...replySteps, ...stepQueue.slice(stepIndex + 1)];
     stepIndex += 1;
     applyStageForStep(stepQueue[stepIndex]);
   }
@@ -289,12 +315,18 @@
     celebratedRun = true;
     const cmds = Math.max(1, commandHistory.length);
     const rating = calculateParRating(cmds, currentMission.par);
+    if (
+      currentMission.id === "ch-02-sacred-trunk" &&
+      commandHistory.some((c) => c.includes("--no-verify") || /\s-n\b/.test(c))
+    ) {
+      storyFlags = addStoryFlag(storyFlags, "bypassed-gate");
+    }
     completed = {
       ...completed,
       [currentMission.id]: mergeChapterRecord(completed[currentMission.id], rating.stars, cmds),
     };
     playToneEffect("victory", audioEnabled);
-    stepQueue = [...currentScript.outro];
+    stepQueue = resolveStorySteps(currentScript.outro, stats, storyFlags);
     stepIndex = 0;
     screen = "vn-outro";
     applyStageForStep(stepQueue[0]);
@@ -408,7 +440,7 @@
     mood={stageView.mood}
     stage={stageView.stage}
     {audioEnabled}
-    showLocation={screen !== "title" && screen !== "ending"}
+    framing={stageFraming}
   />
 
   {#if screen === "title"}
@@ -432,35 +464,38 @@
       onReturnTitle={() => (screen = "title")}
     />
   {:else}
-    <main class="relative h-screen w-screen overflow-hidden flex flex-col justify-end">
-      {#if screen === "vn-intro" || screen === "vn-outro"}
-        <div class="absolute top-3 right-4 z-20 flex items-center gap-2 text-xs">
-          <span class="paper-tag px-3 py-1 font-semibold">
-            Act {currentMission.act}, Ch. {currentMission.chapterNumber}: {currentMission.title}
-          </span>
-          <button
-            type="button"
-            class="paper-btn px-2.5 py-1 text-[11px]"
-            aria-label="Open Menu (Esc)"
-            onclick={() => {
-              modal = { kind: "menu" };
-              playPaperClick(audioEnabled, 1.05, 0.055);
-            }}
-          >
-            Menu
-          </button>
-        </div>
+    <main class="relative h-screen w-screen overflow-hidden flex flex-col justify-between">
+      <header class="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-4 pt-3 shrink-0">
+        <span
+          data-hud-location
+          class="paper-tag text-[11px] font-semibold tracking-wider uppercase px-3 py-1 truncate min-w-0"
+        >
+          {SCENE_LABELS[stageView.backdrop]}
+        </span>
 
+        {#if screen === "vn-intro" || screen === "vn-outro"}
+          <div class="flex items-center gap-2 text-xs min-w-0 shrink">
+            <span data-hud-chapter class="paper-tag px-3 py-1 font-semibold truncate min-w-0">
+              Act {currentMission.act}, Ch. {currentMission.chapterNumber}: {currentMission.title}
+            </span>
+            <button
+              type="button"
+              class="paper-btn px-2.5 py-1 text-[11px] shrink-0"
+              aria-label="Open Menu (Esc)"
+              onclick={() => {
+                modal = { kind: "menu" };
+                playPaperClick(audioEnabled, 1.05, 0.055);
+              }}
+            >
+              Menu
+            </button>
+          </div>
+        {/if}
+      </header>
+
+      {#if screen === "vn-intro" || screen === "vn-outro"}
         {#if currentStep?.kind === "choice"}
           <ChoiceOverlay step={currentStep} onSelect={handleSelectChoice} />
-          <div class="relative z-20 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-4">
-            <div class="paper-panel px-5 py-4">
-              <p class="m-0 text-sm sm:text-base font-medium leading-relaxed">{currentStep.prompt}</p>
-              <p class="m-0 mt-1.5 text-xs italic" style="color: var(--ink-muted);">
-                Click a choice above or press keys 1-{currentStep.options.length}
-              </p>
-            </div>
-          </div>
         {:else if currentStep?.kind === "dialogue"}
           <DialogueBox
             step={currentStep}

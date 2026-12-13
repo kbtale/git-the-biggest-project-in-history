@@ -1,5 +1,15 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+async function assertHudClear(page: Page) {
+  const overlap = await page.evaluate(() => {
+    const loc = document.querySelector("[data-hud-location]")?.getBoundingClientRect();
+    const chap = document.querySelector("[data-hud-chapter]")?.getBoundingClientRect();
+    if (!loc || !chap) return false;
+    return loc.right > chap.left - 4 && loc.bottom > chap.top && loc.top < chap.bottom;
+  });
+  expect(overlap).toBe(false);
+}
+
 async function advanceUntilVisible(page: Page, target: Locator, maxClicks = 14) {
   for (let i = 0; i < maxClicks; i++) {
     if (await target.isVisible()) return;
@@ -47,6 +57,14 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     });
     await advanceUntilVisible(page, choiceBtn, 6);
     await expect(choiceBtn).toBeVisible();
+    await assertHudClear(page);
+    const choiceTopRatio = await page.evaluate(() => {
+      const firstChoice = document
+        .querySelector("button.paper-choice-slip")
+        ?.getBoundingClientRect();
+      return firstChoice ? firstChoice.top / window.innerHeight : 0;
+    });
+    expect(choiceTopRatio).toBeGreaterThan(0.5);
     await page.waitForTimeout(200);
     await page.screenshot({ path: "test-results/vn-03-choice-overlay.png" });
 
@@ -85,6 +103,14 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05b-esc-menu.png" });
+    await page.getByRole("button", { name: "Chapters", exact: true }).click();
+    await page.getByRole("button", { name: /03\. Frictionless Alignment/ }).click();
+    await page.getByRole("button", { name: /Continue dialogue/i }).click();
+    await expect(page.locator("[data-story-ripple]")).toContainText(
+      "Trevor remembers your Day 1 healthcare jab",
+    );
+
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
     await page.getByRole("button", { name: /04\. Conflicting Visions of Humanity/ }).click();
 
@@ -151,6 +177,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.goto("/");
     await page.getByRole("button", { name: /^New Game$/i }).click();
     await expect(page.getByText(/Act 1, Ch\. 1/)).toBeVisible();
+    await assertHudClear(page);
     await page.screenshot({ path: "test-results/vn-08-tablet-768-dialogue.png" });
 
     const overflow768 = await page.evaluate(

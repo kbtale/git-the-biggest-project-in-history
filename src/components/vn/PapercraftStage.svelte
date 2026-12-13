@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { PapercraftDioramaEngine } from "../../papercraft/diorama-engine";
+  import { PapercraftDioramaEngine, type UiFramingMode } from "../../papercraft/diorama-engine";
   import type { BackdropId, MoodId, StageCharacter } from "../../vn/types";
 
   interface Props {
@@ -8,35 +8,14 @@
     mood: MoodId;
     stage: StageCharacter[];
     audioEnabled: boolean;
-    showLocation?: boolean;
+    framing?: UiFramingMode;
   }
 
-  let { backdrop, mood, stage, audioEnabled, showLocation = true }: Props = $props();
+  let { backdrop, mood, stage, audioEnabled, framing = "center" }: Props = $props();
 
   let mountEl: HTMLDivElement | undefined = $state();
   let engine: PapercraftDioramaEngine | null = $state(null);
   let webglAvailable = $state(true);
-
-  const sceneLabel = $derived.by(() => {
-    switch (backdrop) {
-      case "lobby":
-        return "One Heavig Way, Atrium Lobby";
-      case "sub-basement":
-        return "Sub-Basement B, Terminal Bay 04";
-      case "boardroom":
-        return "Floor 42, Boardroom";
-      case "server-vault":
-        return "Cold Vault 07";
-      case "keynote-stage":
-        return "Auditorium Alpha";
-      case "airport-feed":
-        return "Airport Gate B14";
-      case "rooftop-rain":
-        return "Observation Deck, 23:19";
-      case "senate-chamber":
-        return "Capitol Oversight Room 216";
-    }
-  });
 
   onMount(() => {
     if (!mountEl) return;
@@ -51,6 +30,7 @@
       }
       instance = new PapercraftDioramaEngine(mountEl);
       instance.setAudioEnabled(audioEnabled);
+      instance.setUiFraming(framing);
       instance.setMood(mood);
       instance.setBackdrop(backdrop);
       instance.setStage(stage);
@@ -92,6 +72,10 @@
   });
 
   $effect(() => {
+    engine?.setUiFraming(framing);
+  });
+
+  $effect(() => {
     engine?.setMood(mood);
   });
 
@@ -116,13 +100,5 @@
       class="absolute inset-0"
       style="background: radial-gradient(circle at 38% 30%, #f3ead6, #d4c6ac 78%);"
     ></div>
-  {/if}
-
-  {#if showLocation}
-    <div
-      class="paper-tag absolute top-3 left-4 text-[11px] font-semibold tracking-wider uppercase px-3 py-1"
-    >
-      {sceneLabel}
-    </div>
   {/if}
 </div>
