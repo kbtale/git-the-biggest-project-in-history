@@ -33,11 +33,20 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
     );
 
     for (let i = 0; i < 6; i++) {
-      if (screen.queryByLabelText(/intern@providence-365/)) break;
+      if (screen.queryByRole("button", { name: "Open Terminal" })) break;
       await user.click(screen.getByRole("button", { name: /Continue dialogue/i }));
     }
 
+    expect(
+      await screen.findByText(/Explore the room or walk to the glowing workstation/i),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open Terminal" }));
+
     expect(await screen.findByText("Step 1 of 2")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Walk Room" }));
+    expect(await screen.findByRole("button", { name: "Open Terminal" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open Terminal" }));
+
     const input = await screen.findByLabelText(/intern@providence-365/);
     await user.type(input, "git add -p alignment.ts{Enter}");
 
