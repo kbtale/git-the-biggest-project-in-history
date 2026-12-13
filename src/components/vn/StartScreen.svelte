@@ -39,8 +39,8 @@
       </h1>
 
       <p class="mt-3 mb-7 text-base leading-relaxed" style="color: var(--ink-soft);">
-        Day 1 at One Heavig Way. Project PROVIDENCE ships by Q4, and you are the only person left in
-        Sub-Basement B with a working terminal.
+        Heavig Corp gave you production push access by accident and lost everyone who knew Git.
+        The terminal is in the basement.
       </p>
 
       <nav aria-label="Main menu" class="flex flex-col gap-3">

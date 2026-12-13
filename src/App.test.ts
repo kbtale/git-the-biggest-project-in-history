@@ -41,26 +41,24 @@ describe("Visual Novel + CRT Git campaign playthrough", () => {
     );
 
     await clickContinueUntil(user, () =>
-      screen.queryByText(/Search Sub-Basement B for Intern Keycard #4,091/i),
+      screen.queryByText(/Find Intern Keycard #4,091 in Sub-Basement B/i),
     );
 
     expect(
-      await screen.findByText(/Search Sub-Basement B for Intern Keycard #4,091/i),
+      await screen.findByText(/Find Intern Keycard #4,091 in Sub-Basement B/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open Terminal" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "CRT Workstation" }));
     expect(
-      await screen.findByText(
-        /ACCESS DENIED: Terminal Bay 04 requires physical Intern Keycard #4,091/i,
-      ),
+      await screen.findByText(/ACCESS DENIED: Terminal Bay 04 requires Keycard #4,091/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Filing Cabinets" }));
     expect(await screen.findByText(/Collected: Keycard #4,091/i)).toBeInTheDocument();
     expect(
       await screen.findByText(
-        /Badge found: walk over to CRT Workstation to unlock Terminal Bay 04/i,
+        /Keycard #4,091 found: walk to CRT Workstation to unlock the terminal/i,
       ),
     ).toBeInTheDocument();
 
