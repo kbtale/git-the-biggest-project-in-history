@@ -13,6 +13,7 @@ import type {
   VnChoiceOption,
   VnChoiceStep,
   VnDialogueStep,
+  VnExploreStep,
 } from "./types";
 
 const SPEAKER_CAST: Record<SpeakerId, { speaker: string; role?: string }> = {
@@ -82,6 +83,10 @@ function opt(
 
 function choose(prompt: string, options: VnChoiceOption[], stage?: StageCharacter[]): VnChoiceStep {
   return { kind: "choice", prompt, options, ...(stage ? { stage } : {}) };
+}
+
+function explore(cfg: Omit<VnExploreStep, "kind">): VnExploreStep {
+  return { kind: "explore", ...cfg };
 }
 
 export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
@@ -154,6 +159,44 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "I am Maren. Fourteen years here. Someone gave you live push access to heavig/providence-365 on Day 1 because the onboarding script timed out. Good luck.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
+      explore({
+        backdrop: "sub-basement",
+        mood: "normal",
+        stage: [st("maren", "left", "calm")],
+        findObjective:
+          "Search Sub-Basement B for Intern Keycard #4,091 before logging into Terminal Bay 04",
+        deliverObjective: "Badge found: walk over to CRT Workstation to unlock Terminal Bay 04",
+        lockedText:
+          "ACCESS DENIED: Terminal Bay 04 requires physical Intern Keycard #4,091 before login.",
+        pickup: {
+          hotspotId: "filing-cabinets",
+          itemName: "Keycard #4,091",
+          speaker: "Drawer A-M",
+          role: "Filing Cabinets",
+          pickupText:
+            "Beneath three bags of ancient espresso beans, you find a fresh lanyard stamped 'INTERN #4,091 - CLEARANCE: CONDITIONAL'.",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "HR dropped your temporary keycard inside the orange filing cabinet on the right when onboarding timed out. Grab it, then unlock the CRT desk behind me.",
+          },
+          {
+            hotspotId: "buzzing-rack",
+            speaker: "Rack Maintenance Slip",
+            role: "Server Rack 04",
+            text: "New hire orientation checklist scribbled in red pen: 'Badges stored in Drawer A-M (right-side filing cabinets), NOT in the server chassis.'",
+          },
+          {
+            hotspotId: "force-push-board",
+            speaker: "Notice Board",
+            role: "Sub-Basement B",
+            text: "Pinned beside '00 DAYS SINCE FORCE PUSH': a sticky arrow pointing right toward the filing cabinets labeled 'NEW INTERN BADGES'.",
+          },
+        ],
+      }),
       say(
         "maren",
         "Before you blindly run 'git add .' and get fired before lunch, look at alignment.ts. You edited the real THRESHOLD at the top, AND you typed a rant about the office coffee tasting like printer toner at the bottom.",
@@ -231,6 +274,39 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Checking the Heavig engineering handbook, you find the exact sequence: 'git switch -c fix/ethics-banner' creates and switches to a new branch off main (carrying your banner.ts edit with you); 'git clean -fd' removes untracked clutter (preview first with 'git clean -nd'); and 'git commit -s -m \"...\"' appends the mandatory Signed-off-by trailer.",
         { stage: [st("maren", "left", "calm")] },
       ),
+      explore({
+        backdrop: "sub-basement",
+        mood: "amber-alert",
+        stage: [st("maren", "left", "calm"), st("gate", "right", "ominous")],
+        findObjective:
+          "Recover Maren's hidden Compliance Handbook from behind the Sub-Basement B hardware",
+        deliverObjective:
+          "Compliance Handbook recovered: bring it to the CRT Workstation to override the shell lock",
+        lockedText:
+          "TERMINAL LOCKED: PROVIDENCE-GATE requires Compliance Policy Handbook 4.2 verification before accepting commits.",
+        pickup: {
+          hotspotId: "buzzing-rack",
+          itemName: "Compliance Handbook",
+          speaker: "Behind Server Rack 04",
+          role: "Maren's Stash",
+          pickupText:
+            "Wedged behind the warm exhaust grate sits a dog-eared manual with '--signoff' and 'Signed-off-by' circled in yellow highlighter.",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "Last audit I wedged the physical Compliance Handbook behind the left server rack so Legal stopped confiscating it. Grab it before touching the CRT.",
+          },
+          {
+            hotspotId: "filing-cabinets",
+            speaker: "Empty Legal Folder",
+            role: "Filing Cabinets",
+            text: "Someone stamped 'MOVED NEAR COOLING RACK 04 TO PREVENT SHREDDING' across the compliance binder divider.",
+          },
+        ],
+      }),
     ],
     terminal: {
       backdrop: "sub-basement",
@@ -412,6 +488,39 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Merging 'feat/sovereign-tier' into 'main' will halt with a 3-way conflict on pricing.ts. Resolve it (using the Conflict Resolver or 'resolve pricing.ts --both') so BOTH lines survive, stage with 'git add pricing.ts', and finish the merge commit.",
         { stage: [st("maren", "left", "calm")] },
       ),
+      explore({
+        backdrop: "sub-basement",
+        mood: "amber-alert",
+        stage: [st("maren", "left", "calm"), st("trevor", "right", "smug")],
+        findObjective:
+          "Collect Security's signed Audit Spec from the filing cabinets before merging",
+        deliverObjective:
+          "Audit Spec secured: walk to the CRT Workstation to resolve the pricing.ts conflict",
+        lockedText:
+          "MERGE BLOCKED: Security requires the physical AUDIT_LOG = true sign-off spec before merging feat/sovereign-tier.",
+        pickup: {
+          hotspotId: "filing-cabinets",
+          itemName: "Security Audit Spec",
+          speaker: "Compliance Drawer",
+          role: "Filing Cabinets",
+          pickupText:
+            "You pull out Security's laminated Audit Spec: 'Mandatory line: AUDIT_LOG = true must coexist beside any commercial tier constant.'",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "Security locked the exact AUDIT_LOG spec in the filing cabinets on the right. Fetch it so you keep both constants intact.",
+          },
+          {
+            hotspotId: "npc-trevor",
+            speaker: "Trevor Sterling",
+            role: "VP of Human Futures",
+            text: "Grab whatever dusty paper Maren insists on from those cabinets, just keep my $9,900 Sovereign Tier untouched!",
+          },
+        ],
+      }),
     ],
     terminal: {
       backdrop: "sub-basement",
@@ -539,6 +648,39 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Git's '-S <string>' pickaxe flag searches every commit diff across '--all' branches to pinpoint the exact commit that introduced 'OOM_GUARD'. Then 'git cherry-pick -x <hash>' transplants ONLY that commit onto main with a traceable '(cherry picked from commit ...)' trailer.",
         { stage: [st("maren", "left", "calm")] },
       ),
+      explore({
+        backdrop: "server-vault",
+        mood: "red-alert",
+        stage: [st("maren", "left", "annoyed")],
+        findObjective:
+          "Pull the OOM Crash Trace from the Cold Aisle Rack before opening the crash cart",
+        deliverObjective:
+          "Crash Trace recovered: return to the Vault Crash Cart to cherry-pick the fix",
+        lockedText:
+          "CRASH CART IDLE: Attach the physical OOM Crash Trace from Cold Aisle Rack before inspecting commits.",
+        pickup: {
+          hotspotId: "cold-aisle",
+          itemName: "OOM Crash Trace",
+          speaker: "Cold Aisle Diagnostics",
+          role: "Cold Vault 07",
+          pickupText:
+            "The thermal printer spits out a warm strip reading: 'HEAP OVERFLOW IN inference_pool - search commits for symbol OOM_GUARD.'",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "Check the Cold Aisle Rack on the left. Its local diagnostic reel printed the exact symbol leaking memory.",
+          },
+          {
+            hotspotId: "tape-archive",
+            speaker: "Reflog Vault",
+            role: "Cold Storage",
+            text: "The live crash trace is printing over in Cold Aisle on the opposite side of the vault.",
+          },
+        ],
+      }),
     ],
     terminal: {
       backdrop: "server-vault",
@@ -932,6 +1074,38 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Inspect 'git reflog' to locate the lost commit hash right before Gavin's hard reset (HEAD@{1}), restore the branch with 'git reset --hard HEAD@{1}', and push safely with 'git push --force-with-lease origin feat/ethics-engine'.",
         { stage: [st("maren", "left", "calm")] },
       ),
+      explore({
+        backdrop: "airport-feed",
+        mood: "noir",
+        stage: [st("maren", "left", "calm")],
+        findObjective: "Recover Gavin's emergency SSH Passkey from the Gate B14 Boarding Kiosk",
+        deliverObjective:
+          "SSH Passkey retrieved: head to Gate B14 Laptop to rescue feat/ethics-engine",
+        lockedText:
+          "SSH LOCKED: Gate B14 Laptop needs Gavin's emergency hardware passkey before authenticating.",
+        pickup: {
+          hotspotId: "boarding-kiosk",
+          itemName: "Gavin's SSH Passkey",
+          speaker: "Kiosk Thermal Tray",
+          role: "Gate B14",
+          pickupText:
+            "Holding Shift on the kiosk ejects a shiny backup YubiKey labeled 'IN CASE OF DESERT FLIGHT - GAVIN'.",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "Gavin left a spare SSH key jammed in the Gate B14 Boarding Kiosk slot on the right. Grab it so we can push --force-with-lease.",
+          },
+          {
+            hotspotId: "carryon-locker",
+            speaker: "Locker Receipt",
+            role: "Terminal B",
+            text: "Note jammed in the locker hinge: 'Backup SSH key taped behind Gate B14 Boarding Kiosk screen.'",
+          },
+        ],
+      }),
     ],
     terminal: { backdrop: "airport-feed", mood: "noir", stage: [st("maren", "left", "calm")] },
     outro: [
@@ -1244,6 +1418,47 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Run 'git filter-repo --path training_data_leaked_keys.csv --invert-paths' to rewrite every reachable commit without the leaked CSV, then safely overwrite origin/main using 'git push --force-with-lease origin main'.",
         { stage: [st("maren", "left", "calm")] },
       ),
+      explore({
+        backdrop: "senate-chamber",
+        mood: "red-alert",
+        stage: [st("maren", "left", "calm"), st("senator", "center", "ominous")],
+        findObjective:
+          "Collect Subpoena Docket 23:54 from the left docket table (and check the Press Bench)",
+        deliverObjective: "Docket 23:54 signed: step up to the Evidence Terminal before midnight",
+        lockedText:
+          "TERMINAL SEALED: Capitol Oversight requires physical Subpoena Docket 23:54 clearance to rewrite the mirror.",
+        pickup: {
+          hotspotId: "subpoena-desk",
+          itemName: "Subpoena Docket 23:54",
+          speaker: "Subpoena Docket",
+          role: "Oversight Room 216",
+          pickupText:
+            "You sign the red-stamped Docket 23:54 authorizing emergency history sanitization prior to the midnight mirror.",
+        },
+        bonusPickup: {
+          hotspotId: "press-bench",
+          itemName: "Unredacted Sovereign Memo",
+          speaker: "Press Folder",
+          role: "Capitol Press",
+          pickupText:
+            "Hidden under the reporter laptops: Trevor's unredacted Sovereign Tier pricing memo stamped 'DO NOT RELEASE TO SENATE'.",
+          setsFlag: "found-sovereign-memo",
+        },
+        clueOverrides: [
+          {
+            hotspotId: "npc-maren",
+            speaker: "Maren Vance",
+            role: "Principal Engineer",
+            text: "Sign the Subpoena Docket on the left desk to unlock the Evidence Terminal. Also check the Press Bench if you want leverage.",
+          },
+          {
+            hotspotId: "npc-senator",
+            speaker: "Committee Chair",
+            role: "Senate Oversight",
+            text: "Sign Docket 23:54 on the witness docket to your left, then sanitize the mirror before midnight.",
+          },
+        ],
+      }),
     ],
     terminal: {
       backdrop: "senate-chamber",
@@ -1255,6 +1470,15 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "narrator",
         "11:59:42 PM. Every reachable object in heavig/providence-365 has been rewritten with fresh hashes. Zero trace of the leaked keys remains anywhere in the DAG.",
         { mood: "normal", stage: [st("maren", "left", "calm"), st("trevor", "right", "calm")] },
+      ),
+      say(
+        "maren",
+        "Good eyes in the chamber, by the way. With Trevor's unredacted Sovereign memo in your coat pocket, nobody can spin tonight away.",
+        {
+          stage: [st("maren", "left", "calm", true), st("trevor", "right", "panicked")],
+          when: hasFlag("found-sovereign-memo"),
+          ripple: "Found Trevor's hidden memo on the Capitol Press Bench",
+        },
       ),
       choose(
         "Eighteen seconds until the Senate mirror goes live. The keys are safe, and the microphone in front of you is still hot. What is your final move?",
@@ -1335,6 +1559,7 @@ const FLAG_RECAP_LABELS: Record<StoryFlag, string> = {
   "called-out-gavin": "Predicted Gavin's sleep-timer regression before bisect",
   "negotiated-equity": "Extracted a Staff equity offer from Trevor at midnight",
   "exposed-heavig": "Handed the Senate Oversight Committee Exhibit A",
+  "found-sovereign-memo": "Discovered Trevor's hidden Sovereign Memo on the Press Bench",
 };
 
 export function computeCampaignEnding(

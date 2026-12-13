@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ALL_VN_SCRIPTS, type BackdropId, type StageCharacter, type VnStep } from "../vn";
+import {
+  ALL_VN_SCRIPTS,
+  type BackdropId,
+  type StageCharacter,
+  type VnExploreStep,
+  type VnStep,
+} from "../vn";
 import { ExploreController } from "./explore-controller";
 import {
   type BoundsXZ,
@@ -8,6 +14,7 @@ import {
   CHARACTER_STAGE_Z,
   createRoomWalkField,
   getPropBounds,
+  getQuestHotspots,
   getRoomHotspots,
   type PropPlacement,
   ROOM_HOTSPOTS,
@@ -113,7 +120,7 @@ describe("papercraft room layouts and stage collision invariants", () => {
       ).not.toBeNull();
       const hotspots = getRoomHotspots(roomName, crowdedStage);
       expect(
-        ROOM_HOTSPOTS[roomName].some((h) => h.action.kind === "terminal"),
+        ROOM_HOTSPOTS[roomName].some((h) => h.action.kind === "deliver"),
         `Room '${roomName}' missing terminal workstation hotspot`,
       ).toBe(true);
       for (const h of hotspots) {
@@ -141,7 +148,7 @@ describe("papercraft room layouts and stage collision invariants", () => {
     expect(ctrl.pos.z).toBeLessThan(ROOM_SPAWN.z);
 
     ctrl.setInput(0, 0);
-    const workstation = hotspots.find((h) => h.action.kind === "terminal");
+    const workstation = hotspots.find((h) => h.action.kind === "deliver");
     expect(workstation).toBeDefined();
     if (!workstation) return;
 
@@ -158,5 +165,68 @@ describe("papercraft room layouts and stage collision invariants", () => {
     }
     expect(arrivedId).toBe(workstation.id);
     expect(ctrl.findNearbyHotspot()?.id).toBe(workstation.id);
+  });
+
+  function assertExploreQuestRoute(
+    missionId: string,
+    backdrop: BackdropId,
+    stage: StageCharacter[],
+    step: VnExploreStep,
+  ): void {
+    const lockedSpots = getQuestHotspots(backdrop, stage, step, new Set());
+    const deliverId = step.deliverHotspotId ?? "workstation";
+    const lockedWorkstation = lockedSpots.find((h) => h.id === deliverId);
+    const pickupSpot = lockedSpots.find((h) => h.id === step.pickup.hotspotId);
+
+    expect(lockedWorkstation?.action.kind).toBe("locked");
+    expect(lockedWorkstation?.markerStyle).toBe("locked");
+    expect(pickupSpot?.action.kind).toBe("pickup");
+    expect(pickupSpot?.markerStyle).toBe("clue");
+
+    for (const clue of step.clueOverrides ?? []) {
+      expect(
+        lockedSpots.some((h) => h.id === clue.hotspotId),
+        `${missionId}: missing clue hotspot '${clue.hotspotId}'`,
+      ).toBe(true);
+    }
+    if (step.bonusPickup) {
+      const bonusSpot = lockedSpots.find((h) => h.id === step.bonusPickup?.hotspotId);
+      expect(bonusSpot?.action.kind).toBe("pickup");
+    }
+
+    const unlockedSpots = getQuestHotspots(backdrop, stage, step, new Set([step.pickup.hotspotId]));
+    const unlockedWorkstation = unlockedSpots.find((h) => h.id === deliverId);
+    expect(unlockedWorkstation?.action.kind).toBe("deliver");
+    expect(unlockedWorkstation?.markerStyle).toBe("objective");
+
+    if (!pickupSpot || !unlockedWorkstation) return;
+    const field = createRoomWalkField(backdrop, stage);
+    const walk = field.route(
+      { x: ROOM_SPAWN.x, y: 0, z: ROOM_SPAWN.z },
+      [
+        [pickupSpot.x, pickupSpot.z],
+        [unlockedWorkstation.x, unlockedWorkstation.z],
+      ],
+      { near: 0.5 },
+    );
+    expect(walk.reached, `${missionId} quest route failed: ${walk.blockedBy ?? "stuck"}`).toBe(2);
+  }
+
+  function assertScriptExploreRoutes(script: (typeof ALL_VN_SCRIPTS)[number]): void {
+    let backdrop = script.initialBackdrop;
+    let stage = script.initialStage;
+    for (const step of script.intro) {
+      if (step.backdrop) backdrop = step.backdrop;
+      if (step.stage) stage = step.stage;
+      if (step.kind === "explore") {
+        assertExploreQuestRoute(script.missionId, backdrop, stage, step);
+      }
+    }
+  }
+
+  it("validates every story explore quest route from spawn -> pickup -> workstation", () => {
+    for (const script of ALL_VN_SCRIPTS) {
+      assertScriptExploreRoutes(script);
+    }
   });
 });

@@ -50,6 +50,11 @@ export class ExploreController {
     this.lastNearbyId = null;
   }
 
+  setHotspots(hotspots: RoomHotspot[]): void {
+    this.hotspots = hotspots;
+    this.lastNearbyId = this.findNearbyHotspot()?.id ?? null;
+  }
+
   setInput(dx: number, dz: number): void {
     this.inputX = Math.max(-1, Math.min(1, dx));
     this.inputZ = Math.max(-1, Math.min(1, dz));

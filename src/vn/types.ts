@@ -48,6 +48,7 @@ export const STORY_FLAGS = [
   "called-out-gavin",
   "negotiated-equity",
   "exposed-heavig",
+  "found-sovereign-memo",
 ] as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[number];
@@ -83,7 +84,36 @@ export interface VnChoiceStep extends StagePose {
   when?: StoryCondition;
 }
 
-export type VnStep = VnDialogueStep | VnChoiceStep;
+export interface ExplorePickupQuest {
+  hotspotId: string;
+  itemName: string;
+  speaker: string;
+  role?: string;
+  pickupText: string;
+  setsFlag?: StoryFlag;
+}
+
+export interface ExploreHotspotOverride {
+  hotspotId: string;
+  speaker: string;
+  role?: string;
+  text: string;
+  setsFlag?: StoryFlag;
+}
+
+export interface VnExploreStep extends StagePose {
+  kind: "explore";
+  findObjective: string;
+  deliverObjective: string;
+  lockedText: string;
+  pickup: ExplorePickupQuest;
+  deliverHotspotId?: string;
+  bonusPickup?: ExplorePickupQuest;
+  clueOverrides?: ExploreHotspotOverride[];
+  when?: StoryCondition;
+}
+
+export type VnStep = VnDialogueStep | VnChoiceStep | VnExploreStep;
 
 export interface ChapterVnScript {
   missionId: string;

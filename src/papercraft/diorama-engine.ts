@@ -255,6 +255,7 @@ export class PapercraftDioramaEngine {
   private particles: AmbientParticle[] = [];
 
   private exploreActive = false;
+  private exploreResetKey = "";
   private exploreStage: StageCharacter[] = [];
   private exploreCtrl: ExploreController | null = null;
   private internHinge: HingeHandle | null = null;
@@ -546,12 +547,27 @@ export class PapercraftDioramaEngine {
     this.hotspotMarkers.clear();
     this.internHinge = null;
     this.exploreCtrl = null;
+    this.exploreResetKey = "";
     this.goalTargetX = 0;
     this.goalTargetZ = -3.2;
     this.lastReportedNearbyId = null;
   }
 
-  setExploreMode(active: boolean, hotspots: RoomHotspot[]): void {
+  private rebuildHotspotMarkers(hotspots: RoomHotspot[]): void {
+    for (const marker of this.hotspotMarkers.values()) {
+      disposeObjectTree(marker);
+      this.exploreGroup.remove(marker);
+    }
+    this.hotspotMarkers.clear();
+    for (const h of hotspots) {
+      const marker = buildHotspotMarker(h.markerStyle);
+      marker.position.set(h.x, 0, h.z);
+      this.hotspotMarkers.set(h.id, marker);
+      this.exploreGroup.add(marker);
+    }
+  }
+
+  setExploreMode(active: boolean, hotspots: RoomHotspot[], resetKey = ""): void {
     if (!active) {
       if (!this.exploreActive) return;
       this.exploreActive = false;
@@ -561,8 +577,19 @@ export class PapercraftDioramaEngine {
       return;
     }
 
+    if (this.exploreActive && this.exploreCtrl && this.exploreResetKey === resetKey) {
+      this.exploreCtrl.setHotspots(hotspots);
+      this.rebuildHotspotMarkers(hotspots);
+      const nearby = this.exploreCtrl.findNearbyHotspot();
+      this.lastReportedNearbyId = nearby?.id ?? null;
+      this.onNearbyHotspot?.(nearby);
+      this.markSoftwareDirty();
+      return;
+    }
+
     this.exploreActive = true;
     this.clearExploreScene();
+    this.exploreResetKey = resetKey;
     const backdrop = this.currentBackdrop ?? "sub-basement";
     this.exploreCtrl = new ExploreController(backdrop, this.exploreStage, hotspots);
     const instant = this.reducedMotion || this.isSoftwareGl;
@@ -577,12 +604,7 @@ export class PapercraftDioramaEngine {
     this.internHinge = intern;
     this.exploreGroup.add(intern.group);
 
-    for (const h of hotspots) {
-      const marker = buildHotspotMarker(h.action.kind === "terminal");
-      marker.position.set(h.x, 0, h.z);
-      this.hotspotMarkers.set(h.id, marker);
-      this.exploreGroup.add(marker);
-    }
+    this.rebuildHotspotMarkers(hotspots);
 
     const nearby = this.exploreCtrl.findNearbyHotspot();
     this.lastReportedNearbyId = nearby?.id ?? null;
