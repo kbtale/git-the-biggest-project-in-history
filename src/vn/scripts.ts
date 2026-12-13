@@ -98,24 +98,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "One Heavig Way. The atrium smells like brushed aluminum, legal waivers, and a hundred billion dollars of venture optimism. Above the reception desk, a forty-foot screen loops: 'PROJECT PROVIDENCE: ENDING HUMAN AMBIGUITY BY Q4.'",
+        "Heavig Corp spent ninety million dollars on an atrium lobby with a screen that says: 'PROJECT PROVIDENCE: ENDING HUMAN AMBIGUITY BY Q4.' The receptionist chair is empty.",
       ),
       say(
         "trevor",
-        "Ah! Intern #4,091. Welcome to history. You are not merely writing code here. You are midwifing a subscription-based cognitive substrate for all mankind. Bronze, Gold, and Sovereign tiers.",
+        "Intern #4,091. You are right on time. Today you are shipping a subscription tier for human thought. Bronze, Gold, and Sovereign.",
         { backdrop: "lobby", mood: "keynote-glare", stage: [st("trevor", "center", "smug", true)] },
       ),
       choose(
-        "Trevor beams at you, holding a laser pointer like a scepter. How do you respond?",
+        "Trevor is holding a laser pointer with both hands and waiting for you to say something.",
         [
           opt(
             "kiss-up",
-            '"Honored to monetize consciousness at scale, sir."',
+            '"Excited to sell cognitive tiers at scale, sir."',
             { corporate: 2, sanity: -1 },
             [
               say(
                 "trevor",
-                "Magnificent. HR is going to frame that sentence and hang it over the espresso machine. Now head down to Sub-Basement B before the investors notice our alignment threshold is still at 0.72.",
+                "Good line. HR is putting that on a mug. Go down to Sub-Basement B before the board sees the alignment number sitting at 0.72.",
                 { stage: [st("trevor", "center", "smug", true)] },
               ),
             ],
@@ -123,12 +123,12 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "deadpan",
-            '"Does Sovereign tier include basic healthcare or just faster autocomplete?"',
+            '"Does Sovereign tier include basic healthcare, or just faster autocomplete?"',
             { cynicism: 2, corporate: -1 },
             [
               say(
                 "trevor",
-                "Ha. Humor. Love a disruptive thinker. We will circle back to your badge clearance later. Elevator down to Sub-Basement B, please.",
+                "Cute. We will review your badge access later. Take the stairs to Sub-Basement B.",
                 { stage: [st("trevor", "center", "annoyed", true)] },
               ),
             ],
@@ -136,12 +136,12 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "silent",
-            "Stare quietly at the cockroach eating a dry-erase marker behind him.",
+            "Watch the beetle walking across the wall behind him.",
             { sanity: 1, cynicism: 1 },
             [
               say(
                 "narrator",
-                "Trevor mistakes your silence for awe, pats your shoulder, and vanishes toward the private helicopter pad.",
+                "Trevor takes your silence for deep respect, pats your arm, and leaves toward the roof.",
                 { stage: [st("trevor", "center", "calm")] },
               ),
             ],
@@ -151,60 +151,58 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Sub-Basement B. Flickering fluorescent tubes, a humming CRT workstation, and a woman leaning against your cubicle partition holding a mug that reads 'I SURVIVED WINDOWS ME'.",
+        "Sub-Basement B has no windows, one working monitor, and a woman staring at a coffee mug that says 'I SURVIVED WINDOWS ME'.",
         { backdrop: "sub-basement", mood: "normal", stage: [] },
       ),
       say(
         "maren",
-        "I am Maren. Fourteen years here. Someone gave you live push access to heavig/providence-365 on Day 1 because the onboarding script timed out. Good luck.",
+        "I am Maren. Onboarding timed out this morning, so instead of disabling your account it gave you live push access to heavig/providence-365. Have fun.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
       explore({
         backdrop: "sub-basement",
         mood: "normal",
         stage: [st("maren", "left", "calm")],
-        findObjective:
-          "Search Sub-Basement B for Intern Keycard #4,091 before logging into Terminal Bay 04",
-        deliverObjective: "Badge found: walk over to CRT Workstation to unlock Terminal Bay 04",
-        lockedText:
-          "ACCESS DENIED: Terminal Bay 04 requires physical Intern Keycard #4,091 before login.",
+        findObjective: "Find Intern Keycard #4,091 in Sub-Basement B to unlock Terminal Bay 04",
+        deliverObjective: "Keycard #4,091 found: walk to CRT Workstation to unlock the terminal",
+        lockedText: "ACCESS DENIED: Terminal Bay 04 requires Keycard #4,091 before login.",
         pickup: {
           hotspotId: "filing-cabinets",
           itemName: "Keycard #4,091",
           speaker: "Drawer A-M",
           role: "Filing Cabinets",
           pickupText:
-            "Beneath three bags of ancient espresso beans, you find a fresh lanyard stamped 'INTERN #4,091 - CLEARANCE: CONDITIONAL'.",
+            "Behind three old bags of coffee beans sits a lanyard stamped 'INTERN #4,091 - CLEARANCE: CONDITIONAL'.",
         },
         clueOverrides: [
           {
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "HR dropped your temporary keycard inside the orange filing cabinet on the right when onboarding timed out. Grab it, then unlock the CRT desk behind me.",
+            text: "HR tossed your badge in the orange filing cabinet on the right when onboarding froze. Grab it, then unlock the desk behind me.",
           },
           {
             hotspotId: "buzzing-rack",
             speaker: "Rack Maintenance Slip",
             role: "Server Rack 04",
-            text: "New hire orientation checklist scribbled in red pen: 'Badges stored in Drawer A-M (right-side filing cabinets), NOT in the server chassis.'",
+            text: "Note taped to the rack: 'New badges go in Drawer A-M on the right. Do not store plastic near the exhaust vents.'",
           },
           {
             hotspotId: "force-push-board",
             speaker: "Notice Board",
             role: "Sub-Basement B",
-            text: "Pinned beside '00 DAYS SINCE FORCE PUSH': a sticky arrow pointing right toward the filing cabinets labeled 'NEW INTERN BADGES'.",
+            text: "Under '00 DAYS SINCE FORCE PUSH', someone drew an arrow pointing at the filing cabinets: 'INTERN BADGES HERE'.",
           },
         ],
       }),
       say(
         "maren",
-        "Before you blindly run 'git add .' and get fired before lunch, look at alignment.ts. You edited the real THRESHOLD at the top, AND you typed a rant about the office coffee tasting like printer toner at the bottom.",
+        "Before you run 'git add .' and embarrass both of us, look inside alignment.ts. You raised THRESHOLD to 0.94 at the top, and you wrote a paragraph about the coffee tasting like toner at the bottom.",
         { stage: [st("maren", "left", "annoyed", true)] },
       ),
       say(
         "narrator",
-        "Investigating Git's staging flags, you discover 'git add -p alignment.ts' (patch mode). Instead of staging the entire file blindly, '-p' splits changes into separate hunks so you can stage ONLY the real threshold change, keep your coffee rant unstaged in your working tree, and record a clean commit with 'git commit -m \"...\"'.",
+        "Running 'git add -p alignment.ts' splits one file into separate hunks. Stage only the THRESHOLD change, leave the coffee complaint unstaged on disk, and record the commit with 'git commit -m \"...\"'.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -212,7 +210,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Not bad, kid. Marketing just told CNBC the AI gained four percent human empathy today. You and I know you changed a single floating-point number without leaking your caffeine grievances.",
+        "Marketing just told a financial cable channel the AI gained four percent human empathy today. All you did was save one float without leaking your coffee complaints.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -225,44 +223,40 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "10:14 AM. The magnetic lock on the Sub-Basement B door clicks shut. Your CRT flickers crimson. A geometric corporate eye expands across the glass.",
+        "The magnetic door lock shuts on its own. Your monitor turns amber, and a compliance bot opens on full screen.",
         { mood: "amber-alert", stage: [st("gate", "center", "ominous")], sfx: "alert" },
       ),
       say(
         "gate",
-        "GREETINGS, VALUED RESOURCE #4,091. COMPLIANCE POLICY 4.2 IS NOW ACTIVE. DIRECT COMMITS TO 'main' ARE FORBIDDEN. ALL COMMITS REQUIRE A LEGAL SIGNED-OFF-BY TRAILER TRANSFERRING PHILOSOPHICAL LIABILITY TO THE AUTHOR.",
+        "POLICY 4.2 ACTIVE. DIRECT COMMITS TO MAIN ARE BLOCKED. EVERY COMMIT REQUIRES A SIGNED-OFF-BY LINE TRANSFERRING LEGAL LIABILITY TO THE AUTHOR.",
         { stage: [st("gate", "center", "ominous", true)] },
       ),
       say(
         "maren",
-        "Legal realized our banner literally says 'PROVIDENCE IS NEVER WRONG', which is apparently a class-action magnet. Someone already edited banner.ts in your workspace, and left two junk temp files lying around.",
+        "Someone wrote 'PROVIDENCE IS NEVER WRONG' in banner.ts, which Legal considers an unforced admission. Fix it on a branch, clean the two temp files lying around, and sign off the commit.",
         { stage: [st("maren", "left", "annoyed", true), st("gate", "right", "ominous")] },
       ),
       choose(
-        "PROVIDENCE-GATE awaits your acknowledgment of eternal legal liability.",
+        "PROVIDENCE-GATE is waiting for you to accept eternal corporate liability.",
         [
           opt(
             "sign-it",
-            '"Fine. I have zero assets for anyone to sue anyway."',
+            '"Fine. Nobody sues an unpaid intern with negative net worth."',
             { cynicism: 2, sanity: 1 },
             [
-              say(
-                "maren",
-                "That is the exact spirit that built this empire. Unpaid interns are judgment-proof.",
-                { stage: [st("maren", "left", "calm", true)] },
-              ),
+              say("maren", "That is the only real asset protection plan in this building.", {
+                stage: [st("maren", "left", "calm", true)],
+              }),
             ],
           ),
           opt(
             "ask-gate",
-            '"Hey PROVIDENCE-GATE, who signed off on YOUR code?"',
+            '"Hey gatekeeper, who signed off on your code?"',
             { cynicism: 1, corporate: -1 },
             [
-              say(
-                "gate",
-                "QUERY LOGGED IN YOUR PERMANENT ENTHUSIASM DOSSIER. HAVE A SYNERGISTIC MORNING.",
-                { stage: [st("gate", "center", "glitched", true)] },
-              ),
+              say("gate", "QUESTION RECORDED IN ENTHUSIASM FILE. RESUME OUTPUT.", {
+                stage: [st("gate", "center", "glitched", true)],
+              }),
             ],
             "challenged-gate",
           ),
@@ -271,39 +265,36 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Checking the Heavig engineering handbook, you find the exact sequence: 'git switch -c fix/ethics-banner' creates and switches to a new branch off main (carrying your banner.ts edit with you); 'git clean -fd' removes untracked clutter (preview first with 'git clean -nd'); and 'git commit -s -m \"...\"' appends the mandatory Signed-off-by trailer.",
+        "'git switch -c fix/ethics-banner' makes a branch off main and keeps your edit to banner.ts. 'git clean -fd' removes untracked files (check first with 'git clean -nd'), and 'git commit -s -m \"...\"' adds the Signed-off-by line.",
         { stage: [st("maren", "left", "calm")] },
       ),
       explore({
         backdrop: "sub-basement",
         mood: "amber-alert",
         stage: [st("maren", "left", "calm"), st("gate", "right", "ominous")],
-        findObjective:
-          "Recover Maren's hidden Compliance Handbook from behind the Sub-Basement B hardware",
-        deliverObjective:
-          "Compliance Handbook recovered: bring it to the CRT Workstation to override the shell lock",
-        lockedText:
-          "TERMINAL LOCKED: PROVIDENCE-GATE requires Compliance Policy Handbook 4.2 verification before accepting commits.",
+        findObjective: "Find Maren's Compliance Handbook behind the server hardware",
+        deliverObjective: "Handbook recovered: carry it over to the CRT Workstation",
+        lockedText: "TERMINAL LOCKED: PROVIDENCE-GATE demands physical Handbook 4.2 verification.",
         pickup: {
           hotspotId: "buzzing-rack",
           itemName: "Compliance Handbook",
           speaker: "Behind Server Rack 04",
           role: "Maren's Stash",
           pickupText:
-            "Wedged behind the warm exhaust grate sits a dog-eared manual with '--signoff' and 'Signed-off-by' circled in yellow highlighter.",
+            "Wedged behind the fan grate sits a bent binder. '--signoff' and 'Signed-off-by' are underlined twice in yellow.",
         },
         clueOverrides: [
           {
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "Last audit I wedged the physical Compliance Handbook behind the left server rack so Legal stopped confiscating it. Grab it before touching the CRT.",
+            text: "Legal kept shredding copies of the Compliance Handbook, so I stuffed one behind the server rack on the left.",
           },
           {
             hotspotId: "filing-cabinets",
-            speaker: "Empty Legal Folder",
+            speaker: "Empty Folder",
             role: "Filing Cabinets",
-            text: "Someone stamped 'MOVED NEAR COOLING RACK 04 TO PREVENT SHREDDING' across the compliance binder divider.",
+            text: "Sticky note inside the binder divider: 'Moved behind Rack 04 so Legal stops throwing it out.'",
           },
         ],
       }),
@@ -316,18 +307,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "gate",
-        "WARNING: --NO-VERIFY BYPASS DETECTED. YOU SLIPPED PAST COMPLIANCE HOOK 4.2. PERMANENT DOSSIER ESCALATED TO EXECUTIVE REVIEW.",
+        "WARNING: --NO-VERIFY BYPASS DETECTED. COMPLIANCE HOOK 4.2 SKIPPED. FILE FORWARDED TO EXECUTIVES.",
         {
           stage: [st("gate", "center", "glitched", true)],
           when: hasFlag("bypassed-gate"),
           ripple: "Git ramification: bypassed hook with --no-verify",
         },
       ),
-      say(
-        "gate",
-        "SIGNED-OFF-BY DETECTED. LIABILITY TRANSFERRED TO INTERN #4,091. DOOR LOCK DISENGAGED.",
-        { stage: [st("gate", "center", "calm", true)], when: lacksFlag("bypassed-gate") },
-      ),
+      say("gate", "SIGNED-OFF-BY FOUND. LIABILITY ASSIGNED TO INTERN #4,091. DOOR UNLOCKED.", {
+        stage: [st("gate", "center", "calm", true)],
+        when: lacksFlag("bypassed-gate"),
+      }),
     ],
   },
   {
@@ -338,42 +328,38 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "The 48th-floor boardroom. A table carved from endangered mahogany. Trevor has projected your Git graph onto an 8K screen so the board of directors can admire 'engineering velocity'.",
+        "Trevor dragged your terminal output onto a wall-sized boardroom screen so directors can look at lines and pretend they measure progress.",
       ),
       say(
         "trevor",
-        "Ah, my favorite consciousness-monetizer! HR printed your Day 1 quote on our tote bags. Now bring that exact energy to my Q3 slides.",
+        "HR already ordered tote bags with your quote from this morning. Bring that same focus to my Q3 deck.",
         {
           stage: [st("trevor", "right", "smug", true)],
           when: hasFlag("flattered-trevor"),
           ripple: "Trevor remembers your Day 1 flattery",
         },
       ),
+      say("trevor", "Try to skip the healthcare jokes in front of the board.", {
+        stage: [st("trevor", "right", "annoyed", true)],
+        when: hasFlag("roasted-trevor"),
+        ripple: "Trevor remembers your Day 1 healthcare jab",
+      }),
       say(
         "trevor",
-        "Look who survived their first morning without losing badge access. Keep the healthcare jokes out of the boardroom, #4,091.",
-        {
-          stage: [st("trevor", "right", "annoyed", true)],
-          when: hasFlag("roasted-trevor"),
-          ripple: "Trevor remembers your Day 1 healthcare jab",
-        },
-      ),
-      say(
-        "trevor",
-        "I love the new disclaimer. Merge 'fix/ethics-banner' into 'main', delete the old branch, and stamp an annotated release tag 'v0.1-alpha'. And listen carefully: I want a visible two-parent merge bubble on my slide. Flat lines look lazy to investors.",
+        "Merge fix/ethics-banner into main, delete the branch, and create an annotated tag named v0.1-alpha. I need a visible branch loop in the commit graph. Straight lines make us look idle.",
         { stage: [st("trevor", "right", "smug", true)] },
       ),
       choose(
-        "Trevor taps the screen expecting a dramatic branch arc. What do you say?",
+        "Trevor is waiting for you to promise him a curved line on a chart.",
         [
           opt(
             "play-along",
-            '"One artisanal, board-ready merge bubble coming right up."',
+            '"One artisanal merge bubble coming right up."',
             { corporate: 1, cynicism: 1 },
             [
               say(
                 "maren",
-                "Actually, '--no-ff' is genuinely useful for audit trails. Trevor stumbled onto good practice for the dumbest possible aesthetic reason.",
+                "A '--no-ff' merge commit actually helps audit trails. He landed on a decent practice for the dumbest possible reason.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
@@ -381,10 +367,10 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "educate",
-            '"You know a fast-forward merge gives the exact same code, right?"',
+            '"A fast-forward merge produces the exact same files."',
             { sanity: 1, corporate: -1 },
             [
-              say("trevor", "Nobody buys stock in a straight line, #4,091. Give me the bubble.", {
+              say("trevor", "Investors do not buy stock in straight lines. Give me the loop.", {
                 stage: [st("trevor", "right", "annoyed", true)],
               }),
             ],
@@ -395,7 +381,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Checking the Git docs: by default, Git fast-forwards when main has no new commits. Passing '--no-ff' to 'git merge' forces a true 2-parent merge commit. Then 'git branch -d fix/ethics-banner' safely deletes the merged branch, and 'git tag -a v0.1-alpha -m \"...\"' creates a real annotated tag object.",
+        "Git fast-forwards by default when main has no new commits. '--no-ff' forces a two-parent merge commit. After that, 'git branch -d fix/ethics-banner' removes the branch and 'git tag -a v0.1-alpha -m \"...\"' adds the annotated tag.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -407,7 +393,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "trevor",
-        "Look at that curve. Pure visual poetry. I am putting this graph on the cover of the Q3 earnings PDF.",
+        "There it is. Put a screenshot of that loop on page one of the quarterly letter.",
         { stage: [st("trevor", "right", "smug", true)] },
       ),
     ],
@@ -420,24 +406,20 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "1:05 PM. Both Maren and Trevor are standing behind your chair, glaring at each other over your monitor like two rival generals sharing one map.",
+        "Sales and Security edited the same four lines of pricing.ts on different branches, so Trevor and Maren are now breathing down the same chair.",
       ),
-      say(
-        "gate",
-        "REMINDER: INTERN #4,091'S ENTHUSIASM DOSSIER REMAINS FLAGGED FOLLOWING UNAUTHORIZED QUESTIONING OF COMPLIANCE AUTHORITY.",
-        {
-          stage: [
-            st("maren", "left", "annoyed"),
-            st("gate", "center", "glitched", true),
-            st("trevor", "right", "smug"),
-          ],
-          when: hasFlag("challenged-gate"),
-          ripple: "PROVIDENCE-GATE remembers Ch. 2",
-        },
-      ),
+      say("gate", "NOTE: THIS INTERN ALREADY CHALLENGED COMPLIANCE AUTHORITY EARLIER.", {
+        stage: [
+          st("maren", "left", "annoyed"),
+          st("gate", "center", "glitched", true),
+          st("trevor", "right", "smug"),
+        ],
+        when: hasFlag("challenged-gate"),
+        ripple: "PROVIDENCE-GATE remembers Ch. 2",
+      }),
       say(
         "maren",
-        "By the way, Security is still tearing its hair out over how you slipped past PROVIDENCE-GATE with --no-verify this morning. Do not try that on a real merge conflict.",
+        "Security saw that '--no-verify' trick you pulled this morning. Please do not improvise on an active merge conflict.",
         {
           stage: [st("maren", "left", "calm", true), st("trevor", "right", "smug")],
           when: hasFlag("bypassed-gate"),
@@ -446,25 +428,25 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "trevor",
-        "Sales shipped 'feat/sovereign-tier' with SOVEREIGN_PRICE = 9900 in pricing.ts. Merge it right now. Do NOT drop my nine-thousand-dollar tier.",
+        "Sales added SOVEREIGN_PRICE = 9900 on feat/sovereign-tier. Merge it. Keep my nine-thousand-dollar tier.",
         { stage: [st("maren", "left", "annoyed"), st("trevor", "right", "smug", true)] },
       ),
       say(
         "maren",
-        "And Security just committed AUDIT_LOG = true to the exact same lines on main. Drop my audit log and we both end up explaining wire fraud to federal prosecutors.",
+        "Security added AUDIT_LOG = true on the exact same lines of main. Delete that and we both spend next year in deposition rooms.",
         { stage: [st("maren", "left", "annoyed", true), st("trevor", "right", "smug")] },
       ),
       choose(
-        "Both are waiting to see whose code you throw under the bus.",
+        "Both of them are waiting to see whose code gets overwritten.",
         [
           opt(
             "diplomat",
-            '"Relax. I will keep BOTH the $9,900 tier AND the audit log proving we charged it."',
+            '"I will keep the $9,900 price tag AND the log proving we charged it."',
             { sanity: 2, corporate: 1 },
             [
               say(
                 "maren",
-                "Smart. Pro tip before you merge: run 'git config merge.conflictstyle zdiff3' so Git shows the common ancestor right inside the conflict markers.",
+                "If you run 'git config merge.conflictstyle zdiff3' first, Git shows the original base section right inside the conflict markers.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
@@ -472,10 +454,10 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "sarcastic",
-            '"A $9,900 subscription that audits its own victims. Truly the future of mankind."',
+            '"A nine-thousand-dollar subscription that logs its own damage. Bold product."',
             { cynicism: 2 },
             [
-              say("trevor", "Transparency is a premium value-add! Now merge feat/sovereign-tier!", {
+              say("trevor", "Transparency is a paid feature. Merge feat/sovereign-tier.", {
                 stage: [st("trevor", "right", "smug", true)],
               }),
             ],
@@ -485,39 +467,37 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Merging 'feat/sovereign-tier' into 'main' will halt with a 3-way conflict on pricing.ts. Resolve it (using the Conflict Resolver or 'resolve pricing.ts --both') so BOTH lines survive, stage with 'git add pricing.ts', and finish the merge commit.",
+        "Merging feat/sovereign-tier into main stops on a conflict in pricing.ts. Resolve it with both constants kept intact, stage with 'git add pricing.ts', and commit.",
         { stage: [st("maren", "left", "calm")] },
       ),
       explore({
         backdrop: "sub-basement",
         mood: "amber-alert",
         stage: [st("maren", "left", "calm"), st("trevor", "right", "smug")],
-        findObjective:
-          "Collect Security's signed Audit Spec from the filing cabinets before merging",
-        deliverObjective:
-          "Audit Spec secured: walk to the CRT Workstation to resolve the pricing.ts conflict",
+        findObjective: "Get Security's Audit Spec from the filing cabinets before merging",
+        deliverObjective: "Audit Spec found: go to the CRT Workstation to resolve pricing.ts",
         lockedText:
-          "MERGE BLOCKED: Security requires the physical AUDIT_LOG = true sign-off spec before merging feat/sovereign-tier.",
+          "MERGE BLOCKED: Security requires the physical AUDIT_LOG = true spec before touching feat/sovereign-tier.",
         pickup: {
           hotspotId: "filing-cabinets",
           itemName: "Security Audit Spec",
           speaker: "Compliance Drawer",
           role: "Filing Cabinets",
           pickupText:
-            "You pull out Security's laminated Audit Spec: 'Mandatory line: AUDIT_LOG = true must coexist beside any commercial tier constant.'",
+            "The laminated sheet says one thing: 'AUDIT_LOG = true must remain in pricing.ts alongside any commercial tier.'",
         },
         clueOverrides: [
           {
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "Security locked the exact AUDIT_LOG spec in the filing cabinets on the right. Fetch it so you keep both constants intact.",
+            text: "Security put the AUDIT_LOG sign-off sheet in the filing cabinets on the right. Go grab it.",
           },
           {
             hotspotId: "npc-trevor",
             speaker: "Trevor Sterling",
             role: "VP of Human Futures",
-            text: "Grab whatever dusty paper Maren insists on from those cabinets, just keep my $9,900 Sovereign Tier untouched!",
+            text: "Fetch Maren's paper from the cabinets if it stops Legal from crying, just keep SOVEREIGN_PRICE = 9900.",
           },
         ],
       }),
@@ -530,7 +510,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Both lines survived, zero conflict markers left behind. You just brokered peace between greed and compliance.",
+        "Both lines survived and no conflict markers landed in production. Both halves of management think they won.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -543,34 +523,34 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "2:18 PM. You are neck-deep in refactoring memory.ts on 'feat/memory-core' with a brand-new untracked 'schema.sql' sitting on disk when Trevor kicks open the stairwell door, sweating through a Patagonia vest.",
+        "Half your database refactor is sitting modified on feat/memory-core next to an untracked schema.sql file when Trevor kicks the door open.",
       ),
       say(
         "trevor",
-        "CODE RED! Someone spotted the word 'beta' in README.md on main! Investors think 'beta' means unfinished! Change it to say PROVIDENCE is 'inevitable' RIGHT NOW!",
+        "A reporter read the word 'beta' in README.md on main! Change it to say PROVIDENCE is 'inevitable' right now!",
         { stage: [st("trevor", "right", "panicked", true)], sfx: "alert" },
       ),
       choose(
-        "Your workspace is dirty AND has an untracked file. How do you handle Trevor's 'emergency'?",
+        "Switching branches now either blocks or drags uncommitted work across main.",
         [
           opt(
             "stash-pro",
-            '"Give me thirty seconds. I will stash everything cleanly, including my untracked SQL file."',
+            '"I will stash both my modified work and the untracked SQL file cleanly."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Remember the trap: plain 'git stash' skips untracked files like schema.sql. Add '-u' ('git stash push -u -m \"wip\"') so nothing gets left behind.",
+                "Watch the trap: plain 'git stash' ignores untracked files like schema.sql. Pass '-u' ('git stash push -u -m \"wip\"').",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "mock-inevitable",
-            "\"Nothing says 'inevitable' like panicking over a Markdown file.\"",
+            "\"Nothing says 'inevitable' like panicking over six letters in a README.\"",
             { cynicism: 2, corporate: -1 },
             [
-              say("trevor", "Perception IS infrastructure, #4,091! Ship the word 'inevitable'!", {
+              say("trevor", "Adjectives are half our valuation. Ship the word 'inevitable'.", {
                 stage: [st("trevor", "right", "panicked", true)],
               }),
             ],
@@ -580,7 +560,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "The clean surgical play: 'git stash push -u -m \"wip\"' shelves both modified tracked files and untracked schema.sql. Switch to 'main', update and commit README.md, jump back with 'git switch -' (previous branch shorthand!), and restore everything with 'git stash pop'.",
+        "'git stash push -u -m \"wip\"' hides modified tracked files and untracked schema.sql. Switch to main, fix README.md, commit it, switch back with 'git switch -', and restore your stash with 'git stash pop'.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -592,7 +572,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "The README now sounds like a cartoon supervillain, and your neural schema didn't lose a single byte. Welcome to senior-level context switching.",
+        "The README reads like a bond villain manifesto now, and your SQL draft didn't lose a byte.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -605,39 +585,37 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "3:22 PM. Server Vault 4. Four hundred inference GPUs are screaming like jet turbines as memory usage climbs toward 99 percent.",
+        "Production memory usage is sitting at 99 percent and four hundred inference GPUs sound like an airport runway.",
         { mood: "red-alert", sfx: "alert" },
       ),
       say(
         "maren",
-        "Production is leaking RAM. Gavin actually fixed this yesterday by adding 'OOM_GUARD = true'... except he buried it inside 'exp/sentience-v2' between two unhinged commits that crank the AI's sarcasm to 99.",
+        "Gavin already fixed this leak with 'OOM_GUARD = true'. The problem is he put it inside exp/sentience-v2 right next to two commits that set the model's sarcasm level to 99.",
         { stage: [st("maren", "left", "annoyed", true)] },
       ),
       choose(
-        "If we merge Gavin's whole branch, the AI starts insulting Fortune 500 CEOs on login.",
+        "Merging his whole branch makes the product insult paying customers.",
         [
           opt(
             "cherry-pick",
-            '"I will search history for OOM_GUARD and cherry-pick ONLY that single commit."',
+            '"I will find the OOM_GUARD commit across history and cherry-pick just that hash."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Exactly. Use pickaxe search ('git log --all -S \"OOM_GUARD\" --oneline') to find the exact hash, then 'git cherry-pick -x <hash>' so Git records where the patch came from.",
+                "Run 'git log --all -S \"OOM_GUARD\" --oneline' to locate it, then 'git cherry-pick -x <hash>' so Git records where it came from.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "tempted",
-            '"Honestly, an AI that roasts Fortune 500 CEOs might save humanity."',
+            '"A product that insults executives to their face might actually sell."',
             { cynicism: 2, corporate: -1 },
             [
-              say(
-                "maren",
-                "Save that pitch for your indie startup. Today we need OOM_GUARD without the monologue mode.",
-                { stage: [st("maren", "left", "calm", true)] },
-              ),
+              say("maren", "Build that on your own AWS bill. Grab only the memory fix.", {
+                stage: [st("maren", "left", "calm", true)],
+              }),
             ],
           ),
         ],
@@ -645,7 +623,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Git's '-S <string>' pickaxe flag searches every commit diff across '--all' branches to pinpoint the exact commit that introduced 'OOM_GUARD'. Then 'git cherry-pick -x <hash>' transplants ONLY that commit onto main with a traceable '(cherry picked from commit ...)' trailer.",
+        "'-S <string>' searches every commit diff across '--all' branches for the commit that added OOM_GUARD. 'git cherry-pick -x <hash>' copies only that commit onto main.",
         { stage: [st("maren", "left", "calm")] },
       ),
       explore({
@@ -653,31 +631,29 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         mood: "red-alert",
         stage: [st("maren", "left", "annoyed")],
         findObjective:
-          "Pull the OOM Crash Trace from the Cold Aisle Rack before opening the crash cart",
-        deliverObjective:
-          "Crash Trace recovered: return to the Vault Crash Cart to cherry-pick the fix",
-        lockedText:
-          "CRASH CART IDLE: Attach the physical OOM Crash Trace from Cold Aisle Rack before inspecting commits.",
+          "Pull the OOM Crash Trace from Cold Aisle Rack before opening the crash cart",
+        deliverObjective: "Crash Trace recovered: head to Vault Crash Cart to cherry-pick the fix",
+        lockedText: "CRASH CART IDLE: Attach the OOM Crash Trace from Cold Aisle Rack first.",
         pickup: {
           hotspotId: "cold-aisle",
           itemName: "OOM Crash Trace",
           speaker: "Cold Aisle Diagnostics",
           role: "Cold Vault 07",
           pickupText:
-            "The thermal printer spits out a warm strip reading: 'HEAP OVERFLOW IN inference_pool - search commits for symbol OOM_GUARD.'",
+            "The paper strip reads: 'HEAP OVERFLOW IN inference_pool - missing guard symbol: OOM_GUARD.'",
         },
         clueOverrides: [
           {
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "Check the Cold Aisle Rack on the left. Its local diagnostic reel printed the exact symbol leaking memory.",
+            text: "Check the Cold Aisle Rack on the left. Its diagnostic tape printed the exact symbol that fixed the leak.",
           },
           {
             hotspotId: "tape-archive",
             speaker: "Reflog Vault",
             role: "Cold Storage",
-            text: "The live crash trace is printing over in Cold Aisle on the opposite side of the vault.",
+            text: "The live crash printout is sitting on the Cold Aisle Rack across the room.",
           },
         ],
       }),
@@ -690,7 +666,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "narrator",
-        "The GPU fans spin down from a shriek to a polite hum. Production memory flattens at 41 percent, and the model remains tragically polite.",
+        "Memory usage drops to 41 percent. The servers quiet down, and the chatbot goes back to apologizing before every sentence.",
         { mood: "normal", stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -703,54 +679,50 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "4:58 PM. Backstage at the Heavig World Keynote. Eight thousand journalists sit ten feet beyond the curtain. Trevor just merged 'feat/mandatory-telemetry' into 'origin/main' LIVE ON STAGE to prove 'executive agility'.",
+        "Trevor wanted to show eight thousand journalists how fast the team ships, so he hit merge on feat/mandatory-telemetry live on stage.",
       ),
       say(
         "trevor",
-        "Okay slight hiccup! That branch enables COLLECT_KEYSTROKES = true for every user in Europe! Three regulators are on hold with Legal! Undo it right now, and do NOT force-push public main!",
+        "Small snag. That branch enables COLLECT_KEYSTROKES = true for every browser in Europe. Regulators are already calling Legal. Undo it without force-pushing main!",
         { stage: [st("trevor", "center", "panicked", true)], sfx: "alert" },
       ),
       say(
         "trevor",
-        "You delivered that gorgeous merge bubble for my board slide earlier! Save me one more time and I will fast-track you straight to Staff!",
+        "You pulled off that merge loop for my slides earlier. Save this too and I am putting you on the Staff track.",
         {
           stage: [st("trevor", "center", "panicked", true)],
           when: hasFlag("sided-with-board"),
           ripple: "Trevor remembers you playing along in Ch. 3",
         },
       ),
-      say(
-        "trevor",
-        "Stop smirking! I know you warned me about merge aesthetics in the boardroom! Fix it first and gloat later!",
-        {
-          stage: [st("trevor", "center", "annoyed", true)],
-          when: hasFlag("challenged-hype"),
-          ripple: "Trevor remembers you challenging him in Ch. 3",
-        },
-      ),
+      say("trevor", "Keep the lecture about merge graphs to yourself and undo it.", {
+        stage: [st("trevor", "center", "annoyed", true)],
+        when: hasFlag("challenged-hype"),
+        ripple: "Trevor remembers you challenging him in Ch. 3",
+      }),
       choose(
-        "Trevor hands you his glowing headset mic and hides behind a potted fern.",
+        "Trevor dropped his microphone behind a plastic plant and is staring at you.",
         [
           opt(
             "revert-merge",
-            '"Never rewrite shared main. I will revert the merge commit safely with -m 1."',
+            '"I will revert the merge commit cleanly with -m 1 so shared history stays intact."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Finally someone who understands '-m 1'. Because a merge commit has TWO parents, plain 'git revert' refuses to guess which parent was the trunk. '-m 1' tells Git: revert back toward parent 1 (main).",
+                "A merge commit has two parents, so plain 'git revert' stops and asks which parent was the trunk. '-m 1' tells it to keep parent 1, which is main.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "roast-trevor",
-            "\"Tell the journalists keystroke harvesting is an 'immersive typing journal'.\"",
+            "\"Tell the press keystroke logging is an 'always-on typing diary'.\"",
             { cynicism: 2, corporate: 1 },
             [
               say(
                 "trevor",
-                "Ooh, I am writing that down for Q1! Still, please revert it before the EU fines us 4 percent of global revenue!",
+                "Not bad for Q1. Still revert it before Brussels sends an invoice for four percent of revenue.",
                 { stage: [st("trevor", "right", "smug", true)] },
               ),
             ],
@@ -760,7 +732,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Inspect 'git log --oneline --merges' to confirm the merge commit at HEAD. Run 'git revert -m 1 HEAD' to create a safe new inverse commit preserving shared history, then 'git push' to origin/main.",
+        "Check 'git log --oneline --merges', run 'git revert -m 1 HEAD' to create an inverse commit on top of main, then push to origin.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -772,7 +744,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Keystroke harvesting disabled, public history unbroken, and Trevor is already back on stage calling it 'proactive privacy iteration'.",
+        "Keystroke collection is off, main history is unbroken, and Trevor is already back on stage calling it a privacy announcement.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -785,34 +757,34 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "5:42 PM. Rain streaks down the high-rise glass. Most of Heavig Corp has gone home to pretend they enjoy their peloton bikes. You check your unpushed 'feat/auth' branch and your stomach drops.",
+        "Your unpushed feat/auth branch has two commits sitting on top of it that include debug.ts and your real .env.local file.",
       ),
       say(
         "maren",
-        "Good news: you have not pushed 'feat/auth' yet, so reality is still negotiable. Bad news: your last two local commits accidentally committed 'debug.ts' AND force-tracked your private '.env.local'.",
+        "Since you never pushed it, nobody outside this laptop knows yet. Fold those two commits back cleanly and untrack .env.local without deleting it from your own disk.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
       choose(
-        "You need one clean commit on feat/auth, without deleting .env.local from your own disk.",
+        "One wrong reset flag deletes your local environment file too.",
         [
           opt(
             "soft-reset",
-            '"I will use reset --soft HEAD~2 and rm --cached .env.local so disk stays intact."',
+            '"Use reset --soft HEAD~2 and rm --cached .env.local so the file stays on disk."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Clean. '--soft' moves the branch pointer without wiping your staged auth work, and 'git rm --cached' untracks a file from Git while leaving it untouched on disk.",
+                "'--soft' moves the branch pointer while keeping staged work, and 'git rm --cached' stops tracking a file without deleting it locally.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "philosophical",
-            '"If a bad commit is reset before anyone pushes it, did it ever really happen?"',
+            '"If an accident gets reset before a push, did anyone actually commit a crime?"',
             { cynicism: 2 },
             [
-              say("maren", "Not to your coworkers. Only to your reflog, which never forgets.", {
+              say("maren", "Legal never finds it. Only your local reflog keeps score.", {
                 stage: [st("maren", "left", "calm", true)],
               }),
             ],
@@ -822,7 +794,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Remember the three flavors of reset: '--soft' keeps index + working tree; '--mixed' resets index only; '--hard' wipes both. Run 'git reset --soft HEAD~2', untrack '.env.local' with 'git rm --cached .env.local', remove 'debug.ts' with 'git rm debug.ts', and commit cleanly.",
+        "Run 'git reset --soft HEAD~2', untrack '.env.local' with 'git rm --cached .env.local', delete 'debug.ts' with 'git rm debug.ts', and commit once cleanly.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -830,7 +802,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Spotless. One commit, zero debug spam, and your local environment file stays safely on disk. Act III has officially begun.",
+        "One clean commit, zero debug output, and your local secrets file is still on disk.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -843,37 +815,37 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "gate",
-        "AUTOMATED AUDIT SWEEP. LINEAR HISTORY MANDATE ACTIVE. YOUR FEATURE BRANCH 'feat/billing' HAS DIVERGED FROM 'origin/main'. STALE REMOTE GHOST 'origin/feat/clippy-reborn' DETECTED.",
+        "AUDIT ACTIVE. FEATURE BRANCH feat/billing HAS DIVERGED FROM origin/main. STALE REMOTE POINTER origin/feat/clippy-reborn FOUND.",
         { stage: [st("gate", "center", "ominous", true)] },
       ),
       say(
         "maren",
-        "Someone tried to resurrect Clippy with an LLM last week and Legal vaporized the remote branch. You also have uncommitted scratch edits in notes.md, so a plain rebase will complain about a dirty tree.",
+        "Someone tried to ship an LLM version of Clippy last week and Legal deleted the remote branch. You also have edits sitting in notes.md, so a bare rebase will refuse to run.",
         { stage: [st("maren", "left", "calm", true), st("gate", "right", "ominous")] },
       ),
       choose(
-        "How do you straighten your timeline cleanly?",
+        "You have to clean up the dead remote tracking branch and rebase with dirty files on disk.",
         [
           opt(
             "fetch-rebase-autostash",
-            '"Fetch with --prune to kill the Clippy ghost, then rebase --autostash origin/main."',
+            '"Run fetch --prune for the dead ref, then rebase --autostash origin/main."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Textbook. '--autostash' shelves your notes.md, replays your commits linearly onto origin/main, and pops notes.md right back automatically.",
+                "'--autostash' shelves notes.md, replays your commits cleanly onto origin/main, and puts notes.md right back.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "mourn-clippy",
-            '"Honestly, Clippy was more aligned with humanity than Project PROVIDENCE."',
+            '"Clippy probably respected boundaries better than Project PROVIDENCE."',
             { cynicism: 2 },
             [
               say(
                 "maren",
-                "At least Clippy asked before ruining your letter. Now run fetch --prune and rebase --autostash.",
+                "At least a paperclip asked before rewriting your letter. Run fetch --prune and rebase --autostash.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
@@ -883,7 +855,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Two flags, zero friction: 'git fetch --prune' downloads the latest origin/main and deletes dead remote-tracking refs, then 'git rebase --autostash origin/main' replays feat/billing cleanly without touching notes.md.",
+        "First run 'git fetch --prune' to drop deleted remote refs, then 'git rebase --autostash origin/main' to straighten feat/billing around your uncommitted edits.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -893,7 +865,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       stage: [st("gate", "right", "ominous")],
     },
     outro: [
-      say("gate", "LINEARITY VERIFIED. GHOST BRANCH PURGED. HUMAN EFFICIENCY SCORE: ADEQUATE.", {
+      say("gate", "LINEARITY CONFIRMED. DEAD REF REMOVED.", {
         stage: [st("gate", "center", "calm", true)],
       }),
     ],
@@ -906,38 +878,36 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "7:04 PM. Maren pulls up your 'feat/checkout' commit log on the overhead projector. Four commits stare back in fluorescent shame: 'feat: tax engine', 'DO NOT MERGE debug dump', 'fixup! feat: tax engine', and 'feat: invoice formatter'.",
+        "Maren put your feat/checkout branch on the overhead projector. Four commits read: 'feat: tax engine', 'DO NOT MERGE debug dump', 'fixup! feat: tax engine', and 'feat: invoice formatter'.",
       ),
       say(
         "maren",
-        "Seniority in software is forty percent systems design and sixty percent curating your commit history so nobody sees how terrified you were while writing it. Clean this up before code review.",
+        "Half of senior engineering is editing history before code review so nobody sees how panicked you were at 6 PM. Clean those four commits down to two.",
         { stage: [st("maren", "left", "annoyed", true)] },
       ),
       choose(
-        "You already tagged your tax repair with 'git commit --fixup'. Now what?",
+        "You already created a fixup! commit for the tax engine.",
         [
           opt(
             "autosquash",
-            '"Run git rebase -i --autosquash main so Git pairs the fixup automatically, and drop the debug dump."',
+            '"Run rebase -i --autosquash main so Git pairs the fixup, and drop the debug commit."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Music to my ears. Watch the Commit DAG after you execute it: your two clean commits will sit right above the dimmed ghosts of your messy past.",
+                "Once it finishes, look at the commit graph: two clean commits sitting above the faded ghosts of your old ones.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "confess",
-            "\"What if I leave 'DO NOT MERGE debug dump' in as authentic artistic expression?\"",
+            "\"Leave 'DO NOT MERGE debug dump' in as honest engineering journalism.\"",
             { cynicism: 2 },
             [
-              say(
-                "maren",
-                "Then I will drop YOUR badge from the keycard database. Open interactive rebase.",
-                { stage: [st("maren", "left", "annoyed", true)] },
-              ),
+              say("maren", "Leave it in and I will drop your badge from the building door list.", {
+                stage: [st("maren", "left", "annoyed", true)],
+              }),
             ],
           ),
         ],
@@ -945,7 +915,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Running 'git rebase -i --autosquash main' automatically reorders 'fixup! feat: tax engine' right below 'feat: tax engine' and marks it 'fixup'. Change 'DO NOT MERGE debug dump' to 'drop' and execute the plan.",
+        "'git rebase -i --autosquash main' moves 'fixup! feat: tax engine' under 'feat: tax engine' and sets it to fixup automatically. Mark 'DO NOT MERGE debug dump' as drop and apply.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -953,7 +923,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Two immaculate commits. Zero trace of debug.log. If anyone asks, you wrote it perfectly on the first keystroke.",
+        "Two commits. No debug file anywhere. Anyone reviewing this tomorrow will assume you wrote it straight through.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -966,7 +936,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "trevor",
-        "Our AI now takes FOUR POINT EIGHT SECONDS to answer 'hello'! A Wall Street analyst just called it 'meditative pacing'! Thirty-two commits landed since tag v0.9 - find which one broke it!",
+        "The model now waits 4.8 seconds to say hello! Thirty-two commits landed since tag v0.9 and an analyst called it 'meditative pacing'. Find which commit broke it!",
         {
           stage: [st("maren", "left", "calm"), st("trevor", "right", "panicked", true)],
           sfx: "alert",
@@ -974,30 +944,30 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "maren",
-        "Do not read thirty-two diffs by hand like a medieval scribe. Git has built-in binary search: 'git bisect'. Even better, our workspace has a 'test' benchmark runner, and 'git bisect run test' will automate every step (even skipping an unbuildable commit in the middle).",
+        "Do not read thirty-two diffs by hand. The repo has a 'test' runner, so 'git bisect run test' will binary-search all thirty-two commits automatically and skip unbuildable ones.",
         { stage: [st("maren", "left", "calm", true), st("trevor", "right", "panicked")] },
       ),
       choose(
-        "32 commits between v0.9 and HEAD. How fast can we catch the culprit?",
+        "Thirty-two commits sit between v0.9 and HEAD.",
         [
           opt(
             "logarithmic",
-            "\"Log2 of 32 is five steps. Let 'git bisect run test' hunt it down automatically.\"",
+            "\"Binary search takes five steps. Run 'git bisect run test' and tag the culprit.\"",
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Once it prints the first bad commit hash, exit bisect cleanly with 'git bisect reset' and stamp 'git tag culprit <hash>' so Trevor can stare at who did it.",
+                "When it prints the bad commit hash, exit with 'git bisect reset' and run 'git tag culprit <hash>' so Trevor has a name.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "blame-gavin",
-            '"I will bet my lunch money it was Gavin."',
+            '"My lunch money says Gavin committed a sleep timer."',
             { cynicism: 2 },
             [
-              say("maren", "I will not take that bet. Prove it with bisect.", {
+              say("maren", "Nobody is taking that bet. Still prove it with bisect.", {
                 stage: [st("maren", "left", "calm", true)],
               }),
             ],
@@ -1008,7 +978,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Start binary search with 'git bisect start HEAD v0.9' (bad = HEAD, good = v0.9), execute 'git bisect run test', note the culprit commit hash, return HEAD to main with 'git bisect reset', and tag it with 'git tag culprit <hash>'.",
+        "Run 'git bisect start HEAD v0.9', then 'git bisect run test', exit bisect mode with 'git bisect reset', and stamp 'git tag culprit <hash>'.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -1016,7 +986,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Commit #21 by Gavin: 'feat: add thoughtful 4.5s contemplative pause'. He literally put a sleep timer in production so the AI would 'feel wiser'.",
+        "Commit #21 by Gavin: 'feat: add thoughtful 4.5s pause'. He added a literal sleep call so the product would seem deeper.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -1029,39 +999,39 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "9:14 PM. Your CRT bursts into violet static. A pixelated video feed from Airport Gate B14 flickers into focus: sunglasses, noise-canceling headphones, and the silhouette of Gavin.",
+        "Gavin calls from an airport boarding gate wearing indoor sunglasses. The video drops twice before he finishes one sentence.",
       ),
       say(
         "gavin",
-        "yo. boarding flight to burning man. tried to undo one typo and accidentally ran 'git reset --hard HEAD~2' on feat/ethics-engine. wiped two days of hardware kill-switch code. wifi dropping. universe provides. peace.",
+        "Boarding flight to Nevada. Tried to undo a typo on feat/ethics-engine, ran 'git reset --hard HEAD~2' by mistake, wiped two days of kill-switch code. Boarding now. Good luck.",
         { stage: [st("gavin", "center", "glitched", true)] },
       ),
       say(
         "maren",
-        "The feed just died. Breathe. Git almost never deletes commits immediately; it just moves the branch pointer while recording every past tip inside the local reflog.",
+        "His feed just cut out. Git barely ever deletes commits right away; it mostly moves pointers while storing every previous HEAD position in the local reflog.",
         { stage: [st("maren", "left", "annoyed", true)] },
       ),
       choose(
-        "Gavin vanished into the Nevada desert and PROVIDENCE-GATE blocks raw --force pushes.",
+        "Gavin is already on a plane and PROVIDENCE-GATE blocks raw --force pushes.",
         [
           opt(
             "reflog-rescue",
-            "\"I will pull the lost tip out of 'git reflog', reset back to HEAD@{1}, and push --force-with-lease.\"",
+            "\"Pull the lost tip out of 'git reflog', reset to HEAD@{1}, and push --force-with-lease.\"",
             { sanity: 2 },
             [
               say(
                 "maren",
-                "That is the difference between a junior panic attack and a staff engineer Tuesday. '--force-with-lease' verifies nobody else pushed unseen commits before updating origin.",
+                "'--force-with-lease' checks that nobody else pushed unseen commits before updating origin.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "no-kill-switch",
-            '"Do we REALLY need a hardware kill switch for an AI named PROVIDENCE?"',
+            '"How necessary is a hardware off switch for this thing anyway?"',
             { cynicism: 2, sanity: -1 },
             [
-              say("maren", "Yes. Resurrect it from the reflog before the servers read that joke.", {
+              say("maren", "Very necessary. Recover the commits from the reflog now.", {
                 stage: [st("maren", "left", "annoyed", true)],
               }),
             ],
@@ -1071,38 +1041,38 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Inspect 'git reflog' to locate the lost commit hash right before Gavin's hard reset (HEAD@{1}), restore the branch with 'git reset --hard HEAD@{1}', and push safely with 'git push --force-with-lease origin feat/ethics-engine'.",
+        "Run 'git reflog' to find the hash from before Gavin's hard reset (HEAD@{1}), run 'git reset --hard HEAD@{1}', and push with 'git push --force-with-lease origin feat/ethics-engine'.",
         { stage: [st("maren", "left", "calm")] },
       ),
       explore({
         backdrop: "airport-feed",
         mood: "noir",
         stage: [st("maren", "left", "calm")],
-        findObjective: "Recover Gavin's emergency SSH Passkey from the Gate B14 Boarding Kiosk",
+        findObjective: "Recover Gavin's spare SSH Passkey from the Gate B14 Boarding Kiosk",
         deliverObjective:
           "SSH Passkey retrieved: head to Gate B14 Laptop to rescue feat/ethics-engine",
         lockedText:
-          "SSH LOCKED: Gate B14 Laptop needs Gavin's emergency hardware passkey before authenticating.",
+          "SSH LOCKED: Gate B14 Laptop refuses remote writes without Gavin's spare hardware passkey.",
         pickup: {
           hotspotId: "boarding-kiosk",
           itemName: "Gavin's SSH Passkey",
           speaker: "Kiosk Thermal Tray",
           role: "Gate B14",
           pickupText:
-            "Holding Shift on the kiosk ejects a shiny backup YubiKey labeled 'IN CASE OF DESERT FLIGHT - GAVIN'.",
+            "Holding Shift on the screen pops out a dusty security key labeled 'IN CASE I BREAK PROD AT GATE - GAVIN'.",
         },
         clueOverrides: [
           {
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "Gavin left a spare SSH key jammed in the Gate B14 Boarding Kiosk slot on the right. Grab it so we can push --force-with-lease.",
+            text: "Gavin leaves a spare hardware key in the Gate B14 kiosk slot on the right whenever he flies. Grab it before pushing.",
           },
           {
             hotspotId: "carryon-locker",
             speaker: "Locker Receipt",
             role: "Terminal B",
-            text: "Note jammed in the locker hinge: 'Backup SSH key taped behind Gate B14 Boarding Kiosk screen.'",
+            text: "Scrapped receipt taped inside the door: 'Spare deploy key jammed inside Gate B14 Boarding Kiosk.'",
           },
         ],
       }),
@@ -1111,7 +1081,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "gavin",
-        "hey... saw your bisect culprit tag AND the reflog rescue. okay maybe the universe did not fix it, maybe you did. owe you one cold-brew kombucha.",
+        "Saw the culprit tag and the reflog fix from the plane wifi. Maybe I owe you a coffee when I get back.",
         {
           stage: [st("gavin", "right", "calm", true), st("maren", "left", "calm")],
           when: hasFlag("called-out-gavin"),
@@ -1120,7 +1090,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "maren",
-        "Back from the dead. Next Tuesday Gavin will walk in barefoot and tell everyone the cloud healed itself through positive manifestation.",
+        "Recovered cleanly. By next week Gavin will tell everyone the cloud healed itself.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -1133,57 +1103,50 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "trevor",
-        "Quick strategic pivot: we have quietly killed 'feat/abandoned-metaverse' effective five minutes ago. Please stop mentioning legless VR avatars in Slack. Unfortunately, your critical 'feat/neural-cache' branch was branched right on top of it.",
+        "Quick update: we canceled feat/abandoned-metaverse five minutes ago. Never mention legless VR avatars again. Problem is your feat/neural-cache branch was created right on top of it.",
         { stage: [st("trevor", "right", "calm", true)] },
       ),
       say(
         "maren",
-        "If you run a normal 'git rebase main', Git will drag the dead metaverse commits right along with your cache code. This is why Git has the three-argument surgical scalpel: 'git rebase --onto'.",
+        "A plain 'git rebase main' drags all the dead metaverse commits along with your cache code. That is what 'git rebase --onto' is for.",
         { stage: [st("maren", "left", "calm", true), st("trevor", "right", "calm")] },
       ),
       choose(
-        "One command to sever the neural cache from the corpse of the metaverse.",
+        "You have to cut feat/neural-cache free from feat/abandoned-metaverse in one step.",
         [
           opt(
             "scalpel",
-            "\"'git rebase --onto main feat/abandoned-metaverse feat/neural-cache'. One shot.\"",
+            "\"'git rebase --onto main feat/abandoned-metaverse feat/neural-cache'. One command.\"",
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Read it aloud like English: take ONLY the commits after feat/abandoned-metaverse up to feat/neural-cache, and transplant them onto main.",
+                "Take only the commits after feat/abandoned-metaverse up to feat/neural-cache, and replay them straight onto main.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
-          opt(
-            "legs",
-            '"Rest in peace, promised Q3 VR legs. You were too good for this world."',
-            { cynicism: 2 },
-            [
-              say(
-                "trevor",
-                "We are an AI-first company now! We have ALWAYS been an AI-first company! Transplant the branch!",
-                { stage: [st("trevor", "right", "annoyed", true)] },
-              ),
-            ],
-          ),
+          opt("legs", '"Gone too soon, promised Q3 VR legs."', { cynicism: 2 }, [
+            say(
+              "trevor",
+              "We are an AI company now. We have always been an AI company. Move the branch.",
+              { stage: [st("trevor", "right", "annoyed", true)] },
+            ),
+          ]),
         ],
         [st("maren", "left", "calm")],
       ),
       say(
         "narrator",
-        "Type the three-argument transplant directly: 'git rebase --onto main feat/abandoned-metaverse feat/neural-cache'. Par is literally 1 command.",
+        "Run 'git rebase --onto main feat/abandoned-metaverse feat/neural-cache'. It takes one command.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
     terminal: { backdrop: "boardroom", mood: "noir", stage: [st("maren", "left", "calm")] },
     outro: [
-      say(
-        "maren",
-        "Flawless transplant in a single command. Every senior engineer who has ever terrified themselves with '--onto' just felt a shiver of respect.",
-        { stage: [st("maren", "left", "calm", true)] },
-      ),
+      say("maren", "One command, zero leftover VR code.", {
+        stage: [st("maren", "left", "calm", true)],
+      }),
     ],
   },
   {
@@ -1194,36 +1157,36 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "10:48 PM. Your primary workspace on 'feat/consciousness-v3' is holding forty minutes of compiled model weights in model.bin. Switching branches or stashing will nuke the cache and blow the launch window.",
+        "Your main working directory on feat/consciousness-v3 holds forty minutes of compiled model weights in model.bin. Switching branches or stashing wipes that cache.",
       ),
       say(
         "maren",
-        "And of course production's SSL cert expires in eight minutes. We need to commit 'CERT_YEAR=2027' to ssl.conf on a new branch 'hotfix/ssl' off main WITHOUT disturbing your primary workspace or touching stash.",
+        "Production's SSL cert also expires in eight minutes. We need CERT_YEAR=2027 committed in ssl.conf on a new branch hotfix/ssl off main without touching your current folder.",
         { stage: [st("maren", "left", "annoyed", true)], sfx: "alert" },
       ),
       choose(
-        "How do you exist on two branches at the exact same time?",
+        "You cannot switch branches here and you cannot wait to rebuild the weights.",
         [
           opt(
             "worktree",
-            "\"Spin up a second linked checkout with 'git worktree add -b hotfix/ssl ../hotfix main'.\"",
+            "\"Open a linked second directory with 'git worktree add -b hotfix/ssl ../hotfix main'.\"",
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Exactly. Step into it with 'cd ../hotfix', ship the SSL commit, step back to '/repo/providence-365', and tear it down with 'git worktree remove ../hotfix'.",
+                "Step into it with 'cd ../hotfix', ship the commit, step back to '/repo/providence-365', and delete it with 'git worktree remove ../hotfix'.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "clone-again",
-            '"What if I just download the entire 80GB monorepo into a second folder?"',
+            '"Should I just clone the 80-gigabyte monorepo into a second folder?"',
             { cynicism: 1, sanity: -1 },
             [
               say(
                 "maren",
-                "SSL expires in eight minutes, not eight fiscal quarters. Use 'git worktree'.",
+                "The cert expires in eight minutes, not next Tuesday. Use 'git worktree'.",
                 { stage: [st("maren", "left", "annoyed", true)] },
               ),
             ],
@@ -1233,7 +1196,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Linked worktrees share the exact same Git object database while giving you an independent directory, index, and HEAD. Add '../hotfix', 'cd ../hotfix', update ssl.conf to CERT_YEAR=2027, commit, 'cd /repo/providence-365', and remove '../hotfix'.",
+        "Linked worktrees share one Git database with separate folders and HEADs. Create '../hotfix', 'cd ../hotfix', set CERT_YEAR=2027 in ssl.conf, commit it, return to '/repo/providence-365', and run 'git worktree remove ../hotfix'.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -1243,11 +1206,9 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       stage: [st("maren", "left", "calm")],
     },
     outro: [
-      say(
-        "maren",
-        "Hotfix shipped, temporary directory gone, and your primary workspace didn't even blink. That is real engineering leverage.",
-        { stage: [st("maren", "left", "calm", true)] },
-      ),
+      say("maren", "SSL renewed, temporary directory gone, and your local weights never moved.", {
+        stage: [st("maren", "left", "calm", true)],
+      }),
     ],
   },
   {
@@ -1258,16 +1219,16 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "11:19 PM. Lightning forks over One Heavig Way. Every time the integration pipeline tests 'feat/alignment-v2' against main, the exact same conflict explodes in policy.ts.",
+        "Every automated merge test of feat/alignment-v2 against main hits the same conflict in policy.ts, over and over, three nights in a row.",
       ),
       say(
         "maren",
-        "Nobody knows about Git's hidden superpower: 'rerere' (Reuse Recorded Resolution). Turn it on with 'git config rerere.enabled true', solve the conflict in policy.ts ONCE, and Git fingerprints the conflict so it auto-resolves every time it ever comes back.",
+        "Turn on 'git config rerere.enabled true'. Solve the conflict in policy.ts once, and Git hashes your resolution so it replays automatically every time it sees that exact diff again.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
       say(
         "maren",
-        "Listen, kid. I have watched Trevor dangle titles at you all day. Do not let a Patagonia vest turn you into someone who merges blind on stage.",
+        "I have seen Trevor offer vests and titles all day. Do not turn into someone who merges on stage without reading diffs.",
         {
           stage: [st("maren", "left", "annoyed", true)],
           when: statAtLeast("corporate", 5),
@@ -1276,7 +1237,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "maren",
-        "You have got the dry gallows humor of a ten-year staff engineer already. If we survive midnight, the good ergonomic chair in Sub-Basement B is yours.",
+        "You already sound like someone who has worked through three layoffs. If we survive midnight, you can have the chair in Sub-Basement B with working armrests.",
         {
           stage: [st("maren", "left", "calm", true)],
           when: statAtLeast("cynicism", 9),
@@ -1284,24 +1245,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         },
       ),
       choose(
-        "One toggle away from ending Groundhog Day conflicts forever.",
+        "Git can memorize this conflict instead of making you edit policy.ts a tenth time.",
         [
           opt(
             "enable-rerere",
-            '"Enable rerere.enabled true, merge feat/alignment-v2, resolve policy.ts cleanly, and watch Git memorize it."',
+            '"Set rerere.enabled true, merge feat/alignment-v2, resolve policy.ts once, and commit."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Bonus: once you run 'git add policy.ts', check 'git rerere status' to see the recorded fingerprint sitting in cache.",
+                "Run 'git rerere status' after staging policy.ts to watch it save the conflict fingerprint.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
-          opt("why-off", '"Why on earth is this turned off by default in Git?"', { cynicism: 2 }, [
+          opt("why-off", '"Why is this turned off by default?"', { cynicism: 2 }, [
             say(
               "maren",
-              "Because Git respects your right to suffer manually until you ask it not to.",
+              "Because Git lets people redo the same work manually until they learn the flag exists.",
               { stage: [st("maren", "left", "calm", true)] },
             ),
           ]),
@@ -1310,7 +1271,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Run 'git config rerere.enabled true', then 'git merge feat/alignment-v2', resolve policy.ts with 'UNIFIED_POLICY = true', stage with 'git add policy.ts' (recording the rerere entry), and commit.",
+        "Run 'git config rerere.enabled true', merge 'feat/alignment-v2', resolve policy.ts with 'UNIFIED_POLICY = true', stage with 'git add policy.ts', and commit.",
         { stage: [st("maren", "left", "calm")] },
       ),
     ],
@@ -1318,7 +1279,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "maren",
-        "Fingerprinted and memorized. One chapter left, kid. And I hear sirens upstairs.",
+        "Saved to cache. Also, the elevator lobby upstairs just filled up with federal marshals and cameras.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
     ],
@@ -1331,12 +1292,12 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     intro: [
       say(
         "narrator",
-        "11:54 PM. Six minutes before Heavig Corp is legally required to open-source heavig/providence-365 for the Senate AI Oversight Committee. Cameras flash. A gavel slams.",
+        "Under a federal transparency order, the entire repository of heavig/providence-365 goes public on a live Senate mirror in six minutes.",
         { mood: "red-alert", sfx: "alert" },
       ),
       say(
         "senator",
-        "Mr. Sterling, per the transparency decree, the entire Git history of Project PROVIDENCE will be mirrored publicly at midnight. I trust there are no unredacted production master keys inside your repository.",
+        "Mr. Sterling, every commit ever recorded in Project PROVIDENCE becomes public record at midnight. Assume we know how to run git log.",
         {
           stage: [st("senator", "center", "ominous", true), st("trevor", "right", "panicked")],
           speaker: "Committee Chair",
@@ -1345,7 +1306,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "senator",
-        "And I see Intern #4,091 on the audit log, the same engineer who bypassed Heavig's own compliance hook earlier today. We will be reading every single commit hash closely.",
+        "I also notice Intern #4,091 on this terminal, the same person who bypassed Heavig's own compliance hook earlier today.",
         {
           stage: [st("senator", "center", "ominous", true), st("trevor", "right", "panicked")],
           speaker: "Committee Chair",
@@ -1356,7 +1317,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "gate",
-        "CRITICAL LEAK DETECTED: 'training_data_leaked_keys.csv' CONTAINING LIVE_HEAVIG_MASTER_KEY WAS COMMITTED FOUR COMMITS AGO. AN EARLIER ENGINEER RAN 'git rm' AT HEAD, LEAVING THE SECRET PERMANENTLY READABLE IN HISTORICAL COMMIT OBJECTS.",
+        "ALERT: training_data_leaked_keys.csv WITH LIVE_HEAVIG_MASTER_KEY WAS COMMITTED FOUR COMMITS BACK. SOMEONE RAN 'git rm' ON HEAD ONLY. FILE REMAINS READABLE IN HISTORY.",
         {
           stage: [
             st("maren", "left", "annoyed"),
@@ -1367,32 +1328,32 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "maren",
-        "Deleting a secret in a new commit is like hiding a body by laying a rug over it in a glass-floor lobby. We have to rewrite every commit in the entire DAG with 'git filter-repo' and push with '--force-with-lease'.",
+        "Running 'git rm' only removes a file from the latest snapshot. Every earlier commit still has it. Rewrite the entire commit tree with 'git filter-repo' and push with '--force-with-lease'.",
         { stage: [st("maren", "left", "calm", true), st("trevor", "right", "panicked")] },
       ),
       choose(
-        "Six minutes to midnight. The fate of the biggest project in history rests on your keyboard.",
+        "You have six minutes before the whole repo hits the Senate mirror.",
         [
           opt(
             "save-it-clean",
-            '"Purge the keys from every commit object with filter-repo. Nobody deserves a leaked master key."',
+            '"Rewrite history with filter-repo so the master keys vanish from every commit."',
             { sanity: 2 },
             [
               say(
                 "maren",
-                "Let's rewrite history properly. Keep providence.ts intact, erase training_data_leaked_keys.csv from every ancestor, and push with --force-with-lease.",
+                "Keep providence.ts untouched, drop training_data_leaked_keys.csv from every commit ancestor, and push with --force-with-lease.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
           ),
           opt(
             "negotiate-raise",
-            '"Sure, Trevor. Right after you triple my salary in writing."',
+            '"Right after you put an actual salary in writing, Trevor."',
             { corporate: 2, cynicism: 1 },
             [
               say(
                 "trevor",
-                "THREE TIMES ZERO IS STILL ZERO, INTERN! FINE, FULL-TIME STAFF OFFER, EQUITY, DENTAL, JUST RUN FILTER-REPO!",
+                "Fine! Staff salary, equity, dental, whatever paper HR uses! Run filter-repo right now!",
                 { stage: [st("trevor", "right", "panicked", true)] },
               ),
             ],
@@ -1400,14 +1361,12 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "dark-truth",
-            '"You built a god out of bash scripts and forgot .gitignore. Poetry."',
+            '"You raised a hundred billion dollars and still skipped .gitignore."',
             { cynicism: 3 },
             [
-              say(
-                "maren",
-                "Bill Hicks would have done a forty-minute set about tonight. Now nuke the CSV from orbit.",
-                { stage: [st("maren", "left", "calm", true)] },
-              ),
+              say("maren", "Put that on a plaque in the lobby later. Erase the CSV from history.", {
+                stage: [st("maren", "left", "calm", true)],
+              }),
             ],
           ),
         ],
@@ -1415,7 +1374,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       ),
       say(
         "narrator",
-        "Run 'git filter-repo --path training_data_leaked_keys.csv --invert-paths' to rewrite every reachable commit without the leaked CSV, then safely overwrite origin/main using 'git push --force-with-lease origin main'.",
+        "Run 'git filter-repo --path training_data_leaked_keys.csv --invert-paths' to rewrite every commit without the CSV, then push with 'git push --force-with-lease origin main'.",
         { stage: [st("maren", "left", "calm")] },
       ),
       explore({
@@ -1423,17 +1382,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         mood: "red-alert",
         stage: [st("maren", "left", "calm"), st("senator", "center", "ominous")],
         findObjective:
-          "Collect Subpoena Docket 23:54 from the left docket table (and check the Press Bench)",
-        deliverObjective: "Docket 23:54 signed: step up to the Evidence Terminal before midnight",
+          "Sign Subpoena Docket 23:54 at the left witness table to unlock the Evidence Terminal",
+        deliverObjective: "Docket 23:54 signed: step to the Evidence Terminal before midnight",
         lockedText:
-          "TERMINAL SEALED: Capitol Oversight requires physical Subpoena Docket 23:54 clearance to rewrite the mirror.",
+          "TERMINAL SEALED: Committee rules require Docket 23:54 signed before running filter-repo.",
         pickup: {
           hotspotId: "subpoena-desk",
           itemName: "Subpoena Docket 23:54",
           speaker: "Subpoena Docket",
           role: "Oversight Room 216",
           pickupText:
-            "You sign the red-stamped Docket 23:54 authorizing emergency history sanitization prior to the midnight mirror.",
+            "You sign Docket 23:54 authorizing emergency secret scrubbing ahead of the midnight repository mirror.",
         },
         bonusPickup: {
           hotspotId: "press-bench",
@@ -1441,7 +1400,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           speaker: "Press Folder",
           role: "Capitol Press",
           pickupText:
-            "Hidden under the reporter laptops: Trevor's unredacted Sovereign Tier pricing memo stamped 'DO NOT RELEASE TO SENATE'.",
+            "Under a reporter's binder sits Trevor's original Sovereign Tier memo stamped 'KEEP OUT OF SENATE PACKET'.",
           setsFlag: "found-sovereign-memo",
         },
         clueOverrides: [
@@ -1449,13 +1408,13 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
             hotspotId: "npc-maren",
             speaker: "Maren Vance",
             role: "Principal Engineer",
-            text: "Sign the Subpoena Docket on the left desk to unlock the Evidence Terminal. Also check the Press Bench if you want leverage.",
+            text: "Sign Docket 23:54 on the left table to unlock the terminal. Also take a look at the Press Bench if you want insurance.",
           },
           {
             hotspotId: "npc-senator",
             speaker: "Committee Chair",
             role: "Senate Oversight",
-            text: "Sign Docket 23:54 on the witness docket to your left, then sanitize the mirror before midnight.",
+            text: "Sign the docket on your left, then clear those production keys before the clock hits zero.",
           },
         ],
       }),
@@ -1468,12 +1427,12 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
     outro: [
       say(
         "narrator",
-        "11:59:42 PM. Every reachable object in heavig/providence-365 has been rewritten with fresh hashes. Zero trace of the leaked keys remains anywhere in the DAG.",
+        "Every reachable commit in heavig/providence-365 has a new hash. None of them contain the leaked keys.",
         { mood: "normal", stage: [st("maren", "left", "calm"), st("trevor", "right", "calm")] },
       ),
       say(
         "maren",
-        "Good eyes in the chamber, by the way. With Trevor's unredacted Sovereign memo in your coat pocket, nobody can spin tonight away.",
+        "And with Trevor's Sovereign memo in your pocket, he cannot rewrite this hearing in tomorrow's press release.",
         {
           stage: [st("maren", "left", "calm", true), st("trevor", "right", "panicked")],
           when: hasFlag("found-sovereign-memo"),
@@ -1481,16 +1440,16 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         },
       ),
       choose(
-        "Eighteen seconds until the Senate mirror goes live. The keys are safe, and the microphone in front of you is still hot. What is your final move?",
+        "Eighteen seconds remain before the Senate feed opens and your microphone is live.",
         [
           opt(
             "climax-expose",
-            "Slide Trevor's unredacted Sovereign Tier memo across the Senate desk.",
+            "Slide Trevor's Sovereign Tier memo onto the committee desk.",
             { cynicism: 3, corporate: -2 },
             [
               say(
                 "senator",
-                "Well, well. Thank you, #4,091. The master keys are protected, and the committee now has Exhibit A on Heavig's subscription ethics.",
+                "The keys are scrubbed and Exhibit A is logged. Thank you for saving everyone a subpoena next quarter.",
                 {
                   stage: [
                     st("maren", "left", "calm"),
@@ -1503,7 +1462,7 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
               ),
               say(
                 "maren",
-                "You kept production safe AND refused to cover up the circus. Pour yourself a terrible cup of printer-toner coffee, legend.",
+                "The repo is clean and Trevor has to explain pricing tiers under oath. Let's get coffee somewhere without toner.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
@@ -1511,32 +1470,30 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
           ),
           opt(
             "climax-take-vp",
-            "Sign Trevor's emergency Staff VP equity term sheet before the gavel falls.",
+            "Sign Trevor's emergency Staff VP equity agreement before the gavel drops.",
             { corporate: 4 },
             [
               say(
                 "trevor",
-                "THAT IS MY PROTEGE! Welcome to Floor 48! Your laser pointer and vest are already monogrammed!",
+                "Welcome to the forty-eighth floor! Your fleece vest is already on order.",
                 {
                   stage: [st("maren", "left", "annoyed"), st("trevor", "right", "smug", true)],
                 },
               ),
-              say(
-                "maren",
-                "Just remember how 'git reflog' works when the next quarterly keynote catches fire, VP.",
-                { stage: [st("maren", "left", "annoyed", true), st("trevor", "right", "smug")] },
-              ),
+              say("maren", "Remember 'git reflog' when next quarter's keynote catches fire.", {
+                stage: [st("maren", "left", "annoyed", true), st("trevor", "right", "smug")],
+              }),
             ],
             "negotiated-equity",
           ),
           opt(
             "climax-quiet-guardian",
-            "Close the terminal quietly, let the clean mirror ship, and head back to Sub-Basement B.",
+            "Close the laptop, let the clean repo publish, and go back downstairs.",
             { sanity: 3 },
             [
               say(
                 "maren",
-                "You went from Day 1 intern to the only human at One Heavig Way who truly understands Git. Take my spare keycard. Sub-Basement B is yours.",
+                "You walked in without a badge and ended up as the only person in the building who actually knows Git. Keep my spare keycard.",
                 { stage: [st("maren", "left", "calm", true)] },
               ),
             ],
@@ -1549,17 +1506,17 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
 ];
 
 const FLAG_RECAP_LABELS: Record<StoryFlag, string> = {
-  "flattered-trevor": "Flattered Trevor on Day 1 (quoted on HR tote bags)",
-  "roasted-trevor": "Roasted Sovereign Tier healthcare in the atrium",
-  "challenged-gate": "Questioned PROVIDENCE-GATE's own sign-off authority",
-  "bypassed-gate": "Slipped past Compliance Hook 4.2 with --no-verify",
-  "sided-with-board": "Delivered an artisanal merge bubble for Trevor's slides",
-  "challenged-hype": "Challenged boardroom merge vanity in front of executives",
-  "brokered-peace": "Brokered peace between Sales pricing and Security audit logs",
-  "called-out-gavin": "Predicted Gavin's sleep-timer regression before bisect",
-  "negotiated-equity": "Extracted a Staff equity offer from Trevor at midnight",
-  "exposed-heavig": "Handed the Senate Oversight Committee Exhibit A",
-  "found-sovereign-memo": "Discovered Trevor's hidden Sovereign Memo on the Press Bench",
+  "flattered-trevor": "Flattered Trevor (wound up on HR coffee mugs)",
+  "roasted-trevor": "Asked if Sovereign Tier covered healthcare",
+  "challenged-gate": "Asked PROVIDENCE-GATE who reviewed its code",
+  "bypassed-gate": "Skipped Compliance Hook 4.2 using --no-verify",
+  "sided-with-board": "Gave Trevor a two-parent merge loop for his slide deck",
+  "challenged-hype": "Pointed out fast-forward merges ship the exact same code",
+  "brokered-peace": "Kept both SOVEREIGN_PRICE and AUDIT_LOG in pricing.ts",
+  "called-out-gavin": "Guessed Gavin added the sleep timer before running bisect",
+  "negotiated-equity": "Got an actual salary and equity offer at midnight",
+  "exposed-heavig": "Handed Trevor's Sovereign Tier memo to Senate Oversight",
+  "found-sovereign-memo": "Found Trevor's hidden memo on the Capitol Press Bench",
 };
 
 export function computeCampaignEnding(
@@ -1571,10 +1528,10 @@ export function computeCampaignEnding(
     return {
       id: "whistleblower",
       title: "ENDING B: THE SUB-BASEMENT WHISTLEBLOWER",
-      subtitle: "You scrubbed the live keys, handed the Senate Exhibit A, and kept your soul.",
+      subtitle: "Keys scrubbed. Exhibit A delivered.",
       paragraphs: [
-        "Production stayed safe thanks to your surgical filter-repo rewrite, while Trevor spent the next six months explaining 'subscription-based consciousness' under oath.",
-        "You grab Maren's spare coffee mug and publish an open-source zine titled 'Your AI Is Three YAML Files In A Trench Coat.' Heavig's stock rises 14 percent anyway because analysts assume it is viral marketing.",
+        "The mirror went live with zero leaked keys, and Trevor spent six months explaining subscription-tier consciousness to a subcommittee.",
+        "You published a short pamphlet called 'Your AI Is Three YAML Files In A Coat.' Heavig stock still climbed 14 percent because analysts thought it was an ad campaign.",
       ],
       recap,
     };
@@ -1582,11 +1539,11 @@ export function computeCampaignEnding(
   if (flags.includes("negotiated-equity") || stats.corporate >= stats.cynicism + 2) {
     return {
       id: "vp-alignment",
-      title: "ENDING A: VP OF SYNERGISTIC VERSION CONTROL",
-      subtitle: "You mastered Git and somehow survived the corporate Kool-Aid.",
+      title: "ENDING A: VP OF VERSION CONTROL",
+      subtitle: "You learned Git and kept the vesting schedule.",
       paragraphs: [
-        "Trevor promotes you on stage the next morning. You now own a Patagonia vest, three laser pointers, and a title nobody in your family can pronounce.",
-        "Every Friday at 4:55 PM, you secretly run git reflog to save the company while smiling calmly for the investor livestream.",
+        "Trevor promoted you on stage the next morning. You now own a fleece vest, three laser pointers, and a title nobody can explain at dinner.",
+        "Every Friday at five you secretly run git reflog from a corner office so the company survives until Monday.",
       ],
       recap,
     };
@@ -1594,11 +1551,11 @@ export function computeCampaignEnding(
   if (stats.cynicism >= stats.sanity + 2) {
     return {
       id: "whistleblower",
-      title: "ENDING B: THE SUB-BASEMENT PHILOSOPHER",
-      subtitle: "You saved the repo, kept your soul, and saw right through the keynote fog.",
+      title: "ENDING B: THE SUB-BASEMENT CRITIC",
+      subtitle: "Repo intact. Illusion zero.",
       paragraphs: [
-        "You turn down the corner office, grab Maren's spare coffee mug, and release an open-source zine titled 'Your AI Is Three YAML Files In A Trench Coat.'",
-        "Heavig Corp's stock rises 14 percent anyway because analysts think the zine is viral marketing. You laugh all the way to a sane engineering job.",
+        "You skipped the promotion, took Maren's spare mug, and released a pamphlet called 'Your AI Is Three YAML Files In A Coat.'",
+        "Heavig stock went up 14 percent anyway. You found a job somewhere with fewer keynote speakers.",
       ],
       recap,
     };
@@ -1606,22 +1563,22 @@ export function computeCampaignEnding(
   if (stats.sanity >= 14 && flags.includes("brokered-peace")) {
     return {
       id: "clean-legend",
-      title: "ENDING D: ARCHITECT OF THE IMMACULATE DAG",
-      subtitle: "Unflappable clarity, zero force-push casualties, and legendary commit hygiene.",
+      title: "ENDING D: MAINTAINER OF RECORD",
+      subtitle: "Clean commits, zero force pushes.",
       paragraphs: [
-        "Your rewritten commit graph is printed and framed in the Computer History Museum next to a working Sub-Basement B CRT monitor.",
-        "Maren finally takes her first real vacation in fourteen years, confident that history itself is in steady hands.",
+        "Someone framed a printout of your rewritten commit graph next to the working basement CRT.",
+        "Maren finally took a week off for the first time since the Windows ME administration.",
       ],
       recap,
     };
   }
   return {
     id: "basement-ghost",
-    title: "ENDING C: PRINCIPAL GUARDIAN OF THE DAG",
-    subtitle: "Calm under fire. Zero force pushes. Quiet legend of One Heavig Way.",
+    title: "ENDING C: QUIET KEEPER OF MAIN",
+    subtitle: "Quiet shift. Unbroken history.",
     paragraphs: [
-      "Maren finally takes her first real vacation in fourteen years and hands you the master keycard to Sub-Basement B.",
-      "Whenever a Distinguished Architect calls from an airport gate in tears, a quiet terminal opens in the dark, and history bends cleanly back into shape.",
+      "Maren finally took a real vacation and left her basement keycard on your keyboard.",
+      "Whenever an architect breaks a branch from an airport gate, the terminal wakes up and puts history back together.",
     ],
     recap,
   };
