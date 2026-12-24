@@ -608,7 +608,10 @@ export class PapercraftDioramaEngine {
     const palette = [PAL.ochre, PAL.terracotta, PAL.core, PAL.teal, PAL.amberGlow, PAL.mossLight];
     const geo = new THREE.PlaneGeometry(0.24, 0.18);
     for (let i = 0; i < 6; i++) {
-      const mat = paperMaterial({ color: palette[i % palette.length], side: THREE.DoubleSide });
+      const mat = paperMaterial({
+        color: palette[i % palette.length] ?? PAL.ochre,
+        side: THREE.DoubleSide,
+      });
       const mesh = new THREE.Mesh(geo.clone(), mat);
       const angle = (i / 6) * Math.PI * 2 + 0.35;
       mesh.position.set(x, 1.35, z);
