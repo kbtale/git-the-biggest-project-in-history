@@ -228,13 +228,15 @@ function disposeObjectTree(root: THREE.Object3D): void {
   });
 }
 
+const SOFTWARE_GL_RE = /swiftshader|llvmpipe|software|basic render/i;
+
 function detectSoftwareGl(renderer: THREE.WebGLRenderer): boolean {
   const gl = renderer.getContext();
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
   const gpu = String(
     dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
   );
-  return /swiftshader|llvmpipe|software|basic render/i.test(gpu);
+  return SOFTWARE_GL_RE.test(gpu);
 }
 
 export class PapercraftDioramaEngine {

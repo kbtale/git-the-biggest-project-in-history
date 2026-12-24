@@ -70,12 +70,15 @@
     }
   }
 
+  const TRAILING_SPACE_RE = /\s$/;
+  const WHITESPACE_SPLIT_RE = /\s+/;
+
   function applySuggestion(value: string) {
-    const endsWithSpace = /\s$/.test(input);
+    const endsWithSpace = TRAILING_SPACE_RE.test(input);
     if (endsWithSpace) {
       input = `${input}${value} `;
     } else {
-      const parts = input.split(/\s+/);
+      const parts = input.split(WHITESPACE_SPLIT_RE);
       parts[parts.length - 1] = value;
       input = `${parts.join(" ")} `;
     }

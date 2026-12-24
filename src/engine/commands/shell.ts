@@ -56,6 +56,9 @@ function runTestSuite(state: RepoState): ExecutionResult {
   ]);
 }
 
+const SHELL_TRAILING_SLASH_RE = /\/$/;
+const LEADING_PARENT_RE = /^\.\.\//;
+
 const SHELL_HANDLERS: Record<string, ShellHandler> = {
   clear: (state) => ok(state, [], [], { uiAction: { type: "clear-terminal" } }),
   pwd: (state) => ok(state, [line(getActiveWorktree(state).path, "default")]),
@@ -117,11 +120,11 @@ const SHELL_HANDLERS: Record<string, ShellHandler> = {
   cd: (state, parsed) => {
     const dest = parsed.args[0];
     if (!dest) return err(state, "usage: cd <worktree-path>");
-    const norm = dest.replaceAll("\\", "/").replace(/\/$/, "");
+    const norm = dest.replaceAll("\\", "/").replace(SHELL_TRAILING_SLASH_RE, "");
     const match = Object.values(state.worktrees).find(
       (w) =>
         w.path === norm ||
-        w.path.endsWith(`/${norm.replace(/^\.\.\//, "")}`) ||
+        w.path.endsWith(`/${norm.replace(LEADING_PARENT_RE, "")}`) ||
         (norm === "-" && w.id !== state.activeWorktreeId),
     );
     if (!match) return err(state, `cd: no such worktree directory: ${dest}`);

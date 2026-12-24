@@ -1,5 +1,22 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+const CONTINUE_DIALOGUE_RE = /Continue dialogue/i;
+const UNLOCK_RE = /Unlock/i;
+const NEW_GAME_RE = /^New Game$/i;
+const CH1_HEADER_RE = /Act 1, Ch\. 1: Day One at One Heavig Way/;
+const CH1_SHORT_RE = /Act 1, Ch\. 1/;
+const AUTO_RE = /Auto:/i;
+const HEALTHCARE_CHOICE_RE = /Does Sovereign tier include basic healthcare/i;
+const KEYCARD_RE = /Keycard #4,091/i;
+const PATCH_STAGING_RE = /Interactive Patch Staging/;
+const AFTERMATH_RE = /Aftermath/;
+const CH2_HEADER_RE = /Act 1, Ch\. 2: The Sacred Trunk/;
+const INCIDENT_RESOLVED_RE = /Incident Resolved/i;
+const CH3_ITEM_RE = /03\. Frictionless Alignment/;
+const CH4_ITEM_RE = /04\. Conflicting Visions of Humanity/;
+const SECURITY_SPEC_RE = /Security Audit Spec/i;
+const SEARCH_PLACEHOLDER_RE = /Search e\.g\./;
+
 async function assertHudClear(page: Page) {
   const overlap = await page.evaluate(() => {
     const loc = document.querySelector("[data-hud-location]")?.getBoundingClientRect();
@@ -23,7 +40,7 @@ async function advanceStoryDialogue(page: Page, target: Locator, maxClicks = 16)
     if (await choice.isVisible()) {
       await choice.click();
     } else {
-      await page.getByRole("button", { name: /Continue dialogue/i }).click();
+      await page.getByRole("button", { name: CONTINUE_DIALOGUE_RE }).click();
     }
   }
 }
@@ -57,10 +74,10 @@ async function solveSubBasementExploreQuest(
   await walkTowardsX(page, "KeyA", 16);
   for (let i = 0; i < 8; i++) {
     const label = (await interactBtn.textContent().catch(() => "")) ?? "";
-    if (/Unlock/i.test(label)) break;
+    if (UNLOCK_RE.test(label)) break;
     await page.keyboard.press("KeyA", { delay: 65 });
   }
-  await expect(interactBtn).toContainText(/Unlock/i);
+  await expect(interactBtn).toContainText(UNLOCK_RE);
   await page.keyboard.press("KeyE");
 }
 
@@ -86,18 +103,16 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/vn-01-title-screen.png" });
 
-    await page.getByRole("button", { name: /^New Game$/i }).click();
-    await expect(page.getByText(/Act 1, Ch\. 1: Day One at One Heavig Way/)).toBeVisible();
+    await page.getByRole("button", { name: NEW_GAME_RE }).click();
+    await expect(page.getByText(CH1_HEADER_RE)).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip to Terminal" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Auto:/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: AUTO_RE })).toHaveCount(0);
 
-    await page.getByRole("button", { name: /Continue dialogue/i }).click();
+    await page.getByRole("button", { name: CONTINUE_DIALOGUE_RE }).click();
     await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/vn-02-dialogue-stage.png" });
 
-    const choiceBtn = page.getByRole("button", {
-      name: /Does Sovereign tier include basic healthcare/i,
-    });
+    const choiceBtn = page.getByRole("button", { name: HEALTHCARE_CHOICE_RE });
     await advanceStoryDialogue(page, choiceBtn, 6);
     await expect(choiceBtn).toBeVisible();
     await assertHudClear(page);
@@ -116,17 +131,13 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     const exploreBar = page.locator("[data-explore-bar]");
     await advanceStoryDialogue(page, exploreBar, 6);
     await expect(exploreBar).toBeVisible();
-    await expect(exploreBar).toContainText(/Keycard #4,091/i);
+    await expect(exploreBar).toContainText(KEYCARD_RE);
     await expect(page.getByRole("button", { name: "Open Terminal" })).toHaveCount(0);
     await assertHudClear(page);
     await page.waitForTimeout(450);
     await page.screenshot({ path: "test-results/vn-03b-explore-quest.png" });
 
-    await solveSubBasementExploreQuest(
-      page,
-      /Keycard #4,091/i,
-      "test-results/vn-03c-explore-pickup.png",
-    );
+    await solveSubBasementExploreQuest(page, KEYCARD_RE, "test-results/vn-03c-explore-pickup.png");
 
     const terminalInput = page.locator("#git-terminal-input");
     await advanceStoryDialogue(page, terminalInput, 6);
@@ -143,37 +154,37 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     expect(dissectorOverflow).toBe(false);
     await page.screenshot({ path: "test-results/vn-04-crt-terminal.png" });
     await terminalInput.press("Enter");
-    await expect(page.getByText(/Interactive Patch Staging/)).toBeVisible();
+    await expect(page.getByText(PATCH_STAGING_RE)).toBeVisible();
     await page.getByRole("button", { name: "Stage Selected Hunks" }).click();
 
     await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await terminalInput.fill('git commit -m "feat: calibrate alignment threshold"');
     await terminalInput.press("Enter");
 
-    await expect(page.getByText(/Aftermath/)).toBeVisible();
+    await expect(page.getByText(AFTERMATH_RE)).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05-aftermath.png" });
 
-    const ch2Header = page.getByText(/Act 1, Ch\. 2: The Sacred Trunk/);
+    const ch2Header = page.getByText(CH2_HEADER_RE);
     await advanceStoryDialogue(page, ch2Header, 6);
     await expect(ch2Header).toBeVisible();
-    await expect(page.getByText(/Incident Resolved/i)).toHaveCount(0);
+    await expect(page.getByText(INCIDENT_RESOLVED_RE)).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05b-esc-menu.png" });
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
-    await page.getByRole("button", { name: /03\. Frictionless Alignment/ }).click();
-    await page.getByRole("button", { name: /Continue dialogue/i }).click();
+    await page.getByRole("button", { name: CH3_ITEM_RE }).click();
+    await page.getByRole("button", { name: CONTINUE_DIALOGUE_RE }).click();
     await expect(page.locator("[data-story-ripple]")).toContainText(
       "Trevor remembers your Day 1 healthcare jab",
     );
 
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
-    await page.getByRole("button", { name: /04\. Conflicting Visions of Humanity/ }).click();
+    await page.getByRole("button", { name: CH4_ITEM_RE }).click();
 
     await advanceStoryDialogue(page, exploreBar, 12);
-    await solveSubBasementExploreQuest(page, /Security Audit Spec/i);
+    await solveSubBasementExploreQuest(page, SECURITY_SPEC_RE);
     await advanceStoryDialogue(page, terminalInput, 6);
 
     await terminalInput.fill("git merge feat/sovereign-tier");
@@ -183,7 +194,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.getByRole("button", { name: "Save Resolved File" }).click();
 
     await page.getByRole("button", { name: "Manual", exact: true }).click();
-    await page.getByPlaceholder(/Search e\.g\./).fill("filter-repo");
+    await page.getByPlaceholder(SEARCH_PLACEHOLDER_RE).fill("filter-repo");
     await expect(page.getByText("git filter-repo", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -192,7 +203,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await terminalInput.fill('git commit -m "merge: sovereign tier + audit"');
     await terminalInput.press("Enter");
 
-    await expect(page.getByText(/Aftermath/)).toBeVisible();
+    await expect(page.getByText(AFTERMATH_RE)).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -209,9 +220,9 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     ).toBeVisible();
     await page.screenshot({ path: "test-results/vn-06-pane-960-title.png" });
 
-    await page.getByRole("button", { name: /^New Game$/i }).click();
+    await page.getByRole("button", { name: NEW_GAME_RE }).click();
     await advanceStoryDialogue(page, page.locator("[data-explore-bar]"), 10);
-    await solveSubBasementExploreQuest(page, /Keycard #4,091/i);
+    await solveSubBasementExploreQuest(page, KEYCARD_RE);
     await advanceStoryDialogue(page, page.locator("#git-terminal-input"), 6);
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await page.locator("#git-terminal-input").fill("git add -p alignment.ts");
@@ -229,8 +240,8 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
 
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/");
-    await page.getByRole("button", { name: /^New Game$/i }).click();
-    await expect(page.getByText(/Act 1, Ch\. 1/)).toBeVisible();
+    await page.getByRole("button", { name: NEW_GAME_RE }).click();
+    await expect(page.getByText(CH1_SHORT_RE)).toBeVisible();
     await assertHudClear(page);
     await page.screenshot({ path: "test-results/vn-08-tablet-768-dialogue.png" });
 

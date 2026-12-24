@@ -41,10 +41,13 @@ function pushSegment(stack: string[], segment: string): boolean {
   return true;
 }
 
+const CONTROL_CHAR_RE = /[\0\r\n]/;
+const WINDOWS_DRIVE_RE = /^[a-zA-Z]:/;
+
 export function normalizeVirtualPath(rawPath: string): string | null {
-  if (!rawPath || /[\0\r\n]/.test(rawPath)) return null;
+  if (!rawPath || CONTROL_CHAR_RE.test(rawPath)) return null;
   const normalized = rawPath.replaceAll("\\", "/");
-  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) return null;
+  if (normalized.startsWith("/") || WINDOWS_DRIVE_RE.test(normalized)) return null;
   const stack: string[] = [];
   for (const segment of normalized.split("/")) {
     if (!pushSegment(stack, segment)) return null;

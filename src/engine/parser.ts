@@ -25,6 +25,9 @@ interface TokenState {
   escaping: boolean;
 }
 
+const WHITESPACE_RE = /\s/;
+const LEADING_DASH_RE = /^-+/;
+
 function stepTokenizer(st: TokenState, ch: string): void {
   if (st.escaping) {
     st.current += ch;
@@ -44,7 +47,7 @@ function stepTokenizer(st: TokenState, ch: string): void {
     st.quote = ch;
     return;
   }
-  if (/\s/.test(ch)) {
+  if (WHITESPACE_RE.test(ch)) {
     if (st.current.length > 0) {
       st.tokens.push(st.current);
       st.current = "";
@@ -107,7 +110,7 @@ function parseGitGlobalFlags(tokens: string[], flags: FlagMap): number {
       recordFlag(flags, token.slice(1), tokens[idx + 1] ?? "");
       idx += 2;
     } else if (token === "--version" || token === "-v" || token === "--help" || token === "-h") {
-      recordFlag(flags, token.replace(/^-+/, ""), true);
+      recordFlag(flags, token.replace(LEADING_DASH_RE, ""), true);
       idx++;
     } else {
       break;

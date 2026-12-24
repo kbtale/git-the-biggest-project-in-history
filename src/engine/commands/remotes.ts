@@ -12,6 +12,8 @@ import { runMerge } from "./branching";
 import { runRebase } from "./history";
 import { err, line, ok } from "./shared";
 
+const CONFIG_KEY_RE = /^[a-z0-9._-]+$/;
+
 function syntheticGit(
   subcommand: string,
   args: string[],
@@ -449,7 +451,7 @@ export function runConfig(state: RepoState, parsed: ParsedCommand): ExecutionRes
   if (!keyRaw)
     return err(state, "usage: git config [--list | --get <key> | --unset <key> | <key> <value>]");
   const key = keyRaw.toLowerCase();
-  if (isForbiddenKey(key) || !/^[a-z0-9._-]+$/.test(key))
+  if (isForbiddenKey(key) || !CONFIG_KEY_RE.test(key))
     return err(state, `error: invalid config key '${keyRaw}'`);
   const val = parsed.args[1];
   if (val === undefined) {

@@ -560,12 +560,14 @@ function resolveDiffTrees(
     : { oldTree: treeFromIndex(wt.index), newTree: wt.workingTree };
 }
 
+const CONFLICT_MARKER_LINE_RE = /^(<{7}|={7}|>{7})/;
+
 function checkConflictMarkers(tree: Record<string, string>): TerminalLine[] {
   const issues: TerminalLine[] = [];
   for (const path of Object.keys(tree).sort()) {
     const lines = splitLines(tree[path] ?? "");
     for (let idx = 0; idx < lines.length; idx++) {
-      if (/^(<{7}|={7}|>{7})/.test(lines[idx] ?? "")) {
+      if (CONFLICT_MARKER_LINE_RE.test(lines[idx] ?? "")) {
         issues.push(line(`${path}:${idx + 1}: leftover conflict marker`, "error"));
       }
     }

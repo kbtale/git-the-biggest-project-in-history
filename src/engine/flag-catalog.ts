@@ -459,7 +459,7 @@ term-new	--term-new|--term-bad	Custom label for the known-bad state	<term>`,
     "head,dag",
     "Inspect the local chronological log of every HEAD and branch tip movement",
     "git reflog [show [<ref>] | expire] [-n <num>]",
-    `max-count	-n|--max-count	Limit the number of reflog entries shown	<number>`,
+    "max-count\t-n|--max-count\tLimit the number of reflog entries shown\t<number>",
     ["git reflog", "git reflog -n 8", "git reflog show feat/payments"],
   ),
   cmd(
@@ -517,7 +517,7 @@ dry-run	--dry-run	Preview how many commits and blobs would be rewritten without 
     "remote,config",
     "Manage tracked remote repositories such as origin",
     "git remote [-v] | add <name> <url> | remove <name> | rename <old> <new> | set-url <name> <url> | show <name> | prune <name>",
-    `verbose	-v|--verbose	Show fetch and push URLs alongside remote names`,
+    "verbose\t-v|--verbose\tShow fetch and push URLs alongside remote names",
     ["git remote -v", "git remote show origin", "git remote prune origin"],
   ),
   cmd(

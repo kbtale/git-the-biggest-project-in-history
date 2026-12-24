@@ -384,6 +384,8 @@
     applyStageForStep(stepQueue[stepIndex]);
   }
 
+  const NO_VERIFY_SHORT_RE = /\s-n\b/;
+
   function checkVictory() {
     if (activeSandbox || celebratedRun || !currentMission.validate(repo, commandHistory)) return;
     celebratedRun = true;
@@ -391,7 +393,7 @@
     const rating = calculateParRating(cmds, currentMission.par);
     if (
       currentMission.id === "ch-02-sacred-trunk" &&
-      commandHistory.some((c) => c.includes("--no-verify") || /\s-n\b/.test(c))
+      commandHistory.some((c) => c.includes("--no-verify") || NO_VERIFY_SHORT_RE.test(c))
     ) {
       storyFlags = addStoryFlag(storyFlags, "bypassed-gate");
     }
