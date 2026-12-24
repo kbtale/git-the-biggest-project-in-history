@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { PapercraftDioramaEngine, type UiFramingMode } from "../../papercraft/diorama-engine";
+  import type {
+    PapercraftDioramaEngine,
+    UiFramingMode,
+  } from "../../papercraft/diorama-engine";
   import type { RoomHotspot } from "../../papercraft/room-layouts";
   import type { BackdropId, MoodId, StageCharacter } from "../../vn/types";
 
@@ -97,34 +100,7 @@
     if (!mountEl) return;
 
     let instance: PapercraftDioramaEngine | null = null;
-    try {
-      const probe = document.createElement("canvas");
-      const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
-      if (!gl) {
-        webglAvailable = false;
-        onWebglReady?.(false);
-        return;
-      }
-      onWebglReady?.(true);
-      instance = new PapercraftDioramaEngine(mountEl);
-      instance.setAudioEnabled(audioEnabled);
-      instance.setUiFraming(framing);
-      instance.setMood(mood);
-      instance.setBackdrop(backdrop);
-      instance.setStage(stage);
-      instance.setExploreCallbacks(
-        (h) => onNearbyHotspot?.(h),
-        (h) => onInteractHotspot?.(h),
-      );
-      engine = instance;
-    } catch (err) {
-      instance?.dispose();
-      instance = null;
-      console.error("PapercraftStage init failed:", err);
-      webglAvailable = false;
-      onWebglReady?.(false);
-      return;
-    }
+    let unmounted = false;
 
     const onResize = () => {
       if (mountEl && instance) {
@@ -139,11 +115,50 @@
       instance.setPointerNormalized(nx, ny);
     };
 
+    const init = async () => {
+      if (!mountEl) return;
+      try {
+        const probe = document.createElement("canvas");
+        const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
+        if (!gl) {
+          webglAvailable = false;
+          onWebglReady?.(false);
+          return;
+        }
+        const { PapercraftDioramaEngine: EngineCtor } = await import(
+          "../../papercraft/diorama-engine"
+        );
+        if (unmounted || !mountEl) return;
+        onWebglReady?.(true);
+        instance = new EngineCtor(mountEl);
+        instance.setAudioEnabled(audioEnabled);
+        instance.setUiFraming(framing);
+        instance.setMood(mood);
+        instance.setBackdrop(backdrop);
+        instance.setStage(stage);
+        instance.setExploreCallbacks(
+          (h) => onNearbyHotspot?.(h),
+          (h) => onInteractHotspot?.(h),
+        );
+        engine = instance;
+      } catch (err) {
+        instance?.dispose();
+        instance = null;
+        if (!unmounted) {
+          console.error("PapercraftStage init failed:", err);
+          webglAvailable = false;
+          onWebglReady?.(false);
+        }
+      }
+    };
+
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("blur", clearKeys);
+    void init();
 
     return () => {
+      unmounted = true;
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("blur", clearKeys);
