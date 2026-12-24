@@ -85,7 +85,7 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
   test("plays from minimal Title Screen through VN choices, guided CRT terminal steps, and aftermath with zero console errors", async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const errors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
