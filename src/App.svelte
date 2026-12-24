@@ -627,6 +627,7 @@
             hasRequiredItem={exploreCollectedIds.includes(currentStep.pickup.hotspotId)}
             collectedItems={exploreCollectedNames}
             nearby={nearbyHotspot}
+            callout={worldCallout}
             {inspectNote}
             paused={modal.kind !== "none"}
             {webglAvailable}

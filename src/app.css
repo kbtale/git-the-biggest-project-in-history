@@ -274,6 +274,105 @@ kbd,
   animation: paperPulse 2.4s ease-in-out infinite;
 }
 
+.world-callout {
+  position: fixed;
+  z-index: 25;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+  background-image: var(--paper, var(--paper-tile));
+  background-color: var(--card);
+  border: 0;
+  border-radius: 3px 5px 4px 4px;
+  box-shadow:
+    var(--cut),
+    1px 2px 0 var(--edge),
+    var(--contact),
+    var(--cast);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: calloutDrop 140ms var(--ease-out) both;
+}
+
+.world-callout::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--card);
+  border-right: 1px solid rgb(61 44 34 / 0.72);
+  border-bottom: 1px solid rgb(61 44 34 / 0.72);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.world-callout-objective {
+  background-color: var(--accent);
+  color: var(--core);
+}
+
+.world-callout-objective::after {
+  background-color: var(--accent);
+}
+
+.world-callout-locked {
+  color: var(--ink-soft);
+}
+
+.pinned-slip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem 0.28rem 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background-image: var(--paper, var(--paper-tile));
+  background-color: rgb(211 156 68 / 0.34);
+  border-radius: 2px 4px 3px 3px;
+  box-shadow:
+    var(--cut),
+    1px 2px 0 var(--edge),
+    var(--contact);
+  transform: rotate(-1.5deg);
+}
+
+.pinned-slip::before {
+  content: "";
+  position: absolute;
+  left: 0.32rem;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: inset 1px 1px 0 rgb(251 246 234 / 0.6);
+  transform: translateY(-50%);
+}
+
+@keyframes calloutDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 6px)) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
 @keyframes paperSheetRise {
   from {
     opacity: 0.94;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ProjectedCallout } from "../../papercraft/diorama-engine";
   import type { RoomHotspot } from "../../papercraft/room-layouts";
   import type { VnExploreStep } from "../../vn";
 
@@ -13,6 +14,7 @@
     hasRequiredItem: boolean;
     collectedItems: string[];
     nearby: RoomHotspot | null;
+    callout: ProjectedCallout | null;
     inspectNote: InspectNote | null;
     paused: boolean;
     webglAvailable: boolean;
@@ -26,6 +28,7 @@
     hasRequiredItem,
     collectedItems,
     nearby,
+    callout,
     inspectNote,
     paused,
     webglAvailable,
@@ -52,6 +55,14 @@
     nearby?.action.kind === "deliver" || nearby?.action.kind === "pickup",
   );
   const currentObjective = $derived(hasRequiredItem ? step.deliverObjective : step.findObjective);
+  const showWorldCallout = $derived(
+    Boolean(callout?.visible && nearby && callout.id === nearby.id && !inspectNote && !paused),
+  );
+  const calloutClass = $derived.by(() => {
+    if (isPrimaryAction) return "world-callout world-callout-objective";
+    if (nearby?.action.kind === "locked") return "world-callout world-callout-locked";
+    return "world-callout";
+  });
 
   function handleKeydown(event: KeyboardEvent) {
     if (paused) return;
@@ -75,6 +86,19 @@
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
+
+{#if showWorldCallout && callout && nearby}
+  <button
+    type="button"
+    data-world-callout
+    class={calloutClass}
+    style="left: {callout.x}px; top: {callout.y}px;"
+    onclick={() => onInteract(nearby)}
+  >
+    <span class="font-mono text-[10px] opacity-85">[E]</span>
+    <span>{interactLabel}</span>
+  </button>
+{/if}
 
 <div class="relative z-20 w-full px-3 sm:px-6 pb-4 sm:pb-6 pointer-events-none">
   <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
@@ -129,11 +153,7 @@
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           {#each collectedItems as itemName}
-            <span
-              data-explore-item
-              class="paper-tag text-[11px] font-semibold px-2.5 py-1"
-              style="color: var(--ink); background: rgb(211 156 68 / 0.25);"
-            >
+            <span data-explore-item class="pinned-slip">
               Collected: {itemName}
             </span>
           {/each}
