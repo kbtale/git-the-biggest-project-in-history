@@ -25,7 +25,9 @@ describe("PapercraftAssetCache", () => {
   });
 
   it("caches standees by character id and pose, detaching before reuse", () => {
-    const createGroundTexture = vi.fn(() => ({ dispose: vi.fn() }) as unknown as THREE.CanvasTexture);
+    const createGroundTexture = vi.fn(
+      () => ({ dispose: vi.fn() }) as unknown as THREE.CanvasTexture,
+    );
     const createStandee = vi.fn(() => {
       const geo = new THREE.BoxGeometry(1, 1, 1);
       const mat = new THREE.MeshBasicMaterial();
