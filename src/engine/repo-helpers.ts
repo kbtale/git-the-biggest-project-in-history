@@ -115,9 +115,17 @@ export function isIgnoredPath(path: string, patterns: string[]): boolean {
   return false;
 }
 
+const LEADING_DOT_SLASH_RE = /^\.\//;
+const TRAILING_SLASH_RE = /\/$/;
+const INVALID_BRANCH_RE = /^[-/]|\/$|\.lock$|\.\.|[~^: ]/;
+const VALID_BRANCH_CHARS_RE = /^[a-zA-Z0-9._/-]+$/;
+const HEX_HASH_RE = /^[0-9a-f]+$/i;
+const REFLOG_REV_RE = /^([^@{}]+)@\{(\d+|u|upstream)\}(.*)$/;
+const SPLIT_REV_RE = /^([^~^]+)([~^].*)$/;
+
 function matchSinglePathspec(target: string, pattern: string): boolean {
   if (pattern === "." || pattern === "*" || pattern === "./") return true;
-  const clean = pattern.replace(/^\.\//, "").replace(/\/$/, "");
+  const clean = pattern.replace(LEADING_DOT_SLASH_RE, "").replace(TRAILING_SLASH_RE, "");
   if (clean.startsWith("*.")) return target.endsWith(clean.slice(1));
   return target === clean || target.startsWith(`${clean}/`);
 }
@@ -248,8 +256,8 @@ export function createCommitObject(
 
 export function isValidBranchName(name: string): boolean {
   if (!name || isForbiddenKey(name)) return false;
-  if (/^[-/]|\/$|\.lock$|\.\.|[~^: ]/.test(name)) return false;
-  return /^[a-zA-Z0-9._/-]+$/.test(name);
+  if (INVALID_BRANCH_RE.test(name)) return false;
+  return VALID_BRANCH_CHARS_RE.test(name);
 }
 
 function resolveUpstreamRef(state: RepoState, refPart: string): string | null {
@@ -265,7 +273,7 @@ function resolveRemoteRef(state: RepoState, ref: string): string | null {
 }
 
 function resolveHashPrefix(state: RepoState, ref: string): string | null {
-  if (ref.length < 4 || !/^[0-9a-f]+$/i.test(ref)) return null;
+  if (ref.length < 4 || !HEX_HASH_RE.test(ref)) return null;
   const matches = Object.keys(state.commits).filter((h) => h.startsWith(ref.toLowerCase()));
   return matches.length === 1 ? (matches[0] ?? null) : null;
 }
@@ -346,7 +354,7 @@ export function resolveRevision(state: RepoState, rawExpr: string): string | nul
   if (expr === "-")
     return state.previousBranch ? (state.branches[state.previousBranch] ?? null) : null;
   if (expr.startsWith(":/")) return findCommitByMessage(state, expr.slice(2));
-  const reflogMatch = /^([^@{}]+)@\{(\d+|u|upstream)\}(.*)$/.exec(expr);
+  const reflogMatch = REFLOG_REV_RE.exec(expr);
   if (reflogMatch) {
     return resolveReflogRevision(
       state,
@@ -355,7 +363,7 @@ export function resolveRevision(state: RepoState, rawExpr: string): string | nul
       reflogMatch[3] ?? "",
     );
   }
-  const splitMatch = /^([^~^]+)([~^].*)$/.exec(expr);
+  const splitMatch = SPLIT_REV_RE.exec(expr);
   if (splitMatch) {
     const baseHash = resolveBaseRef(state, splitMatch[1] ?? "");
     return baseHash ? applyRevisionSuffix(state, baseHash, splitMatch[2] ?? "") : null;

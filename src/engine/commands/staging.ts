@@ -72,6 +72,9 @@ function openPatchStager(state: RepoState, targets: string[]): ExecutionResult {
   );
 }
 
+const CONFLICT_MARKER_MULTILINE_RE = /^(<{7}|={7}|>{7})/m;
+const STASH_INDEX_RE = /stash@\{(\d+)\}/;
+
 function stageConflictResolution(
   next: RepoState,
   path: string,
@@ -80,7 +83,7 @@ function stageConflictResolution(
   out: TerminalLine[],
   events: GraphAnimationEvent[],
 ): string | null {
-  if (/^(<{7}|={7}|>{7})/m.test(inWork))
+  if (CONFLICT_MARKER_MULTILINE_RE.test(inWork))
     return `error: '${path}' still contains unresolved conflict markers`;
   if (dryRun) {
     out.push(line(`add '${path}'`, "muted"));
@@ -559,7 +562,7 @@ export function runClean(state: RepoState, parsed: ParsedCommand): ExecutionResu
 
 function parseStashIndex(ref?: string): number {
   if (!ref) return 0;
-  const m = /stash@\{(\d+)\}/.exec(ref);
+  const m = STASH_INDEX_RE.exec(ref);
   const num = Number.parseInt(m?.[1] ?? ref, 10);
   return Number.isNaN(num) ? 0 : num;
 }

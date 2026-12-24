@@ -46,22 +46,42 @@
         "noUselessTernary": "error"
       },
       "correctness": {
+        "noSwitchDeclarations": "error",
+        "noUnusedFunctionParameters": "error",
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
+      },
+      "performance": {
+        "noAccumulatingSpread": "error",
+        "noDelete": "error",
+        "useTopLevelRegex": "error"
       },
       "security": {
         "noDangerouslySetInnerHtml": "error",
         "noGlobalEval": "error"
       },
       "style": {
+        "noInferrableTypes": "error",
+        "noNestedTernary": "error",
         "noNonNullAssertion": "error",
+        "noUnusedTemplateLiteral": "error",
         "noUselessElse": "error",
         "useCollapsedElseIf": "error",
-        "useTemplate": "error",
-        "noNestedTernary": "error"
+        "useExponentiationOperator": "error",
+        "useNumberNamespace": "error",
+        "useTemplate": "error"
       },
       "suspicious": {
-        "noExplicitAny": "error"
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn"]
+          }
+        },
+        "noDoubleEquals": "error",
+        "noExplicitAny": "error",
+        "noImplicitAnyLet": "error",
+        "noVar": "error"
       }
     }
   },

@@ -177,11 +177,13 @@ function collectFlagSuggestions(subcommand: string, prefix: string): Autocomplet
   return out;
 }
 
+const TRAILING_SPACE_RE = /\s$/;
+
 export function getAutocompleteSuggestions(
   state: RepoState,
   rawInput: string,
 ): AutocompleteSuggestion[] {
-  const endsWithSpace = /\s$/.test(rawInput);
+  const endsWithSpace = TRAILING_SPACE_RE.test(rawInput);
   const tokens = tokenizeShellInput(rawInput.trim());
   if (tokens.length === 0) {
     return [

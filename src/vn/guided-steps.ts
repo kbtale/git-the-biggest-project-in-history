@@ -50,6 +50,9 @@ const hasCommitMatching = (repo: RepoState, pattern: RegExp): boolean =>
 const hasCmd = (history: string[], needle: string): boolean =>
   history.some((c) => c.includes(needle));
 
+const REVERT_COMMIT_RE = /revert/i;
+const DO_NOT_MERGE_RE = /DO NOT MERGE/i;
+
 export const CHAPTER_GUIDED_STEPS: Record<string, TerminalGuideStep[]> = {
   "ch-01-day-one": [
     step(
@@ -203,7 +206,7 @@ export const CHAPTER_GUIDED_STEPS: Record<string, TerminalGuideStep[]> = {
       "Undo the bad merge safely with a new revert commit.",
       "Because a merge has two parents, 'git revert -m 1 HEAD' tells Git to keep parent #1 (main) and undo everything brought in by the merged branch.",
       "git revert -m 1 HEAD",
-      (r) => hasCommitMatching(r, /revert/i),
+      (r) => hasCommitMatching(r, REVERT_COMMIT_RE),
     ),
   ],
   "ch-08-selective-amnesia": [
@@ -252,7 +255,7 @@ export const CHAPTER_GUIDED_STEPS: Record<string, TerminalGuideStep[]> = {
       "Open interactive rebase with autosquash to clean up your branch history.",
       "'git rebase -i --autosquash main' automatically lines up fixup commits with their targets. In the popup, set 'DO NOT MERGE debug dump' to 'drop' and click Execute.",
       "git rebase -i --autosquash main",
-      (r) => !hasCommitMatching(r, /DO NOT MERGE/i),
+      (r) => !hasCommitMatching(r, DO_NOT_MERGE_RE),
     ),
   ],
   "ch-11-32-commits": [

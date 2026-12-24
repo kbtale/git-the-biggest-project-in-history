@@ -267,8 +267,10 @@ export function runBisect(state: RepoState, parsed: ParsedCommand): ExecutionRes
   return bisectMark(state, sub, parsed.args[1] ?? "HEAD");
 }
 
+const TRAILING_SLASH_RE = /\/+$/;
+
 function normalizeWorktreePath(raw: string): string | null {
-  const cleaned = raw.replaceAll("\\", "/").replace(/\/+$/, "");
+  const cleaned = raw.replaceAll("\\", "/").replace(TRAILING_SLASH_RE, "");
   if (!cleaned || cleaned.includes("\0")) return null;
   if (cleaned.startsWith("../")) {
     const leaf = safePath(cleaned.slice(3));
@@ -420,7 +422,16 @@ function mutateWorktree(
     match.locked = sub === "lock";
     const reason = getFlagString(parsed, "reason");
     if (sub === "lock" && reason) match.lockReason = reason;
-    if (sub === "unlock") delete match.lockReason;
+    if (sub === "unlock") {
+      next.worktrees[match.id] = {
+        id: match.id,
+        path: match.path,
+        head: match.head,
+        workingTree: match.workingTree,
+        index: match.index,
+        locked: false,
+      };
+    }
     return ok(next, [line(`Worktree '${targetPath}' ${sub}ed.`, "success")]);
   }
   if (sub === "move") {
