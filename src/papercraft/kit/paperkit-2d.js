@@ -99,7 +99,7 @@ function edgeNoise(r, period = 64) {
 export function paperSheet({ size = 512, color = '#f3ead9', seed = 7, fibres = 1, mottle = 0.07, grain = 0.045, tooth = 0.07, inclusions = 1, direction = 0.35 } = {}) {
   const r = rng(seed);
   const c = makeCanvas(size, size);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = color;
   g.fillRect(0, 0, size, size);
   // mottling (cloudy density of the pulp) and grain, as a multiply on the base
@@ -145,11 +145,11 @@ export function paperSheet({ size = 512, color = '#f3ead9', seed = 7, fibres = 1
 /** Tileable tangent-space normal map from a sheet's luminance (fibres stand up, mottling dents). strength ~1-4. */
 export function normalMap(sheet, strength = 2) {
   const w = sheet.width, h = sheet.height;
-  const src = sheet.getContext('2d').getImageData(0, 0, w, h).data;
+  const src = sheet.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   const L = new Float32Array(w * h);
   for (let i = 0, p = 0; i < L.length; i++, p += 4) L[i] = (src[p] * 0.299 + src[p + 1] * 0.587 + src[p + 2] * 0.114) / 255;
   const c = makeCanvas(w, h);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   const img = g.createImageData(w, h), d = img.data;
   const at = (x, y) => L[((y + h) % h) * w + ((x + w) % w)];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -424,7 +424,7 @@ let _felt = null;
 /** A tileable mottle of soft light and dark blotches plus short fibres (alpha only): each layer gets its own patch. */
 function feltPattern() {
   if (_felt) return _felt;
-  const S = 256, r = rng(91), a = tileNoise(S, 9, r), b = tileNoise(S, 24, r), c = makeCanvas(S, S), g = c.getContext('2d');
+  const S = 256, r = rng(91), a = tileNoise(S, 9, r), b = tileNoise(S, 24, r), c = makeCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true });
   const img = g.createImageData(S, S), d = img.data;
   for (let i = 0, p = 0; i < a.length; i++, p += 4) {
     const v = a[i] * 0.6 + b[i] * 0.4 - 0.5, k = Math.min(1, Math.abs(v) * 2.4);

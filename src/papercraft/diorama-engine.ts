@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { playPaperClick, playRoomFlap } from "../audio/sound";
 import type { BackdropId, MoodId, StageCharacter } from "../vn/types";
+import { disposeObjectSubtree, PapercraftAssetCache } from "./asset-cache";
 import { ExploreController } from "./explore-controller";
 import { windSway } from "./kit/paper-motion.js";
 import {
@@ -213,22 +214,9 @@ function particleOrigin(isRain: boolean, i: number): { x: number; y: number; z: 
   return { x: side * (7.2 + ((i * 29) % 60) / 10), y: 3.4 + ((i * 23) % 50) / 10, z };
 }
 
-function disposeObjectTree(root: THREE.Object3D): void {
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.geometry.dispose();
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (const m of mats) {
-      if (m instanceof THREE.MeshLambertMaterial) {
-        m.map?.dispose();
-        m.emissiveMap?.dispose();
-      }
-      m.dispose();
-    }
-  });
-}
-
 const SOFTWARE_GL_RE = /swiftshader|llvmpipe|software|basic render/i;
+const IDLE_FRAME_INTERVAL = 1 / 24;
+const IDLE_DELAY_MS = 500;
 
 function detectSoftwareGl(renderer: THREE.WebGLRenderer): boolean {
   const gl = renderer.getContext();
@@ -244,6 +232,7 @@ export class PapercraftDioramaEngine {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private paper: PaperTextures;
+  private assetCache: PapercraftAssetCache;
   private lights: PaperLightsRig;
   private post: PaperPost;
   private groundMesh: THREE.Mesh;
@@ -289,6 +278,9 @@ export class PapercraftDioramaEngine {
   private isSoftwareGl = false;
   private firstBackdropLoaded = false;
   private softwareDirty = true;
+  private shadowDirty = true;
+  private lastActiveTs = 0;
+  private idleAccum = 0;
 
   private readonly target = new THREE.Vector3(0, FRAMING_TARGET_Y.center, -3.2);
   private readonly baseDist = 36;
@@ -302,9 +294,13 @@ export class PapercraftDioramaEngine {
       powerPreference: "high-performance",
     });
     this.isSoftwareGl = detectSoftwareGl(this.renderer);
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
+    );
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.shadowMap.type = THREE.BasicShadowMap;
     this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
     container.appendChild(this.renderer.domElement);
@@ -321,6 +317,11 @@ export class PapercraftDioramaEngine {
       unitsPerTile: 6,
       fibres: 1.0,
       mottle: 0.055,
+    });
+    this.assetCache = new PapercraftAssetCache({
+      createGroundTexture: (backdrop) => createOfficeGroundTexture(backdrop, this.paper, 41),
+      createStandee: (id, pose) =>
+        buildCharacterStandee(id, pose, this.paper, 500 + id.length * 17),
     });
     this.lights = paperLights(this.scene, {
       target: this.target,
@@ -375,8 +376,32 @@ export class PapercraftDioramaEngine {
     this.reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
     this.lastTs = performance.now();
+    this.lastActiveTs = this.lastTs;
     this.loop(this.lastTs);
+  }
+
+  private onVisibilityChange = (): void => {
+    if (this.disposed) return;
+    if (document.hidden) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+      return;
+    }
+    this.lastTs = performance.now();
+    this.markActive();
+    if (this.isSoftwareGl) {
+      this.markSoftwareDirty();
+    } else if (this.rafId === 0) {
+      this.rafId = window.requestAnimationFrame(this.loop);
+    }
+  };
+
+  private markActive(needsShadow = false): void {
+    this.lastActiveTs = performance.now();
+    this.idleAccum = 0;
+    if (needsShadow) this.shadowDirty = true;
   }
 
   setAudioEnabled(enabled: boolean): void {
@@ -388,12 +413,18 @@ export class PapercraftDioramaEngine {
     if (this.reducedMotion || this.isSoftwareGl) {
       this.smoothTargetY = this.goalTargetY;
     }
+    this.markActive();
     this.markSoftwareDirty();
   }
 
   setPointerNormalized(nx: number, ny: number): void {
-    this.pointerX = Math.max(-1, Math.min(1, nx));
-    this.pointerY = Math.max(-1, Math.min(1, ny));
+    const nextX = Math.max(-1, Math.min(1, nx));
+    const nextY = Math.max(-1, Math.min(1, ny));
+    if (Math.abs(nextX - this.pointerX) > 0.002 || Math.abs(nextY - this.pointerY) > 0.002) {
+      this.pointerX = nextX;
+      this.pointerY = nextY;
+      this.markActive();
+    }
   }
 
   resize(width: number, height: number): void {
@@ -404,6 +435,7 @@ export class PapercraftDioramaEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.post.setSize(w, h);
+    this.markActive(true);
     this.markSoftwareDirty();
   }
 
@@ -436,6 +468,7 @@ export class PapercraftDioramaEngine {
       vignetteColor: preset.vignetteColor,
     });
     this.post.apply();
+    this.markActive();
     this.markSoftwareDirty();
   }
 
@@ -445,11 +478,10 @@ export class PapercraftDioramaEngine {
     this.scene.background = new THREE.Color(mixGroundBg(backdrop));
 
     const gMat = this.groundMesh.material as THREE.MeshLambertMaterial;
-    gMat.map?.dispose();
-    gMat.map = createOfficeGroundTexture(backdrop, this.paper, 41);
+    gMat.map = this.assetCache.getGroundTexture(backdrop);
     gMat.needsUpdate = true;
 
-    disposeObjectTree(this.roomGroup);
+    disposeObjectSubtree(this.roomGroup);
     this.roomGroup.clear();
     this.roomHinges = [];
 
@@ -470,15 +502,14 @@ export class PapercraftDioramaEngine {
     }
 
     this.rebuildAmbientLife(backdrop === "rooftop-rain");
+    this.markActive(true);
     this.markSoftwareDirty();
     if (!instant) playRoomFlap(this.audioEnabled, `scene-${backdrop}`);
   }
 
   private swapCharacterMesh(slot: ActiveCharacterSlot, ch: StageCharacter, instant: boolean): void {
-    disposeObjectTree(slot.handle.pivot);
     slot.handle.pivot.clear();
-    const nextMesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
-    slot.handle.pivot.add(nextMesh);
+    slot.handle.pivot.add(this.assetCache.getStandee(ch.id, ch.pose));
     if (!instant) {
       slot.handle.reset(0.9);
       slot.handle.set(1, 0);
@@ -499,7 +530,7 @@ export class PapercraftDioramaEngine {
       existing.handle.set(1, 0);
       return ch.id;
     }
-    const mesh = buildCharacterStandee(ch.id, ch.pose, this.paper, 500 + ch.id.length * 17);
+    const mesh = this.assetCache.getStandee(ch.id, ch.pose);
     const startZ = ch.speaking ? CHARACTER_STAGE_Z.speaking : CHARACTER_STAGE_Z.listening;
     const h = hinge(mesh, {
       at: new THREE.Vector3(targetX, 0, startZ),
@@ -516,7 +547,7 @@ export class PapercraftDioramaEngine {
 
   private retireCharacter(slot: ActiveCharacterSlot): void {
     if (this.isSoftwareGl || this.reducedMotion) {
-      disposeObjectTree(slot.handle.group);
+      slot.handle.pivot.clear();
       this.charGroup.remove(slot.handle.group);
       this.charSlots.delete(slot.id);
       return;
@@ -532,6 +563,7 @@ export class PapercraftDioramaEngine {
     for (const slot of this.charSlots.values()) {
       if (!incomingIds.has(slot.id) && !slot.exiting) this.retireCharacter(slot);
     }
+    this.markActive(true);
     this.markSoftwareDirty();
   }
 
@@ -544,7 +576,7 @@ export class PapercraftDioramaEngine {
   }
 
   private clearExploreScene(): void {
-    disposeObjectTree(this.exploreGroup);
+    disposeObjectSubtree(this.exploreGroup);
     this.exploreGroup.clear();
     this.hotspotMarkers.clear();
     this.internHinge = null;
@@ -557,7 +589,7 @@ export class PapercraftDioramaEngine {
 
   private rebuildHotspotMarkers(hotspots: RoomHotspot[]): void {
     for (const marker of this.hotspotMarkers.values()) {
-      disposeObjectTree(marker);
+      disposeObjectSubtree(marker);
       this.exploreGroup.remove(marker);
     }
     this.hotspotMarkers.clear();
@@ -611,12 +643,14 @@ export class PapercraftDioramaEngine {
     const nearby = this.exploreCtrl.findNearbyHotspot();
     this.lastReportedNearbyId = nearby?.id ?? null;
     this.onNearbyHotspot?.(nearby);
+    this.markActive(true);
     this.markSoftwareDirty();
   }
 
   setMoveInput(dx: number, dz: number): void {
     if (!this.exploreActive || !this.exploreCtrl) return;
     this.exploreCtrl.setInput(dx, dz);
+    this.markActive(true);
     if (this.isSoftwareGl && (dx !== 0 || dz !== 0)) {
       this.stepExplore(0.08);
       this.markSoftwareDirty();
@@ -629,6 +663,7 @@ export class PapercraftDioramaEngine {
     const hit = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(this.floorPlane, hit)) return false;
     this.exploreCtrl.setTarget(hit.x, hit.z);
+    this.markActive(true);
     playPaperClick(this.audioEnabled, 1.24, 0.04);
     if (this.isSoftwareGl) {
       for (let i = 0; i < 40; i++) {
@@ -665,6 +700,7 @@ export class PapercraftDioramaEngine {
 
     this.goalTargetX = Math.max(-3.2, Math.min(3.2, pos.x * 0.34));
     this.goalTargetZ = -2.7 + pos.z * 0.14;
+    if (res.moved) this.shadowDirty = true;
     if (res.stepTick && !this.reducedMotion) {
       playPaperClick(this.audioEnabled, 1.38, 0.028);
     }
@@ -681,7 +717,7 @@ export class PapercraftDioramaEngine {
   }
 
   private rebuildAmbientLife(isRain: boolean): void {
-    disposeObjectTree(this.lifeGroup);
+    disposeObjectSubtree(this.lifeGroup);
     this.lifeGroup.clear();
     this.particles = [];
     const count = isRain ? 28 : 10;
@@ -719,27 +755,40 @@ export class PapercraftDioramaEngine {
     this.camera.updateMatrixWorld();
   }
 
-  private stepCharacters(dt: number): void {
+  private stepSingleCharacter(slot: ActiveCharacterSlot, dt: number): boolean {
+    const prevX = slot.handle.group.position.x;
+    const prevZ = slot.handle.group.position.z;
+    slot.handle.group.position.x += (slot.targetX - prevX) * Math.min(1, dt * 7);
+    const targetZ =
+      this.exploreActive || !slot.spec.speaking
+        ? CHARACTER_STAGE_Z.listening
+        : CHARACTER_STAGE_Z.speaking;
+    slot.handle.group.position.z += (targetZ - prevZ) * Math.min(1, dt * 6);
+    const idle = this.reducedMotion
+      ? 0
+      : Math.sin(this.elapsed * 1.6 + slot.targetX) * (slot.spec.speaking ? 0.035 : 0.015);
+    slot.handle.group.rotation.y = slot.baseYaw + idle;
+    slot.handle.update(dt);
+    const targetP = slot.exiting ? 0 : 1;
+    return (
+      Math.abs(slot.handle.p - targetP) > 0.004 ||
+      Math.abs(slot.handle.group.position.x - prevX) > 0.002 ||
+      Math.abs(slot.handle.group.position.z - prevZ) > 0.002
+    );
+  }
+
+  private stepCharacters(dt: number): boolean {
+    let moving = false;
     for (const [id, slot] of this.charSlots) {
-      slot.handle.group.position.x +=
-        (slot.targetX - slot.handle.group.position.x) * Math.min(1, dt * 7);
-      const targetZ =
-        this.exploreActive || !slot.spec.speaking
-          ? CHARACTER_STAGE_Z.listening
-          : CHARACTER_STAGE_Z.speaking;
-      slot.handle.group.position.z +=
-        (targetZ - slot.handle.group.position.z) * Math.min(1, dt * 6);
-      const idle = this.reducedMotion
-        ? 0
-        : Math.sin(this.elapsed * 1.6 + slot.targetX) * (slot.spec.speaking ? 0.035 : 0.015);
-      slot.handle.group.rotation.y = slot.baseYaw + idle;
-      slot.handle.update(dt);
+      if (this.stepSingleCharacter(slot, dt)) moving = true;
       if (slot.exiting && slot.handle.p < 0.02) {
-        disposeObjectTree(slot.handle.group);
+        slot.handle.pivot.clear();
         this.charGroup.remove(slot.handle.group);
         this.charSlots.delete(id);
+        moving = true;
       }
     }
+    return moving;
   }
 
   private stepParticles(): void {
@@ -776,23 +825,43 @@ export class PapercraftDioramaEngine {
       slot.handle.update(0.016);
     }
     this.internHinge?.update(0.016);
+    if (this.shadowDirty) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
     this.post.render(this.elapsed);
   }
 
-  private stepRoomHinges(dt: number): void {
+  private stepRoomHinges(dt: number): boolean {
+    let moving = false;
     for (const item of this.roomHinges) {
       item.handle.update(dt);
+      if (Math.abs(item.handle.p - 1) > 0.004) moving = true;
       if (item.swayAmp > 0 && !this.reducedMotion) {
         item.handle.group.rotation.z = windSway(this.elapsed, item.x, item.z, {
           amp: item.swayAmp,
         });
       }
     }
+    return moving;
+  }
+
+  private shouldThrottleIdle(now: number, dt: number): boolean {
+    if (this.exploreActive || now - this.lastActiveTs <= IDLE_DELAY_MS) return false;
+    const hingesSettled = this.roomHinges.every((item) => Math.abs(item.handle.p - 1) < 0.004);
+    const charsSettled = [...this.charSlots.values()].every(
+      (slot) => Math.abs(slot.handle.p - (slot.exiting ? 0 : 1)) < 0.004,
+    );
+    if (!hingesSettled || !charsSettled) return false;
+    this.idleAccum += dt;
+    if (this.idleAccum < IDLE_FRAME_INTERVAL) return true;
+    this.idleAccum = 0;
+    return false;
   }
 
   private loop = (now: number): void => {
     this.rafId = 0;
-    if (this.disposed) return;
+    if (this.disposed || document.hidden) return;
     const dt = Math.max(0, Math.min(0.05, (now - this.lastTs) / 1000));
     this.lastTs = now;
     this.elapsed += dt;
@@ -803,6 +872,8 @@ export class PapercraftDioramaEngine {
     }
 
     this.rafId = window.requestAnimationFrame(this.loop);
+    if (this.shouldThrottleIdle(now, dt)) return;
+
     this.stepExplore(dt);
     const targetYaw = this.reducedMotion ? 0 : this.pointerX * 2.4;
     const targetPitch = this.reducedMotion ? 34 : 34 - this.pointerY * 1.0;
@@ -812,20 +883,30 @@ export class PapercraftDioramaEngine {
     this.smoothTargetY += (this.goalTargetY - this.smoothTargetY) * Math.min(1, dt * 6);
     this.smoothTargetZ += (this.goalTargetZ - this.smoothTargetZ) * Math.min(1, dt * 5);
     this.updateCameraPose();
-    this.stepRoomHinges(dt);
-    this.stepCharacters(dt);
+    const roomMoving = this.stepRoomHinges(dt);
+    const charsMoving = this.stepCharacters(dt);
+    if (roomMoving || charsMoving) this.shadowDirty = true;
     if (!this.reducedMotion) this.stepParticles();
+    if (this.shadowDirty) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
     this.post.render(this.elapsed);
   };
 
   dispose(): void {
     this.disposed = true;
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     window.cancelAnimationFrame(this.rafId);
-    disposeObjectTree(this.roomGroup);
-    disposeObjectTree(this.charGroup);
-    disposeObjectTree(this.exploreGroup);
-    disposeObjectTree(this.lifeGroup);
-    disposeObjectTree(this.groundMesh);
+    for (const slot of this.charSlots.values()) slot.handle.pivot.clear();
+    this.charSlots.clear();
+    disposeObjectSubtree(this.roomGroup);
+    disposeObjectSubtree(this.exploreGroup);
+    disposeObjectSubtree(this.lifeGroup);
+    const gMat = this.groundMesh.material as THREE.MeshLambertMaterial;
+    gMat.map = null;
+    disposeObjectSubtree(this.groundMesh);
+    this.assetCache.dispose();
     this.post.dispose();
     this.paper.map.dispose();
     this.paper.normalMap.dispose();
