@@ -34,6 +34,8 @@
     }
   });
 
+  const REVEAL_CHARS_PER_SEC = 125;
+
   $effect(() => {
     const fullText = step.text;
     if (instantText) {
@@ -41,14 +43,23 @@
       return;
     }
     revealedChars = 0;
-    const timer = window.setInterval(() => {
+    let rafId = 0;
+    let startTs = 0;
+
+    const tick = (now: number) => {
+      if (startTs === 0) startTs = now;
+      const nextCount = Math.min(
+        fullText.length,
+        Math.floor(((now - startTs) / 1000) * REVEAL_CHARS_PER_SEC),
+      );
+      if (nextCount > revealedChars) revealedChars = nextCount;
       if (revealedChars < fullText.length) {
-        revealedChars = Math.min(fullText.length, revealedChars + 2);
-      } else {
-        window.clearInterval(timer);
+        rafId = window.requestAnimationFrame(tick);
       }
-    }, 16);
-    return () => window.clearInterval(timer);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
   });
 
   function handleAdvance() {

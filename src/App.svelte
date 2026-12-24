@@ -195,26 +195,40 @@
   );
 
   onMount(() => {
-    try {
-      const url = paperSheet({
-        size: 384,
-        color: "#efe3cc",
-        seed: 11,
-        fibres: 0.45,
-        mottle: 0.032,
-        grain: 0.025,
-        tooth: 0.035,
-      }).toDataURL("image/png");
-      if (url?.startsWith("data:image/png")) {
-        document.documentElement.style.setProperty("--paper", `url(${url})`);
+    let paperObjectUrl: string | null = null;
+    let disposed = false;
+
+    const timer = window.setTimeout(() => {
+      if (disposed) return;
+      try {
+        const canvas = paperSheet({
+          size: 384,
+          color: "#efe3cc",
+          seed: 11,
+          fibres: 0.45,
+          mottle: 0.032,
+          grain: 0.025,
+          tooth: 0.035,
+        });
+        if (typeof canvas.toBlob === "function" && typeof URL.createObjectURL === "function") {
+          canvas.toBlob((blob) => {
+            if (!blob || disposed) return;
+            paperObjectUrl = URL.createObjectURL(blob);
+            document.documentElement.style.setProperty("--paper", `url(${paperObjectUrl})`);
+          }, "image/png");
+        }
+      } catch {
+        return;
       }
-    } catch {
-      return;
-    }
+    }, 0);
+
     const onUnlock = () => unlockAudio();
     window.addEventListener("pointerdown", onUnlock, { once: true });
     window.addEventListener("keydown", onUnlock, { once: true });
     return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      if (paperObjectUrl) URL.revokeObjectURL(paperObjectUrl);
       window.removeEventListener("pointerdown", onUnlock);
       window.removeEventListener("keydown", onUnlock);
     };
