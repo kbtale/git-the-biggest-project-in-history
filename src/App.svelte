@@ -465,7 +465,8 @@
       terminalEntries = [];
       return;
     }
-    if (res.nextState !== repo) {
+    const mutated = res.nextState !== repo;
+    if (mutated) {
       undoStack = [...undoStack, repo];
       repo = res.nextState;
     }
@@ -474,6 +475,8 @@
     handleUiAction(res.uiAction);
     if (res.exitCode !== 0) {
       playToneEffect(res.events.some((e) => e.type === "conflict-triggered") ? "conflict" : "error", audioEnabled);
+    } else if (mutated) {
+      playStampThud(audioEnabled);
     } else {
       playPaperClick(audioEnabled, 1.05, 0.06);
     }
@@ -647,6 +650,7 @@
           entries={terminalEntries}
           {commandHistory}
           canUndo={undoStack.length > 0}
+          {audioEnabled}
           onExecute={handleExecute}
           onClear={() => (terminalEntries = [])}
           onUndo={handleUndo}

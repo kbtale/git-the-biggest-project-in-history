@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playKeyTick } from "../audio/sound";
   import { getAutocompleteSuggestions } from "../engine/executor";
   import { dissectCommand } from "../engine/parser";
   import { getActiveWorktree } from "../engine/repo-helpers";
@@ -17,11 +18,20 @@
     entries: TerminalEntry[];
     commandHistory: string[];
     compact?: boolean;
+    audioEnabled?: boolean;
     onExecute: (command: string) => void;
     onClear: () => void;
   }
 
-  let { repo, entries, commandHistory, compact = false, onExecute, onClear }: Props = $props();
+  let {
+    repo,
+    entries,
+    commandHistory,
+    compact = false,
+    audioEnabled = true,
+    onExecute,
+    onClear,
+  }: Props = $props();
 
   let input = $state("");
   let historyIndex = $state(-1);
@@ -151,6 +161,10 @@
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       handleHistoryArrow(event.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      playKeyTick(audioEnabled);
     }
   }
 
@@ -166,8 +180,10 @@
 </script>
 
 <section
-  class="flex flex-col {compact ? '' : 'h-full min-h-0'} rounded-lg border overflow-hidden font-mono"
-  style="background: var(--surface-terminal); border-color: var(--border-hairline);"
+  class="flex flex-col {compact ? 'crt-bezel' : 'h-full min-h-0'} rounded-lg border overflow-hidden font-mono"
+  style={compact
+    ? undefined
+    : "background: var(--surface-terminal); border-color: var(--border-hairline);"}
   aria-label="Interactive Git Terminal"
 >
   {#if entries.length > 0 || !compact}
@@ -276,7 +292,7 @@
       oninput={() => {
         showSuggestions = false;
       }}
-      class="flex-1 min-w-0 bg-transparent border-0 outline-none {compact ? 'text-sm' : 'text-xs'} font-mono"
+      class="flex-1 min-w-0 bg-transparent border-0 outline-none {compact ? 'crt-input text-sm' : 'text-xs'} font-mono"
       style="color: var(--text-primary);"
     />
     <button
