@@ -42,6 +42,11 @@
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
   import type { ProjectedCallout, UiFramingMode } from "./papercraft/diorama-engine";
+  import {
+    type DioramaGitFxEvent,
+    type DioramaGitFxKind,
+    deriveDioramaGitFx,
+  } from "./papercraft/git-fx";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
   import { getQuestHotspots, type RoomHotspot } from "./papercraft/room-layouts";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
@@ -146,6 +151,14 @@
   let worldCallout = $state<ProjectedCallout | null>(null);
   let pickupBurst = $state<{ seq: number; x: number; z: number } | null>(null);
   let burstSeq = 0;
+  let gitFx = $state<DioramaGitFxEvent | null>(null);
+  let gitFxSeq = 0;
+
+  function emitDioramaFx(kind: DioramaGitFxKind | null) {
+    if (!kind) return;
+    gitFxSeq += 1;
+    gitFx = { seq: gitFxSeq, kind };
+  }
 
   const activeTheme = $derived<ThemeMode>(duskPaperEnabled ? "paper-dusk" : "paper-day");
   const currentMission = $derived(ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission);
@@ -535,6 +548,7 @@
     commandHistory = [...commandHistory, command];
     pushEntry(prompt, command, res.lines, res.coachTip);
     handleUiAction(res.uiAction);
+    emitDioramaFx(deriveDioramaGitFx(res.events, command, res.exitCode, mutated));
     if (res.exitCode !== 0) {
       playToneEffect(res.events.some((e) => e.type === "conflict-triggered") ? "conflict" : "error", audioEnabled);
     } else if (mutated) {
@@ -549,6 +563,7 @@
     undoStack = [...undoStack, repo];
     repo = res.nextState;
     pushEntry(currentPrompt(), label, res.lines, res.coachTip);
+    emitDioramaFx(deriveDioramaGitFx(res.events, label, res.exitCode, true));
     if (res.uiAction?.type === "open-conflict-resolver") {
       modal = { kind: "conflict", paths: res.uiAction.paths };
       playToneEffect("conflict", audioEnabled);
@@ -614,6 +629,7 @@
     {exploreResetKey}
     {exploreHotspots}
     {pickupBurst}
+    {gitFx}
     onNearbyHotspot={handleNearbyHotspot}
     onInteractHotspot={handleInteractHotspot}
     onCalloutUpdate={(c) => (worldCallout = c)}
