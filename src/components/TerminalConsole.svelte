@@ -59,6 +59,13 @@
     inputEl?.focus();
   }
 
+  export function setInput(value: string) {
+    input = value;
+    showSuggestions = false;
+    selectedSuggestion = 0;
+    inputEl?.focus();
+  }
+
   function toneColor(tone: TerminalLine["tone"]): string {
     switch (tone) {
       case "success":
