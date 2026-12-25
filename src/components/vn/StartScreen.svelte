@@ -4,10 +4,12 @@
 
   interface Props {
     hasSave: boolean;
+    hasTimeline: boolean;
     continueMission: MissionDefinition;
     onNewGame: () => void;
     onContinue: () => void;
     onOpenChapters: () => void;
+    onOpenTimeline: () => void;
     onOpenSandbox: () => void;
     onOpenManual: () => void;
     onOpenSettings: () => void;
@@ -15,10 +17,12 @@
 
   let {
     hasSave,
+    hasTimeline,
     continueMission,
     onNewGame,
     onContinue,
     onOpenChapters,
+    onOpenTimeline,
     onOpenSandbox,
     onOpenManual,
     onOpenSettings,
@@ -60,6 +64,15 @@
         >
           New Game
         </Button>
+
+        {#if hasTimeline}
+          <Button
+            class="paper-btn w-full px-4 py-2.5 text-xs text-center"
+            onclick={onOpenTimeline}
+          >
+            Story Timeline
+          </Button>
+        {/if}
 
         <div class="grid grid-cols-2 gap-3 pt-1">
           <Button class="paper-btn px-3 py-2.5 text-xs text-center" onclick={onOpenChapters}>

@@ -1,6 +1,6 @@
 import { isForbiddenKey } from "../security/safe-keys";
 import { safeReadStorage, safeWriteStorage } from "../security/safe-storage";
-import { isStoryFlag } from "../vn";
+import { isStoryFlag, isStoryTimelineState, type StoryTimelineState } from "../vn";
 import type { PlayerStats, StoryFlag } from "../vn/types";
 
 export interface SavedChapterRecord {
@@ -14,6 +14,7 @@ export interface CampaignProgress {
   completed: Record<string, SavedChapterRecord>;
   stats?: PlayerStats;
   flags?: StoryFlag[];
+  timeline?: StoryTimelineState;
 }
 
 const PROGRESS_KEY = "heavig.providence.progress.v1";
@@ -52,6 +53,9 @@ function isCampaignProgress(value: unknown): value is CampaignProgress {
   if (typeof obj.activeMissionId !== "string" || typeof obj.unlockAll !== "boolean") return false;
   if (obj.stats !== undefined && !isPlayerStats(obj.stats)) return false;
   if (obj.flags !== undefined && (!Array.isArray(obj.flags) || !obj.flags.every(isStoryFlag))) {
+    return false;
+  }
+  if (obj.timeline !== undefined && !isStoryTimelineState(obj.timeline)) {
     return false;
   }
   return isValidCompletedMap(obj.completed);

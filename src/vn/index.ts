@@ -62,6 +62,26 @@ export function resolveStorySteps(
   return steps.filter((step) => matchesStoryCondition(step.when, stats, flags));
 }
 
+export {
+  checkoutTimelineNode,
+  computeStoryGraphLayout,
+  createEmptyTimeline,
+  deriveRouteBranch,
+  isStoryTimelineState,
+  type PositionedStoryNode,
+  ROUTE_BRANCH_COLORS,
+  recordTimelineNode,
+  STORY_ENDING_IDS,
+  STORY_ROUTE_BRANCHES,
+  type StoryEndingId,
+  type StoryGraphEdge,
+  type StoryGraphLayout,
+  type StoryRouteBranch,
+  type StoryTimelineInput,
+  type StoryTimelineNode,
+  type StoryTimelineNodeKind,
+  type StoryTimelineState,
+} from "./story-timeline";
 export type {
   BackdropId,
   ChapterVnScript,
