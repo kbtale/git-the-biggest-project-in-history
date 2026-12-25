@@ -5,6 +5,7 @@
     ProjectedCallout,
     UiFramingMode,
   } from "../../papercraft/diorama-engine";
+  import type { DioramaGitFxEvent } from "../../papercraft/git-fx";
   import type { RoomHotspot } from "../../papercraft/room-layouts";
   import type { BackdropId, MoodId, StageCharacter } from "../../vn/types";
 
@@ -19,6 +20,7 @@
     exploreResetKey?: string;
     exploreHotspots?: RoomHotspot[];
     pickupBurst?: { seq: number; x: number; z: number } | null;
+    gitFx?: DioramaGitFxEvent | null;
     onNearbyHotspot?: (hotspot: RoomHotspot | null) => void;
     onInteractHotspot?: (hotspot: RoomHotspot) => void;
     onCalloutUpdate?: (callout: ProjectedCallout | null) => void;
@@ -36,6 +38,7 @@
     exploreResetKey = "",
     exploreHotspots = [],
     pickupBurst = null,
+    gitFx = null,
     onNearbyHotspot,
     onInteractHotspot,
     onCalloutUpdate,
@@ -205,11 +208,19 @@
   });
 
   let lastBurstSeq = 0;
+  let lastGitFxSeq = 0;
 
   $effect(() => {
     if (pickupBurst && pickupBurst.seq !== lastBurstSeq) {
       lastBurstSeq = pickupBurst.seq;
       engine?.triggerPickupBurst(pickupBurst.x, pickupBurst.z);
+    }
+  });
+
+  $effect(() => {
+    if (gitFx && gitFx.seq !== lastGitFxSeq) {
+      lastGitFxSeq = gitFx.seq;
+      engine?.triggerGitFx(gitFx.kind);
     }
   });
 
