@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { playPaperClick, playRoomFlap } from "../audio/sound";
 import type { BackdropId, MoodId, StageCharacter } from "../vn/types";
 import { disposeObjectSubtree, PapercraftAssetCache } from "./asset-cache";
+import { projectCalloutToViewport } from "./callout-projection";
 import { ExploreController } from "./explore-controller";
 import { windSway } from "./kit/paper-motion.js";
 import {
@@ -34,6 +35,7 @@ import {
 import {
   CHARACTER_STAGE_SLOTS,
   CHARACTER_STAGE_Z,
+  type HotspotMarkerStyle,
   type PropPlacement,
   ROOM_LAYOUTS,
   ROOM_SPAWN,
@@ -41,6 +43,23 @@ import {
 } from "./room-layouts";
 
 export type UiFramingMode = "center" | "dialogue" | "explore" | "elevated";
+
+export interface ProjectedCallout {
+  id: string;
+  x: number;
+  y: number;
+  visible: boolean;
+  style: HotspotMarkerStyle;
+}
+
+interface BurstMote {
+  mesh: THREE.Mesh;
+  vx: number;
+  vy: number;
+  vz: number;
+  vr: number;
+  life: number;
+}
 
 const FRAMING_TARGET_Y: Record<UiFramingMode, number> = {
   center: 2.35,
@@ -253,7 +272,11 @@ export class PapercraftDioramaEngine {
   private hotspotMarkers = new Map<string, THREE.Group>();
   private onNearbyHotspot: ((hotspot: RoomHotspot | null) => void) | null = null;
   private onInteractHotspot: ((hotspot: RoomHotspot) => void) | null = null;
+  private onCalloutUpdate: ((callout: ProjectedCallout | null) => void) | null = null;
   private lastReportedNearbyId: string | null = null;
+  private lastCalloutKey = "";
+  private burstMotes: BurstMote[] = [];
+  private readonly projVec = new THREE.Vector3();
   private readonly raycaster = new THREE.Raycaster();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -575,16 +598,98 @@ export class PapercraftDioramaEngine {
     this.onInteractHotspot = onInteract;
   }
 
+  setCalloutCallback(cb: ((callout: ProjectedCallout | null) => void) | null): void {
+    this.onCalloutUpdate = cb;
+    this.lastCalloutKey = "";
+  }
+
+  triggerPickupBurst(x: number, z: number): void {
+    if (this.reducedMotion || !this.exploreActive) return;
+    const palette = [PAL.ochre, PAL.terracotta, PAL.core, PAL.teal, PAL.amberGlow, PAL.mossLight];
+    const geo = new THREE.PlaneGeometry(0.24, 0.18);
+    for (let i = 0; i < 6; i++) {
+      const mat = paperMaterial({
+        color: palette[i % palette.length] ?? PAL.ochre,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo.clone(), mat);
+      const angle = (i / 6) * Math.PI * 2 + 0.35;
+      mesh.position.set(x, 1.35, z);
+      mesh.rotation.set(i * 0.4, angle, i * 0.7);
+      this.exploreGroup.add(mesh);
+      this.burstMotes.push({
+        mesh,
+        vx: Math.cos(angle) * (1.5 + (i % 2) * 0.45),
+        vy: 3.8 + (i % 3) * 0.6,
+        vz: Math.sin(angle) * (1.2 + (i % 2) * 0.4),
+        vr: (i % 2 === 0 ? 1 : -1) * 5.2,
+        life: 1.15,
+      });
+    }
+    geo.dispose();
+    this.markActive();
+    this.markSoftwareDirty();
+  }
+
+  private stepBurstMotes(dt: number): boolean {
+    if (this.burstMotes.length === 0) return false;
+    const remaining: BurstMote[] = [];
+    for (const m of this.burstMotes) {
+      m.life -= dt;
+      if (m.life <= 0) {
+        disposeObjectSubtree(m.mesh);
+        this.exploreGroup.remove(m.mesh);
+        continue;
+      }
+      m.vy -= 9.5 * dt;
+      m.mesh.position.x += m.vx * dt;
+      m.mesh.position.y = Math.max(0.08, m.mesh.position.y + m.vy * dt);
+      m.mesh.position.z += m.vz * dt;
+      m.mesh.rotation.x += m.vr * dt * 0.6;
+      m.mesh.rotation.z += m.vr * dt;
+      remaining.push(m);
+    }
+    this.burstMotes = remaining;
+    return true;
+  }
+
+  private emitProjectedCallout(nearby: RoomHotspot | null): void {
+    if (!this.onCalloutUpdate) return;
+    if (!this.exploreActive || !nearby) {
+      if (this.lastCalloutKey !== "") {
+        this.lastCalloutKey = "";
+        this.onCalloutUpdate(null);
+      }
+      return;
+    }
+    this.projVec.set(nearby.x, 3.3, nearby.z).project(this.camera);
+    const width = this.renderer.domElement.clientWidth || window.innerWidth;
+    const height = this.renderer.domElement.clientHeight || window.innerHeight;
+    const pt = projectCalloutToViewport(
+      this.projVec.x,
+      this.projVec.y,
+      this.projVec.z,
+      width,
+      height,
+    );
+    const key = pt.visible ? `${nearby.id}:${nearby.markerStyle}:${pt.x}:${pt.y}` : "";
+    if (key === this.lastCalloutKey) return;
+    this.lastCalloutKey = key;
+    this.onCalloutUpdate(pt.visible ? { id: nearby.id, ...pt, style: nearby.markerStyle } : null);
+  }
+
   private clearExploreScene(): void {
     disposeObjectSubtree(this.exploreGroup);
     this.exploreGroup.clear();
     this.hotspotMarkers.clear();
+    this.burstMotes = [];
     this.internHinge = null;
     this.exploreCtrl = null;
     this.exploreResetKey = "";
     this.goalTargetX = 0;
     this.goalTargetZ = -3.2;
     this.lastReportedNearbyId = null;
+    this.lastCalloutKey = "";
   }
 
   private rebuildHotspotMarkers(hotspots: RoomHotspot[]): void {
@@ -607,6 +712,7 @@ export class PapercraftDioramaEngine {
       this.exploreActive = false;
       this.clearExploreScene();
       this.onNearbyHotspot?.(null);
+      this.onCalloutUpdate?.(null);
       this.markSoftwareDirty();
       return;
     }
@@ -617,6 +723,7 @@ export class PapercraftDioramaEngine {
       const nearby = this.exploreCtrl.findNearbyHotspot();
       this.lastReportedNearbyId = nearby?.id ?? null;
       this.onNearbyHotspot?.(nearby);
+      this.emitProjectedCallout(nearby);
       this.markSoftwareDirty();
       return;
     }
@@ -711,6 +818,7 @@ export class PapercraftDioramaEngine {
       this.lastReportedNearbyId = nearbyId;
       this.onNearbyHotspot?.(res.nearby);
     }
+    this.emitProjectedCallout(res.nearby);
     if (res.arrivedHotspot) {
       this.onInteractHotspot?.(res.arrivedHotspot);
     }
@@ -825,6 +933,9 @@ export class PapercraftDioramaEngine {
       slot.handle.update(0.016);
     }
     this.internHinge?.update(0.016);
+    if (this.exploreActive && this.exploreCtrl) {
+      this.emitProjectedCallout(this.exploreCtrl.findNearbyHotspot());
+    }
     if (this.shadowDirty) {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowDirty = false;
@@ -885,7 +996,8 @@ export class PapercraftDioramaEngine {
     this.updateCameraPose();
     const roomMoving = this.stepRoomHinges(dt);
     const charsMoving = this.stepCharacters(dt);
-    if (roomMoving || charsMoving) this.shadowDirty = true;
+    const burstMoving = this.stepBurstMotes(dt);
+    if (roomMoving || charsMoving || burstMoving) this.shadowDirty = true;
     if (!this.reducedMotion) this.stepParticles();
     if (this.shadowDirty) {
       this.renderer.shadowMap.needsUpdate = true;

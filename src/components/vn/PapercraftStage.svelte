@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import type {
     PapercraftDioramaEngine,
+    ProjectedCallout,
     UiFramingMode,
   } from "../../papercraft/diorama-engine";
   import type { RoomHotspot } from "../../papercraft/room-layouts";
@@ -17,8 +18,10 @@
     explorePaused?: boolean;
     exploreResetKey?: string;
     exploreHotspots?: RoomHotspot[];
+    pickupBurst?: { seq: number; x: number; z: number } | null;
     onNearbyHotspot?: (hotspot: RoomHotspot | null) => void;
     onInteractHotspot?: (hotspot: RoomHotspot) => void;
+    onCalloutUpdate?: (callout: ProjectedCallout | null) => void;
     onWebglReady?: (available: boolean) => void;
   }
 
@@ -32,8 +35,10 @@
     explorePaused = false,
     exploreResetKey = "",
     exploreHotspots = [],
+    pickupBurst = null,
     onNearbyHotspot,
     onInteractHotspot,
+    onCalloutUpdate,
     onWebglReady,
   }: Props = $props();
 
@@ -140,6 +145,7 @@
           (h) => onNearbyHotspot?.(h),
           (h) => onInteractHotspot?.(h),
         );
+        instance.setCalloutCallback((c) => onCalloutUpdate?.(c));
         engine = instance;
       } catch (err) {
         instance?.dispose();
@@ -192,6 +198,19 @@
       (h) => onNearbyHotspot?.(h),
       (h) => onInteractHotspot?.(h),
     );
+  });
+
+  $effect(() => {
+    engine?.setCalloutCallback((c) => onCalloutUpdate?.(c));
+  });
+
+  let lastBurstSeq = 0;
+
+  $effect(() => {
+    if (pickupBurst && pickupBurst.seq !== lastBurstSeq) {
+      lastBurstSeq = pickupBurst.seq;
+      engine?.triggerPickupBurst(pickupBurst.x, pickupBurst.z);
+    }
   });
 
   $effect(() => {

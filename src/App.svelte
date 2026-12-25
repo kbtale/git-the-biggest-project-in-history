@@ -40,7 +40,7 @@
   } from "./engine/executor";
   import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
-  import type { UiFramingMode } from "./papercraft/diorama-engine";
+  import type { ProjectedCallout, UiFramingMode } from "./papercraft/diorama-engine";
   import { paperSheet } from "./papercraft/kit/paperkit-2d.js";
   import { getQuestHotspots, type RoomHotspot } from "./papercraft/room-layouts";
   import { safeReadStorage, safeWriteStorage } from "./security/safe-storage";
@@ -135,6 +135,9 @@
   let exploreCollectedNames = $state<string[]>([]);
   let nearbyHotspot = $state<RoomHotspot | null>(null);
   let inspectNote = $state<InspectNote | null>(null);
+  let worldCallout = $state<ProjectedCallout | null>(null);
+  let pickupBurst = $state<{ seq: number; x: number; z: number } | null>(null);
+  let burstSeq = 0;
 
   const activeTheme = $derived<ThemeMode>(duskPaperEnabled ? "paper-dusk" : "paper-day");
   const currentMission = $derived(ALL_MISSIONS.find((m) => m.id === activeMissionId) ?? firstMission);
@@ -265,6 +268,7 @@
     exploreCollectedNames = [];
     nearbyHotspot = null;
     inspectNote = null;
+    worldCallout = null;
   }
 
   function applyStageForStep(step: VnStep | undefined) {
@@ -337,6 +341,8 @@
       if (!exploreCollectedIds.includes(hotspot.id)) {
         exploreCollectedIds = [...exploreCollectedIds, hotspot.id];
         exploreCollectedNames = [...exploreCollectedNames, action.itemName];
+        burstSeq += 1;
+        pickupBurst = { seq: burstSeq, x: hotspot.x, z: hotspot.z };
       }
       if (action.setsFlag) storyFlags = addStoryFlag(storyFlags, action.setsFlag);
       appendLog(action.speaker, action.text, action.role);
@@ -541,8 +547,10 @@
     explorePaused={modal.kind !== "none"}
     {exploreResetKey}
     {exploreHotspots}
+    {pickupBurst}
     onNearbyHotspot={handleNearbyHotspot}
     onInteractHotspot={handleInteractHotspot}
+    onCalloutUpdate={(c) => (worldCallout = c)}
     onWebglReady={(ok) => (webglAvailable = ok)}
   />
 
@@ -619,6 +627,7 @@
             hasRequiredItem={exploreCollectedIds.includes(currentStep.pickup.hotspotId)}
             collectedItems={exploreCollectedNames}
             nearby={nearbyHotspot}
+            callout={worldCallout}
             {inspectNote}
             paused={modal.kind !== "none"}
             {webglAvailable}
