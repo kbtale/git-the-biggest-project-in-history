@@ -164,3 +164,50 @@ export function playRoomFlap(enabled: boolean, key: string): void {
     return;
   }
 }
+
+export function playStampThud(enabled: boolean): void {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.085);
+    og.gain.setValueAtTime(0.11, now);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    osc.connect(og);
+    og.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+
+    const src = ctx.createBufferSource();
+    src.buffer = getClickNoise(ctx);
+    src.playbackRate.setValueAtTime(0.42, now);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(720, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.08, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    src.connect(lp);
+    lp.connect(ng);
+    ng.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.06);
+  } catch {
+    return;
+  }
+}
+
+let lastKeyTickMs = 0;
+
+export function playKeyTick(enabled: boolean): void {
+  if (!enabled) return;
+  const perfNow = performance.now();
+  if (perfNow - lastKeyTickMs < 28) return;
+  lastKeyTickMs = perfNow;
+  playPaperClick(true, 1.48, 0.022);
+}

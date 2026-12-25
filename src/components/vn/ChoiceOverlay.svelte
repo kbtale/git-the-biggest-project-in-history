@@ -42,16 +42,13 @@
       {#each step.options as option, idx (option.id)}
         <button
           type="button"
-          class="paper-choice-slip w-full px-4 py-2.5 text-left flex items-center gap-3 cursor-pointer"
+          class="paper-choice-slip choice-ticket w-full p-0 text-left flex items-center cursor-pointer"
           onclick={() => onSelect(option)}
         >
-          <span
-            class="font-mono text-xs font-bold w-6 h-6 rounded flex items-center justify-center shrink-0"
-            style="background: var(--accent); color: var(--core);"
-          >
-            {idx + 1}
+          <span class="choice-stub">{idx + 1}</span>
+          <span class="px-4 py-2.5 text-sm sm:text-[15px] font-medium leading-snug">
+            {option.label}
           </span>
-          <span class="text-sm sm:text-[15px] font-medium leading-snug">{option.label}</span>
         </button>
       {/each}
     </fieldset>

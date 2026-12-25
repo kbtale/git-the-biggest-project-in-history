@@ -373,6 +373,112 @@ kbd,
   }
 }
 
+.dossier-tab {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: -1px;
+  padding: 0.34rem 1rem 0.4rem;
+  background-image: var(--paper, var(--paper-tile));
+  background-color: var(--card);
+  border-radius: 6px 8px 0 0;
+  box-shadow:
+    inset 1px 1px 0 rgb(251 246 234 / 0.8),
+    1px 0 0 rgb(61 44 34 / 0.72),
+    -1px 0 0 rgb(61 44 34 / 0.72),
+    0 -1px 0 rgb(61 44 34 / 0.72);
+}
+
+.dossier-panel {
+  border-top-left-radius: 0;
+}
+
+.ink-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: rgb(156 67 43 / 0.08);
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  transform: rotate(-2deg);
+  animation: stampSlam 180ms var(--ease-out) both;
+}
+
+.choice-ticket {
+  background-image: var(--paper, var(--paper-tile));
+  background-color: var(--card);
+  color: var(--ink);
+  border: 0;
+  border-radius: 4px 6px 4px 5px;
+  box-shadow:
+    var(--cut),
+    1px 2px 0 var(--edge),
+    var(--contact),
+    var(--cast);
+  transition:
+    transform 110ms var(--ease-out),
+    box-shadow 110ms var(--ease-out);
+  overflow: hidden;
+}
+
+.choice-ticket:hover,
+.choice-ticket:focus-visible {
+  transform: translate(-3px, -2px) rotate(-0.4deg);
+  box-shadow:
+    inset 1px 1px 0 rgb(251 246 234 / 0.9),
+    0 0 0 1.5px var(--accent),
+    2px 3px 0 var(--edge),
+    3px 5px 4px rgb(61 44 34 / 0.34),
+    12px 16px 26px rgb(61 44 34 / 0.26);
+}
+
+.choice-ticket:active {
+  transform: translate(1px, 2px);
+  box-shadow:
+    var(--cut),
+    0 0 0 var(--edge),
+    1px 1px 2px rgb(61 44 34 / 0.45);
+}
+
+.choice-stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 2.6rem;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--core);
+  border-right: 1.5px dashed rgb(251 246 234 / 0.7);
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: rotate(-5deg) scale(1.22);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(-1.5deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
 @keyframes paperSheetRise {
   from {
     opacity: 0.94;
