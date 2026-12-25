@@ -12,6 +12,7 @@
   import type { RepoState } from "../../engine/types";
   import { getActiveGuideStep } from "../../vn";
   import DagVisualizer from "../DagVisualizer.svelte";
+  import MiniDagStrip from "../MiniDagStrip.svelte";
   import TerminalConsole, { type TerminalEntry } from "../TerminalConsole.svelte";
   import WorkspaceInspector from "../WorkspaceInspector.svelte";
 
@@ -22,6 +23,7 @@
     entries: TerminalEntry[];
     commandHistory: string[];
     canUndo: boolean;
+    audioEnabled?: boolean;
     onExecute: (command: string) => void;
     onClear: () => void;
     onUndo: () => void;
@@ -38,6 +40,7 @@
     entries,
     commandHistory,
     canUndo,
+    audioEnabled = true,
     onExecute,
     onClear,
     onUndo,
@@ -93,6 +96,7 @@
             {repo}
             {entries}
             {commandHistory}
+            {audioEnabled}
             {onExecute}
             {onClear}
           />
@@ -111,7 +115,7 @@
 {:else}
   <div class="relative z-20 w-full px-3 sm:px-6 pb-3 sm:pb-5 min-h-0 flex flex-col justify-end">
     <div
-      class="paper-panel w-full max-w-4xl mx-auto max-h-[min(60vh,520px)] flex flex-col overflow-hidden vn-panel-enter"
+      class="paper-panel w-full max-w-4xl mx-auto max-h-[min(66vh,560px)] flex flex-col overflow-hidden vn-panel-enter"
     >
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
@@ -146,11 +150,22 @@
           style="border-color: var(--border-hairline);"
         >
           <div class="flex items-center justify-between gap-2">
-            <span
-              class="text-xs font-bold uppercase tracking-wider"
-              style="color: var(--moss);"
-            >
-              Step {activeGuide.index} of {activeGuide.total}
+            <span class="punch-step">
+              <span
+                class="text-xs font-bold uppercase tracking-wider"
+                style="color: var(--moss);"
+              >
+                Step {activeGuide.index} of {activeGuide.total}
+              </span>
+              <span class="inline-flex items-center gap-1.5" aria-hidden="true">
+                {#each Array.from({ length: activeGuide.total }, (_, i) => i + 1) as stepNum (stepNum)}
+                  <span
+                    class="punch-hole"
+                    class:punch-hole-done={stepNum < activeGuide.index}
+                    class:punch-hole-active={stepNum === activeGuide.index}
+                  ></span>
+                {/each}
+              </span>
             </span>
             <button
               type="button"
@@ -183,13 +198,15 @@
         </div>
       {/if}
 
-      <div class="p-3 min-h-0 flex flex-col overflow-hidden">
+      <div class="p-3 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+        <MiniDagStrip {repo} onOpenFull={() => (graphOpen = true)} />
         <TerminalConsole
           bind:this={terminalRef}
           {repo}
           {entries}
           {commandHistory}
           compact={true}
+          {audioEnabled}
           {onExecute}
           {onClear}
         />
