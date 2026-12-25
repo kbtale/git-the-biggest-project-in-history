@@ -9,12 +9,14 @@
     DialogTitle,
   } from "@ui-sdk/svelte/dialog";
   import type { MissionDefinition, SandboxPreset } from "../../campaign";
+  import type { GitDisasterAlert } from "../../engine/disaster-detector";
   import type { RepoState } from "../../engine/types";
   import { getActiveGuideStep } from "../../vn";
   import DagVisualizer from "../DagVisualizer.svelte";
   import MiniDagStrip from "../MiniDagStrip.svelte";
   import TerminalConsole, { type TerminalEntry } from "../TerminalConsole.svelte";
   import WorkspaceInspector from "../WorkspaceInspector.svelte";
+  import RescueBanner from "./RescueBanner.svelte";
 
   interface Props {
     mission: MissionDefinition;
@@ -24,6 +26,8 @@
     commandHistory: string[];
     canUndo: boolean;
     audioEnabled?: boolean;
+    disaster?: GitDisasterAlert | null;
+    onDismissDisaster?: () => void;
     onExecute: (command: string) => void;
     onClear: () => void;
     onUndo: () => void;
@@ -41,6 +45,8 @@
     commandHistory,
     canUndo,
     audioEnabled = true,
+    disaster = null,
+    onDismissDisaster,
     onExecute,
     onClear,
     onUndo,
@@ -88,6 +94,14 @@
           </Button>
         </div>
       </header>
+
+      {#if disaster}
+        <RescueBanner
+          {disaster}
+          onFillCommand={(cmd) => terminalRef?.setInput(cmd)}
+          onDismiss={() => onDismissDisaster?.()}
+        />
+      {/if}
 
       <div class="flex-1 min-h-0 p-3 grid grid-cols-1 md:grid-cols-12 gap-3 overflow-hidden">
         <div class="md:col-span-7 min-h-0 flex flex-col">
@@ -143,6 +157,14 @@
           </Button>
         </div>
       </header>
+
+      {#if disaster}
+        <RescueBanner
+          {disaster}
+          onFillCommand={(cmd) => terminalRef?.setInput(cmd)}
+          onDismiss={() => onDismissDisaster?.()}
+        />
+      {/if}
 
       {#if activeGuide}
         <div
