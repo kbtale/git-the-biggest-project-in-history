@@ -576,8 +576,7 @@ kbd,
   white-space: nowrap;
   transition:
     transform 80ms var(--ease-out),
-    border-color 120ms ease,
-    background-color 120ms ease;
+    border-color 120ms ease;
 }
 
 .paper-tile-chip:hover {
