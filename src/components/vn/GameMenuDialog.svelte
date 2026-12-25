@@ -13,6 +13,7 @@
     canOpenHistory: boolean;
     onOpenHistory: () => void;
     onOpenChapters: () => void;
+    onOpenTimeline: () => void;
     onOpenManual: () => void;
     onOpenSettings: () => void;
     onReturnTitle: () => void;
@@ -24,6 +25,7 @@
     canOpenHistory,
     onOpenHistory,
     onOpenChapters,
+    onOpenTimeline,
     onOpenManual,
     onOpenSettings,
     onReturnTitle,
@@ -72,6 +74,14 @@
         onclick={() => pick(onOpenChapters)}
       >
         Chapters
+      </button>
+
+      <button
+        type="button"
+        class="paper-btn w-full py-2 text-xs"
+        onclick={() => pick(onOpenTimeline)}
+      >
+        Timeline
       </button>
 
       <button

@@ -7,11 +7,13 @@
     stats: PlayerStats;
     totalStars: number;
     maxStars: number;
+    onOpenTimeline: () => void;
     onPlayAgain: () => void;
     onReturnTitle: () => void;
   }
 
-  let { ending, stats, totalStars, maxStars, onPlayAgain, onReturnTitle }: Props = $props();
+  let { ending, stats, totalStars, maxStars, onOpenTimeline, onPlayAgain, onReturnTitle }: Props =
+    $props();
 </script>
 
 <section
@@ -87,6 +89,9 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <Button class="paper-btn px-4 py-2.5 text-xs" onclick={onOpenTimeline}>
+          Checkout Branch
+        </Button>
         <Button class="paper-btn px-4 py-2.5 text-xs" onclick={onReturnTitle}>
           Return to Title
         </Button>

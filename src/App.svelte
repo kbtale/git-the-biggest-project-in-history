@@ -31,6 +31,7 @@
   import PapercraftStage from "./components/vn/PapercraftStage.svelte";
   import SettingsDialog from "./components/vn/SettingsDialog.svelte";
   import StartScreen from "./components/vn/StartScreen.svelte";
+  import StoryTimelineDialog from "./components/vn/StoryTimelineDialog.svelte";
   import TerminalOverlay from "./components/vn/TerminalOverlay.svelte";
   import {
     applyConflictResolution,
@@ -50,14 +51,18 @@
     applyStatDelta,
     type BackdropId,
     type ChapterVnScript,
+    checkoutTimelineNode,
     computeCampaignEnding,
+    createEmptyTimeline,
     DEFAULT_PLAYER_STATS,
     getVnScriptByMissionId,
     type MoodId,
     type PlayerStats,
+    recordTimelineNode,
     resolveStorySteps,
     type StageCharacter,
     type StoryFlag,
+    type StoryTimelineState,
     type VnChoiceOption,
     type VnStep,
   } from "./vn";
@@ -68,6 +73,7 @@
     | { kind: "none" }
     | { kind: "menu" }
     | { kind: "chapters" }
+    | { kind: "timeline" }
     | { kind: "manual" }
     | { kind: "settings" }
     | { kind: "history" }
@@ -108,6 +114,7 @@
   let completed = $state<Record<string, ChapterRecord>>(saved.completed);
   let stats = $state<PlayerStats>(saved.stats ?? { ...DEFAULT_PLAYER_STATS });
   let storyFlags = $state<StoryFlag[]>(saved.flags ?? []);
+  let timeline = $state<StoryTimelineState>(saved.timeline ?? createEmptyTimeline());
 
   let activeMissionId = $state(initialMission.id);
   let activeSandbox = $state<SandboxPreset | null>(null);
@@ -248,7 +255,14 @@
     safeWriteStorage(INSTANT_KEY, instantText);
   });
   $effect(() => {
-    saveCampaignProgress({ activeMissionId, unlockAll, completed, stats, flags: storyFlags });
+    saveCampaignProgress({
+      activeMissionId,
+      unlockAll,
+      completed,
+      stats,
+      flags: storyFlags,
+      timeline,
+    });
   });
 
   function closeModal() {
@@ -294,7 +308,7 @@
     celebratedRun = false;
   }
 
-  function startChapter(mission: MissionDefinition) {
+  function startChapter(mission: MissionDefinition, recordTimeline = true) {
     const script = getVnScriptByMissionId(mission.id) ?? firstScript;
     activeSandbox = null;
     activeMissionId = mission.id;
@@ -303,6 +317,16 @@
     activeBackdrop = script.initialBackdrop;
     activeMood = script.initialMood;
     activeStage = script.initialStage;
+    if (recordTimeline) {
+      timeline = recordTimelineNode(timeline, {
+        missionId: mission.id,
+        chapterNumber: mission.chapterNumber,
+        label: `Ch. ${mission.chapterNumber}: ${mission.title}`,
+        kind: "chapter",
+        stats,
+        flags: storyFlags,
+      });
+    }
     stepQueue = resolveStorySteps(script.intro, stats, storyFlags);
     stepIndex = 0;
     screen = "vn-intro";
@@ -312,7 +336,19 @@
   function handleNewGame() {
     stats = { ...DEFAULT_PLAYER_STATS };
     storyFlags = [];
+    timeline = { ...timeline, headId: null };
     startChapter(firstMission);
+  }
+
+  function handleCheckoutTimelineNode(nodeId: string) {
+    const res = checkoutTimelineNode(timeline, nodeId);
+    if (!res) return;
+    const targetMission = getMissionById(res.node.missionId) ?? firstMission;
+    timeline = res.timeline;
+    stats = { ...res.node.stats };
+    storyFlags = [...res.node.flags];
+    closeModal();
+    startChapter(targetMission, false);
   }
 
   function handleNearbyHotspot(hotspot: RoomHotspot | null) {
@@ -390,7 +426,19 @@
     }
     if (screen === "vn-outro") {
       if (nextMission) startChapter(nextMission);
-      else screen = "ending";
+      else {
+        const ending = computeCampaignEnding(stats, storyFlags);
+        timeline = recordTimelineNode(timeline, {
+          missionId: currentMission.id,
+          chapterNumber: currentMission.chapterNumber,
+          label: `Ending: ${ending.title}`,
+          kind: "ending",
+          stats,
+          flags: storyFlags,
+          endingId: ending.id,
+        });
+        screen = "ending";
+      }
     }
   }
 
@@ -398,6 +446,14 @@
     stats = applyStatDelta(stats, option.effects);
     storyFlags = addStoryFlag(storyFlags, option.setsFlag);
     appendLog("Intern (You)", option.label, undefined, true);
+    timeline = recordTimelineNode(timeline, {
+      missionId: currentMission.id,
+      chapterNumber: currentMission.chapterNumber,
+      label: option.label.slice(0, 48),
+      kind: "choice",
+      stats,
+      flags: storyFlags,
+    });
     playPaperClick(audioEnabled, 1.14, 0.065);
     const replySteps = resolveStorySteps(option.reply, stats, storyFlags);
     stepQueue = [...stepQueue.slice(0, stepIndex + 1), ...replySteps, ...stepQueue.slice(stepIndex + 1)];
@@ -561,10 +617,12 @@
   {#if screen === "title"}
     <StartScreen
       {hasSave}
+      hasTimeline={timeline.nodes.length > 0}
       continueMission={currentMission}
       onNewGame={handleNewGame}
       onContinue={() => startChapter(currentMission)}
       onOpenChapters={() => (modal = { kind: "chapters" })}
+      onOpenTimeline={() => (modal = { kind: "timeline" })}
       onOpenSandbox={() => loadSandbox(firstSandbox)}
       onOpenManual={() => (modal = { kind: "manual" })}
       onOpenSettings={() => (modal = { kind: "settings" })}
@@ -575,6 +633,7 @@
       {stats}
       {totalStars}
       maxStars={ALL_MISSIONS.length * 3}
+      onOpenTimeline={() => (modal = { kind: "timeline" })}
       onPlayAgain={handleNewGame}
       onReturnTitle={() => (screen = "title")}
     />
@@ -677,12 +736,22 @@
     canOpenHistory={dialogueLog.length > 0 && screen !== "sandbox"}
     onOpenHistory={() => (modal = { kind: "history" })}
     onOpenChapters={() => (modal = { kind: "chapters" })}
+    onOpenTimeline={() => (modal = { kind: "timeline" })}
     onOpenManual={() => (modal = { kind: "manual" })}
     onOpenSettings={() => (modal = { kind: "settings" })}
     onReturnTitle={() => {
       closeModal();
       screen = "title";
     }}
+  />
+
+  <StoryTimelineDialog
+    open={modal.kind === "timeline"}
+    onOpenChange={(v) => {
+      if (!v && modal.kind === "timeline") closeModal();
+    }}
+    {timeline}
+    onCheckout={handleCheckoutTimelineNode}
   />
 
   <ChapterDrawer
