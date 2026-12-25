@@ -55,6 +55,7 @@
     computeCampaignEnding,
     createEmptyTimeline,
     DEFAULT_PLAYER_STATS,
+    evaluateGitStoryOutcomes,
     getVnScriptByMissionId,
     type MoodId,
     type PlayerStats,
@@ -461,18 +462,23 @@
     applyStageForStep(stepQueue[stepIndex]);
   }
 
-  const NO_VERIFY_SHORT_RE = /\s-n\b/;
-
   function checkVictory() {
     if (activeSandbox || celebratedRun || !currentMission.validate(repo, commandHistory)) return;
     celebratedRun = true;
     const cmds = Math.max(1, commandHistory.length);
     const rating = calculateParRating(cmds, currentMission.par);
-    if (
-      currentMission.id === "ch-02-sacred-trunk" &&
-      commandHistory.some((c) => c.includes("--no-verify") || NO_VERIFY_SHORT_RE.test(c))
-    ) {
-      storyFlags = addStoryFlag(storyFlags, "bypassed-gate");
+    const outcomes = evaluateGitStoryOutcomes(currentMission.id, repo, commandHistory);
+    for (const outcome of outcomes) {
+      stats = applyStatDelta(stats, outcome.statDelta);
+      storyFlags = addStoryFlag(storyFlags, outcome.flag);
+      timeline = recordTimelineNode(timeline, {
+        missionId: currentMission.id,
+        chapterNumber: currentMission.chapterNumber,
+        label: outcome.timelineLabel,
+        kind: "git-action",
+        stats,
+        flags: storyFlags,
+      });
     }
     completed = {
       ...completed,
