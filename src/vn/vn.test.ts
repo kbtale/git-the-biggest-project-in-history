@@ -129,8 +129,30 @@ describe("visual novel campaign scripts", () => {
     expect(
       computeCampaignEnding({ sanity: 15, cynicism: 5, corporate: 3 }, ["brokered-peace"]).id,
     ).toBe("clean-legend");
+    expect(
+      computeCampaignEnding({ sanity: 6, cynicism: 4, corporate: 3 }, [
+        "clean-revert-hero",
+        "history-surgeon",
+      ]).id,
+    ).toBe("clean-legend");
     expect(computeCampaignEnding({ sanity: 10, cynicism: 5, corporate: 3 }, []).id).toBe(
       "basement-ghost",
+    );
+
+    const ch7 = getVnScriptByMissionId("ch-07-keynote-merge");
+    expect(ch7).toBeDefined();
+    if (!ch7) return;
+    const vaultIntro = resolveStorySteps(
+      ch7.intro,
+      DEFAULT_PLAYER_STATS,
+      addStoryFlag([], "route-vault-audit"),
+    );
+    expect(
+      vaultIntro.some((s) => s.kind === "dialogue" && s.ripple === "Cold Vault route from Ch. 6"),
+    ).toBe(true);
+    const keynoteIntro = resolveStorySteps(ch7.intro, DEFAULT_PLAYER_STATS, []);
+    expect(keynoteIntro.some((s) => s.kind === "dialogue" && s.backdrop === "keynote-stage")).toBe(
+      true,
     );
   });
 });

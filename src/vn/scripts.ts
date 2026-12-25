@@ -669,6 +669,36 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Memory usage drops to 41 percent. The servers quiet down, and the chatbot goes back to apologizing before every sentence.",
         { mood: "normal", stage: [st("maren", "left", "calm")] },
       ),
+      choose(
+        "Both phones buzz at the same second. Trevor wants you upstairs in Auditorium Alpha. Maren wants you down in Cold Vault 07.",
+        [
+          opt(
+            "route-keynote",
+            "Take the elevator to Auditorium Alpha for Trevor's live keynote damage control.",
+            { corporate: 2 },
+            [
+              say(
+                "trevor",
+                "Bring a lanyard that says VIP and do not blink near the press cameras.",
+                { stage: [st("trevor", "right", "panicked", true)] },
+              ),
+            ],
+            "route-corporate-fix",
+          ),
+          opt(
+            "route-vault",
+            "Stay in Cold Vault 07 with Maren to cut the telemetry commit before Legal calls.",
+            { sanity: 2, cynicism: 1 },
+            [
+              say("maren", "Good call. Up there you fix slides. Down here we actually fix main.", {
+                stage: [st("maren", "left", "calm", true)],
+              }),
+            ],
+            "route-vault-audit",
+          ),
+        ],
+        [st("maren", "left", "calm"), st("trevor", "right", "panicked")],
+      ),
     ],
   },
   {
@@ -680,6 +710,33 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       say(
         "narrator",
         "Trevor wanted to show eight thousand journalists how fast the team ships, so he hit merge on feat/mandatory-telemetry live on stage.",
+        {
+          backdrop: "keynote-stage",
+          mood: "keynote-glare",
+          stage: [st("trevor", "center", "panicked")],
+          when: lacksFlag("route-vault-audit"),
+        },
+      ),
+      say(
+        "narrator",
+        "In Cold Vault 07, a ceiling speaker spits out Trevor's keynote voice at full volume. He merged feat/mandatory-telemetry live in front of eight thousand journalists.",
+        {
+          backdrop: "server-vault",
+          mood: "red-alert",
+          stage: [st("maren", "left", "annoyed"), st("gate", "right", "ominous")],
+          when: hasFlag("route-vault-audit"),
+          ripple: "Cold Vault route from Ch. 6",
+        },
+      ),
+      say(
+        "maren",
+        "Do not walk upstairs. We cut the telemetry commit straight from the vault while Trevor stalls behind the plastic plant.",
+        {
+          backdrop: "server-vault",
+          mood: "red-alert",
+          stage: [st("maren", "left", "calm", true), st("gate", "right", "ominous")],
+          when: hasFlag("route-vault-audit"),
+        },
       ),
       say(
         "trevor",
@@ -745,7 +802,18 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       say(
         "maren",
         "Keystroke collection is off, main history is unbroken, and Trevor is already back on stage calling it a privacy announcement.",
-        { stage: [st("maren", "left", "calm", true)] },
+        { stage: [st("maren", "left", "calm", true)], when: lacksFlag("route-vault-audit") },
+      ),
+      say(
+        "maren",
+        "Keystroke collection is off, and the vault logs prove we reverted it cleanly from downstairs before Legal even picked up.",
+        {
+          backdrop: "server-vault",
+          mood: "normal",
+          stage: [st("maren", "left", "calm", true)],
+          when: hasFlag("route-vault-audit"),
+          ripple: "Saved main from Cold Vault 07",
+        },
       ),
     ],
   },
@@ -758,6 +826,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
       say(
         "narrator",
         "Your unpushed feat/auth branch has two commits sitting on top of it that include debug.ts and your real .env.local file.",
+      ),
+      say(
+        "maren",
+        "That -m 1 revert in the keynote saved us a lawsuit. Same discipline here: keep what belongs, drop what doesn't.",
+        {
+          stage: [st("maren", "left", "calm", true)],
+          when: hasFlag("clean-revert-hero"),
+          ripple: "Maren remembers your clean -m 1 revert",
+        },
+      ),
+      say(
+        "maren",
+        "Using --no-ff back in Ch. 3 kept the graph readable. Good habit. Don't drop it now.",
+        {
+          stage: [st("maren", "left", "calm", true)],
+          when: hasFlag("clean-merge-purist"),
+          ripple: "Maren noted your --no-ff merge commit",
+        },
       ),
       say(
         "maren",
@@ -989,6 +1075,15 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "Commit #21 by Gavin: 'feat: add thoughtful 4.5s pause'. He added a literal sleep call so the product would seem deeper.",
         { stage: [st("maren", "left", "calm", true)] },
       ),
+      say(
+        "maren",
+        "Between your rebase -i cleanup earlier and this bisect, you are officially doing more archaeology than engineering.",
+        {
+          stage: [st("maren", "left", "calm", true)],
+          when: hasFlag("history-surgeon"),
+          ripple: "Maren noted your Ch. 10 rebase -i cleanup",
+        },
+      ),
     ],
   },
   {
@@ -1110,6 +1205,24 @@ export const ALL_VN_SCRIPTS: ChapterVnScript[] = [
         "maren",
         "A plain 'git rebase main' drags all the dead metaverse commits along with your cache code. That is what 'git rebase --onto' is for.",
         { stage: [st("maren", "left", "calm", true), st("trevor", "right", "calm")] },
+      ),
+      say(
+        "trevor",
+        "You handled the keynote crowd back in Ch. 7, so handle this branch transplant just as quietly.",
+        {
+          stage: [st("maren", "left", "calm"), st("trevor", "right", "smug", true)],
+          when: hasFlag("route-corporate-fix"),
+          ripple: "Trevor remembers you taking the keynote route",
+        },
+      ),
+      say(
+        "maren",
+        "After pulling Gavin's commits out of the reflog at Gate B14, this transplant is easy work.",
+        {
+          stage: [st("maren", "left", "calm", true), st("trevor", "right", "calm")],
+          when: hasFlag("reflog-archaeologist"),
+          ripple: "Maren remembers your Gate B14 reflog rescue",
+        },
       ),
       choose(
         "You have to cut feat/neural-cache free from feat/abandoned-metaverse in one step.",
@@ -1517,6 +1630,12 @@ const FLAG_RECAP_LABELS: Record<StoryFlag, string> = {
   "negotiated-equity": "Got an actual salary and equity offer at midnight",
   "exposed-heavig": "Handed Trevor's Sovereign Tier memo to Senate Oversight",
   "found-sovereign-memo": "Found Trevor's hidden memo on the Capitol Press Bench",
+  "clean-merge-purist": "Preserved release history with --no-ff merge commits",
+  "clean-revert-hero": "Undid Trevor's live keynote merge with git revert -m 1",
+  "history-surgeon": "Cleaned noisy fixup commits with interactive rebase",
+  "reflog-archaeologist": "Rescued Gavin's wiped commits out of local reflog",
+  "route-corporate-fix": "Took the Auditorium Alpha keynote damage-control route",
+  "route-vault-audit": "Stayed in Cold Vault 07 to cut telemetry off main",
 };
 
 export function computeCampaignEnding(
@@ -1560,7 +1679,10 @@ export function computeCampaignEnding(
       recap,
     };
   }
-  if (stats.sanity >= 14 && flags.includes("brokered-peace")) {
+  if (
+    (stats.sanity >= 14 && flags.includes("brokered-peace")) ||
+    (flags.includes("clean-revert-hero") && flags.includes("history-surgeon"))
+  ) {
     return {
       id: "clean-legend",
       title: "ENDING D: MAINTAINER OF RECORD",
