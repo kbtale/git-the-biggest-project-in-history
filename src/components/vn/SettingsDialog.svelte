@@ -16,6 +16,7 @@
     audioEnabled: boolean;
     instantText: boolean;
     duskPaperEnabled: boolean;
+    tilesEnabled: boolean;
   }
 
   let {
@@ -24,6 +25,7 @@
     audioEnabled = $bindable(true),
     instantText = $bindable(false),
     duskPaperEnabled = $bindable(false),
+    tilesEnabled = $bindable(false),
   }: Props = $props();
 </script>
 
@@ -86,6 +88,21 @@
         </FieldLabel>
         <Switch
           bind:checked={duskPaperEnabled}
+          class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent)] data-unchecked:bg-[var(--edge)]"
+          style="border-color: var(--border-strong);"
+        >
+          <SwitchThumb
+            class="block h-3.5 w-3.5 rounded-full transition-transform translate-x-0.5 data-checked:translate-x-4"
+            style="background: var(--core);"
+          />
+        </Switch>
+      </Field>
+      <Field class="flex items-center justify-between gap-4 cursor-pointer">
+        <FieldLabel class="text-sm" style="color: var(--ink);">
+          Clickable Command Tiles
+        </FieldLabel>
+        <Switch
+          bind:checked={tilesEnabled}
           class="relative inline-flex h-5 w-9 items-center rounded-full border transition-colors data-checked:bg-[var(--accent)] data-unchecked:bg-[var(--edge)]"
           style="border-color: var(--border-strong);"
         >

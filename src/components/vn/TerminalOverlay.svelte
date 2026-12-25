@@ -26,6 +26,8 @@
     commandHistory: string[];
     canUndo: boolean;
     audioEnabled?: boolean;
+    tilesEnabled?: boolean;
+    onToggleTiles?: () => void;
     disaster?: GitDisasterAlert | null;
     onDismissDisaster?: () => void;
     onExecute: (command: string) => void;
@@ -45,6 +47,8 @@
     commandHistory,
     canUndo,
     audioEnabled = true,
+    tilesEnabled = false,
+    onToggleTiles,
     disaster = null,
     onDismissDisaster,
     onExecute,
@@ -80,6 +84,13 @@
           Sandbox: {sandbox.name}
         </h2>
         <div class="flex items-center gap-2 shrink-0">
+          <Button
+            class="paper-btn text-[11px] px-2.5 py-1"
+            aria-pressed={tilesEnabled}
+            onclick={() => onToggleTiles?.()}
+          >
+            Tiles
+          </Button>
           <Button disabled={!canUndo} class="paper-btn text-[11px] px-2.5 py-1" onclick={onUndo}>
             Undo
           </Button>
@@ -111,6 +122,7 @@
             {entries}
             {commandHistory}
             {audioEnabled}
+            {tilesEnabled}
             {onExecute}
             {onClear}
           />
@@ -129,7 +141,7 @@
 {:else}
   <div class="relative z-20 w-full px-3 sm:px-6 pb-3 sm:pb-5 min-h-0 flex flex-col justify-end">
     <div
-      class="paper-panel w-full max-w-4xl mx-auto max-h-[min(66vh,560px)] flex flex-col overflow-hidden vn-panel-enter"
+      class="paper-panel w-full max-w-4xl mx-auto {tilesEnabled ? 'max-h-[min(74vh,640px)]' : 'max-h-[min(66vh,560px)]'} flex flex-col overflow-hidden vn-panel-enter"
     >
       <header
         class="px-4 py-2.5 border-b flex items-center justify-between gap-3 shrink-0"
@@ -140,6 +152,13 @@
         </h2>
 
         <div class="flex items-center gap-2 shrink-0">
+          <Button
+            class="paper-btn text-[11px] px-2.5 py-1"
+            aria-pressed={tilesEnabled}
+            onclick={() => onToggleTiles?.()}
+          >
+            Tiles
+          </Button>
           <Button
             class="paper-btn text-[11px] px-2.5 py-1"
             onclick={() => (graphOpen = true)}
@@ -229,6 +248,8 @@
           {commandHistory}
           compact={true}
           {audioEnabled}
+          {tilesEnabled}
+          {...(activeGuide && !hideGuide ? { guidedCommand: activeGuide.step.commandToType } : {})}
           {onExecute}
           {onClear}
         />
