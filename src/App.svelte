@@ -95,6 +95,7 @@
   const THEME_KEY = "heavig.providence.paperTheme";
   const AUDIO_KEY = "heavig.providence.audio";
   const INSTANT_KEY = "heavig.providence.instantText";
+  const TILES_KEY = "heavig.providence.commandTiles";
   const isTheme = (v: unknown): v is ThemeMode => v === "paper-day" || v === "paper-dusk";
   const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
@@ -109,6 +110,7 @@
   let duskPaperEnabled = $state(safeReadStorage(THEME_KEY, isTheme, "paper-day") === "paper-dusk");
   let audioEnabled = $state(safeReadStorage(AUDIO_KEY, isBool, true));
   let instantText = $state(safeReadStorage(INSTANT_KEY, isBool, false));
+  let tilesEnabled = $state(safeReadStorage(TILES_KEY, isBool, false));
 
   const SCENE_LABELS: Record<BackdropId, string> = {
     lobby: "One Heavig Way, Atrium Lobby",
@@ -273,6 +275,9 @@
   });
   $effect(() => {
     safeWriteStorage(INSTANT_KEY, instantText);
+  });
+  $effect(() => {
+    safeWriteStorage(TILES_KEY, tilesEnabled);
   });
   $effect(() => {
     saveCampaignProgress({
@@ -752,6 +757,11 @@
           {commandHistory}
           canUndo={undoStack.length > 0}
           {audioEnabled}
+          {tilesEnabled}
+          onToggleTiles={() => {
+            tilesEnabled = !tilesEnabled;
+            playPaperClick(audioEnabled, 1.12, 0.045);
+          }}
           disaster={activeDisaster}
           onDismissDisaster={() => (activeDisaster = null)}
           onExecute={handleExecute}
@@ -834,6 +844,7 @@
     bind:audioEnabled
     bind:instantText
     bind:duskPaperEnabled
+    bind:tilesEnabled
   />
 
   <PatchStagerDialog

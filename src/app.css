@@ -555,6 +555,62 @@ kbd,
     0 0 0 2px rgb(156 67 43 / 0.22);
 }
 
+.paper-tile-tray {
+  background: var(--surface-panel);
+  border-color: var(--border-hairline);
+}
+
+.paper-tile-chip {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-desk);
+  color: var(--text-primary);
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    transform 80ms var(--ease-out),
+    border-color 120ms ease;
+}
+
+.paper-tile-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-amber);
+}
+
+.paper-tile-chip:active {
+  transform: translateY(1px);
+}
+
+.paper-tile-guided {
+  background: #f2c672;
+  color: #1d1a16;
+  border-color: #f7ecd7;
+  font-weight: 700;
+}
+
+.paper-tile-flag {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+}
+
+.paper-tile-cmd {
+  color: var(--accent-signal);
+  border-color: var(--accent-signal);
+}
+
+.paper-tile-undo {
+  margin-left: auto;
+  color: var(--accent-danger);
+  border-color: var(--accent-danger);
+}
+
 @keyframes stampSlam {
   0% {
     opacity: 0;

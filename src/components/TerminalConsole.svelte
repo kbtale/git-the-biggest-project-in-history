@@ -1,9 +1,15 @@
 <script lang="ts">
-  import { playKeyTick } from "../audio/sound";
+  import { playKeyTick, playPaperClick } from "../audio/sound";
+  import {
+    appendTileToInput,
+    buildCommandTiles,
+    popLastTokenFromInput,
+  } from "../engine/command-tiles";
   import { getAutocompleteSuggestions } from "../engine/executor";
   import { dissectCommand } from "../engine/parser";
   import { getActiveWorktree } from "../engine/repo-helpers";
   import type { RepoState, TerminalLine } from "../engine/types";
+  import CommandTileTray from "./CommandTileTray.svelte";
 
   export interface TerminalEntry {
     id: number;
@@ -19,6 +25,8 @@
     commandHistory: string[];
     compact?: boolean;
     audioEnabled?: boolean;
+    tilesEnabled?: boolean;
+    guidedCommand?: string;
     onExecute: (command: string) => void;
     onClear: () => void;
   }
@@ -29,6 +37,8 @@
     commandHistory,
     compact = false,
     audioEnabled = true,
+    tilesEnabled = false,
+    guidedCommand,
     onExecute,
     onClear,
   }: Props = $props();
@@ -48,6 +58,23 @@
   const promptText = $derived(`intern@${worktreeShort} (${promptBranch})$`);
   const dissected = $derived(input.trim().length > 0 ? dissectCommand(input) : []);
   const suggestions = $derived(showSuggestions ? getAutocompleteSuggestions(repo, input) : []);
+  const commandTiles = $derived(
+    tilesEnabled ? buildCommandTiles(repo, input, guidedCommand) : [],
+  );
+
+  function pickCommandTile(insert: string) {
+    input = appendTileToInput(input, insert);
+    showSuggestions = false;
+    playPaperClick(audioEnabled, 1.32, 0.032);
+    inputEl?.focus();
+  }
+
+  function popCommandTile() {
+    input = popLastTokenFromInput(input);
+    showSuggestions = false;
+    playPaperClick(audioEnabled, 0.96, 0.028);
+    inputEl?.focus();
+  }
 
   $effect(() => {
     if (entries.length >= 0 && scrollEl) {
@@ -276,6 +303,15 @@
         </button>
       {/each}
     </section>
+  {/if}
+
+  {#if tilesEnabled && commandTiles.length > 0}
+    <CommandTileTray
+      tiles={commandTiles}
+      canPop={input.trim().length > 0}
+      onPick={pickCommandTile}
+      onPop={popCommandTile}
+    />
   {/if}
 
   <form
