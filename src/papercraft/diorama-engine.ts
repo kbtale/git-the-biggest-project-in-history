@@ -4,6 +4,8 @@ import type { BackdropId, MoodId, StageCharacter } from "../vn/types";
 import { disposeObjectSubtree, PapercraftAssetCache } from "./asset-cache";
 import { projectCalloutToViewport } from "./callout-projection";
 import { ExploreController } from "./explore-controller";
+import type { DioramaGitFxKind } from "./git-fx";
+import { DioramaGitFxAnimator } from "./git-fx-animator";
 import { windSway } from "./kit/paper-motion.js";
 import {
   enableSoftShadows,
@@ -259,6 +261,8 @@ export class PapercraftDioramaEngine {
   private charGroup = new THREE.Group();
   private exploreGroup = new THREE.Group();
   private lifeGroup = new THREE.Group();
+  private fxAnimator = new DioramaGitFxAnimator();
+  private baseKeyIntensity = MOOD_PRESETS.normal.keyIntensity;
 
   private roomHinges: Array<{ handle: HingeHandle; swayAmp: number; x: number; z: number }> = [];
   private charSlots = new Map<string, ActiveCharacterSlot>();
@@ -394,6 +398,7 @@ export class PapercraftDioramaEngine {
       this.charGroup,
       this.exploreGroup,
       this.lifeGroup,
+      this.fxAnimator.group,
     );
 
     this.reducedMotion =
@@ -472,6 +477,7 @@ export class PapercraftDioramaEngine {
   setMood(mood: MoodId): void {
     this.currentMood = mood;
     const preset = MOOD_PRESETS[mood];
+    this.baseKeyIntensity = preset.keyIntensity;
     this.lights.key.color.set(preset.key);
     this.lights.key.intensity = preset.keyIntensity;
     this.lights.fill.color.set(preset.fill);
@@ -601,6 +607,12 @@ export class PapercraftDioramaEngine {
   setCalloutCallback(cb: ((callout: ProjectedCallout | null) => void) | null): void {
     this.onCalloutUpdate = cb;
     this.lastCalloutKey = "";
+  }
+
+  triggerGitFx(kind: DioramaGitFxKind): void {
+    this.fxAnimator.trigger(kind, this.reducedMotion);
+    this.markActive(true);
+    this.markSoftwareDirty();
   }
 
   triggerPickupBurst(x: number, z: number): void {
@@ -997,7 +1009,13 @@ export class PapercraftDioramaEngine {
     const roomMoving = this.stepRoomHinges(dt);
     const charsMoving = this.stepCharacters(dt);
     const burstMoving = this.stepBurstMotes(dt);
-    if (roomMoving || charsMoving || burstMoving) this.shadowDirty = true;
+    const fxMoving = this.fxAnimator.step(
+      dt,
+      this.roomHinges,
+      this.lights.key,
+      this.baseKeyIntensity,
+    );
+    if (roomMoving || charsMoving || burstMoving || fxMoving) this.shadowDirty = true;
     if (!this.reducedMotion) this.stepParticles();
     if (this.shadowDirty) {
       this.renderer.shadowMap.needsUpdate = true;
@@ -1015,6 +1033,7 @@ export class PapercraftDioramaEngine {
     disposeObjectSubtree(this.roomGroup);
     disposeObjectSubtree(this.exploreGroup);
     disposeObjectSubtree(this.lifeGroup);
+    this.fxAnimator.dispose();
     const gMat = this.groundMesh.material as THREE.MeshLambertMaterial;
     gMat.map = null;
     disposeObjectSubtree(this.groundMesh);
