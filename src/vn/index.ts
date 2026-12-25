@@ -8,6 +8,7 @@ import {
   type VnStep,
 } from "./types";
 
+export { evaluateGitStoryOutcomes, type GitStoryOutcome } from "./git-story-effects";
 export { CHAPTER_GUIDED_STEPS, getActiveGuideStep, type TerminalGuideStep } from "./guided-steps";
 export { ALL_VN_SCRIPTS, computeCampaignEnding };
 

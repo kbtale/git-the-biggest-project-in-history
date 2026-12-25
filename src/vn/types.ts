@@ -49,6 +49,12 @@ export const STORY_FLAGS = [
   "negotiated-equity",
   "exposed-heavig",
   "found-sovereign-memo",
+  "clean-merge-purist",
+  "clean-revert-hero",
+  "history-surgeon",
+  "reflog-archaeologist",
+  "route-corporate-fix",
+  "route-vault-audit",
 ] as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[number];
