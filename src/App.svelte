@@ -34,12 +34,17 @@
   import StoryTimelineDialog from "./components/vn/StoryTimelineDialog.svelte";
   import TerminalOverlay from "./components/vn/TerminalOverlay.svelte";
   import {
+    detectGitDisaster,
+    type GitDisasterAlert,
+    isDisasterResolved,
+  } from "./engine/disaster-detector";
+  import {
     applyConflictResolution,
     applyInteractiveRebasePlan,
     applyPatchHunkSelection,
     executeCommand,
   } from "./engine/executor";
-  import { getActiveWorktree, getConflictedPaths } from "./engine/repo-helpers";
+  import { getActiveWorktree, getConflictedPaths, hasConflicts } from "./engine/repo-helpers";
   import type { DiffHunk, RebaseTodoItem, RepoState, UiAction } from "./engine/types";
   import type { ProjectedCallout, UiFramingMode } from "./papercraft/diorama-engine";
   import {
@@ -153,6 +158,7 @@
   let burstSeq = 0;
   let gitFx = $state<DioramaGitFxEvent | null>(null);
   let gitFxSeq = 0;
+  let activeDisaster = $state<GitDisasterAlert | null>(null);
 
   function emitDioramaFx(kind: DioramaGitFxKind | null) {
     if (!kind) return;
@@ -319,6 +325,7 @@
     terminalEntries = [];
     commandHistory = [];
     modal = { kind: "none" };
+    activeDisaster = null;
     celebratedRun = false;
   }
 
@@ -540,6 +547,7 @@
       terminalEntries = [];
       return;
     }
+    const prevRepo = repo;
     const mutated = res.nextState !== repo;
     if (mutated) {
       undoStack = [...undoStack, repo];
@@ -549,6 +557,15 @@
     pushEntry(prompt, command, res.lines, res.coachTip);
     handleUiAction(res.uiAction);
     emitDioramaFx(deriveDioramaGitFx(res.events, command, res.exitCode, mutated));
+    const disaster = detectGitDisaster(prevRepo, res.nextState, command, res);
+    if (disaster) {
+      activeDisaster = disaster;
+    } else if (
+      activeDisaster &&
+      isDisasterResolved(activeDisaster, command, res.nextState, res.exitCode)
+    ) {
+      activeDisaster = null;
+    }
     if (res.exitCode !== 0) {
       playToneEffect(res.events.some((e) => e.type === "conflict-triggered") ? "conflict" : "error", audioEnabled);
     } else if (mutated) {
@@ -564,6 +581,9 @@
     repo = res.nextState;
     pushEntry(currentPrompt(), label, res.lines, res.coachTip);
     emitDioramaFx(deriveDioramaGitFx(res.events, label, res.exitCode, true));
+    if (activeDisaster?.kind === "merge-conflict" && !hasConflicts(res.nextState)) {
+      activeDisaster = null;
+    }
     if (res.uiAction?.type === "open-conflict-resolver") {
       modal = { kind: "conflict", paths: res.uiAction.paths };
       playToneEffect("conflict", audioEnabled);
@@ -732,6 +752,8 @@
           {commandHistory}
           canUndo={undoStack.length > 0}
           {audioEnabled}
+          disaster={activeDisaster}
+          onDismissDisaster={() => (activeDisaster = null)}
           onExecute={handleExecute}
           onClear={() => (terminalEntries = [])}
           onUndo={handleUndo}

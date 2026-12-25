@@ -99,6 +99,28 @@ export const SANDBOX_PRESETS: SandboxPreset[] = [
         ],
       ),
   },
+  {
+    id: "sandbox-disaster-drill",
+    name: "Friday 4:55 PM Disaster Lab",
+    description:
+      "Test hard resets, detached HEAD commits, force pushes, and reflog rescues with zero risk.",
+    setup: () =>
+      runSetupCommands(
+        createBaseRepoState({
+          initialFiles: { "release.ts": "export const VERSION = '1.0.0';\n" },
+        }),
+        [
+          "echo \"export const VERSION = '1.0.1';\" > release.ts",
+          "git add release.ts",
+          'git commit -m "fix: patch prod timeout"',
+          "git switch -c feat/risky-hotfix",
+          "echo \"export const VERSION = '1.0.2-hotfix';\" > release.ts",
+          "git add release.ts",
+          'git commit -m "feat: friday hotfix"',
+          "git switch main",
+        ],
+      ),
+  },
 ];
 
 export type { ActNumber, MissionDefinition, ParRating, SandboxPreset } from "./types";
