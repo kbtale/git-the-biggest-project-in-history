@@ -172,6 +172,14 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
     await page.screenshot({ path: "test-results/vn-05b-esc-menu.png" });
+    await page.getByRole("button", { name: "Timeline", exact: true }).click();
+    await expect(page.getByRole("dialog").getByText("Story Timeline")).toBeVisible();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: "test-results/vn-05c-story-timeline.png" });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Chapters", exact: true }).click();
     await page.getByRole("button", { name: CH3_ITEM_RE }).click();
     await page.getByRole("button", { name: CONTINUE_DIALOGUE_RE }).click();
@@ -237,6 +245,20 @@ test.describe("Git: The Biggest Project in History - Visual Novel & Guided Termi
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflow960).toBe(false);
+
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    const tileTray = page.locator("[data-command-tile-tray]");
+    await expect(tileTray).toBeVisible();
+    const tileTrayOverflow = await page.evaluate(() => {
+      const el = document.querySelector("[data-command-tile-tray]");
+      return el ? el.scrollWidth > el.clientWidth : false;
+    });
+    expect(tileTrayOverflow).toBe(false);
+    await page.locator("#git-terminal-input").fill("");
+    await tileTray.locator("button.paper-tile-guided").click();
+    await expect(page.locator("#git-terminal-input")).toHaveValue("git");
+    await page.screenshot({ path: "test-results/vn-07b-pane-960-tiles.png" });
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
 
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/");
