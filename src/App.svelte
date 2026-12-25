@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { playPaperClick, playToneEffect, unlockAudio } from "./audio/sound";
+  import { playPaperClick, playStampThud, playToneEffect, unlockAudio } from "./audio/sound";
   import {
     ALL_MISSIONS,
     calculateParRating,
@@ -347,6 +347,7 @@
       if (action.setsFlag) storyFlags = addStoryFlag(storyFlags, action.setsFlag);
       appendLog(action.speaker, action.text, action.role);
       showHotspotNote(action.speaker, action.text, action.role);
+      playStampThud(audioEnabled);
       playToneEffect("victory", audioEnabled);
       return;
     }
@@ -619,6 +620,7 @@
             phaseLabel={screen === "vn-outro" ? "Aftermath" : `Act ${currentMission.act}`}
             {stats}
             {instantText}
+            {audioEnabled}
             onNext={handleNextStep}
           />
         {:else if currentStep?.kind === "explore"}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playStampThud } from "../../audio/sound";
   import type { PlayerStats, VnDialogueStep } from "../../vn/types";
 
   interface Props {
@@ -7,10 +8,19 @@
     phaseLabel: string;
     stats: PlayerStats;
     instantText: boolean;
+    audioEnabled?: boolean;
     onNext: () => void;
   }
 
-  let { step, chapterLabel, phaseLabel, stats, instantText, onNext }: Props = $props();
+  let {
+    step,
+    chapterLabel,
+    phaseLabel,
+    stats,
+    instantText,
+    audioEnabled = true,
+    onNext,
+  }: Props = $props();
 
   let revealedChars = $state(0);
 
@@ -62,6 +72,18 @@
     return () => window.cancelAnimationFrame(rafId);
   });
 
+  let lastRipple = "";
+
+  $effect(() => {
+    const ripple = step.ripple ?? "";
+    if (ripple && ripple !== lastRipple) {
+      lastRipple = ripple;
+      playStampThud(audioEnabled);
+    } else if (!ripple) {
+      lastRipple = "";
+    }
+  });
+
   function handleAdvance() {
     if (isTyping) {
       revealedChars = step.text.length;
@@ -85,34 +107,28 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="relative z-30 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-3 sm:pb-5 vn-panel-enter">
-  <div class="flex flex-wrap items-end justify-between gap-2 mb-1.5 px-1">
-    <div class="flex flex-wrap items-center gap-2 min-w-0">
-      <span
-        class="paper-tag text-xs sm:text-sm font-bold tracking-wide px-3.5 py-1"
-        style="color: {speakerAccent};"
-      >
-        {step.speaker}
+  <div class="flex flex-wrap items-end justify-between gap-2 pl-0 pr-1">
+    <div class="flex flex-wrap items-end gap-2 min-w-0">
+      <span class="dossier-tab text-xs sm:text-sm font-bold tracking-wide" style="color: {speakerAccent};">
+        <span>{step.speaker}</span>
+        {#if step.role}
+          <span
+            class="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider"
+            style="color: var(--ink-muted);"
+          >
+            {step.role}
+          </span>
+        {/if}
       </span>
-      {#if step.role}
-        <span
-          class="hidden sm:inline paper-tag text-[11px] uppercase tracking-wider px-2.5 py-0.5"
-          style="color: var(--ink-soft);"
-        >
-          {step.role}
-        </span>
-      {/if}
+
       {#if step.ripple}
-        <span
-          class="paper-tag text-[11px] font-semibold italic px-2.5 py-0.5"
-          style="color: var(--accent);"
-          data-story-ripple
-        >
+        <span class="ink-stamp mb-1.5" data-story-ripple>
           {step.ripple}
         </span>
       {/if}
     </div>
 
-    <div class="hidden md:flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+    <div class="hidden md:flex items-center gap-1.5 mb-1.5 text-[11px] font-semibold tracking-wider uppercase">
       <span class="paper-tag px-2.5 py-0.5" style="color: var(--moss);">
         Sanity <em class="font-normal">{stats.sanity}</em>
       </span>
@@ -125,7 +141,7 @@
     </div>
   </div>
 
-  <div class="paper-panel overflow-hidden">
+  <div class="paper-panel dossier-panel overflow-hidden">
     <button
       type="button"
       class="w-full text-left px-5 sm:px-6 pt-4 pb-4 min-h-[112px] sm:min-h-[124px] flex flex-col justify-between cursor-pointer bg-transparent border-0"
